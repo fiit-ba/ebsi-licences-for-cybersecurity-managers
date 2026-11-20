@@ -11,11 +11,24 @@ outside this directory.
 
 ```bash
 npm install                        # also the Solidity dependencies (forge soldeer install)
-forge test                         # 546 tests; test/integration/ (5 suites) skips without a deployed chain
+forge test                         # 627 tests; test/integration/ (5 suites) skips without a deployed chain, test/fuzz/HashesFfi.t.sol without ffi
 node scripts/export-abi.js --check # the generated interface in abi/ is current
+node scripts/storage-layout.js --check  # the storage layout is one an upgrade can read
+npm test                           # all of the above, and the scripts' own tests
 npm run compile                    # compiles, then regenerates it
 make integration                   # deploys everything to a fresh anvil, then runs test/integration/
 ```
+
+Beyond `forge test`:
+
+```bash
+FOUNDRY_PROFILE=deep forge test --match-path "test/{fuzz,invariant-codespect}/*"  # fuzz and invariant tests, longer
+FOUNDRY_PROFILE=ffi forge test --match-path test/fuzz/HashesFfi.t.sol             # the hashes against test/vectors/hash.py
+forge test --match-path "test/gas/*" -vv                                          # gas of the unbounded loops (docs/gas-report.md)
+halmos --match-contract LibrariesSymbolicTest --loop 9                            # the role and policy rules, proved
+```
+
+Halmos is installed apart from the package.
 
 Solidity dependencies (forge-std, OpenZeppelin) are Soldeer's: versions in
 [`foundry.toml`](foundry.toml), pinned in `soldeer.lock`, fetched into
