@@ -43,14 +43,33 @@ compilation_restrictions = [
   { paths = "contracts/**", via_ir = true },
 ]
 
-# Stateful fuzzing (test/invariant-codespect/): 32 runs of 150 calls per invariant, the
-# campaign used in the review, so `forge test` stays quick. Longer campaigns:
-# FOUNDRY_INVARIANT_RUNS / FOUNDRY_INVARIANT_DEPTH. The handler catches every
-# revert and checks it against its model, so none reach the fuzzer.
+# Fuzzing: test/fuzz/ (one property, random inputs) and test/invariant-codespect/
+# (stateful: random call sequences, the review's suite; its handler catches every
+# revert and checks it against its model). 32 runs of 150 calls per invariant is
+# the campaign used in the review, and keeps `forge test` quick. Longer campaigns:
+# `FOUNDRY_PROFILE=deep forge test --match-path "test/{fuzz,invariant-codespect}/*"`,
+# or FOUNDRY_FUZZ_RUNS / FOUNDRY_INVARIANT_RUNS / FOUNDRY_INVARIANT_DEPTH.
+[profile.default.fuzz]
+runs = 256
+
 [profile.default.invariant]
 runs = 32
 depth = 150
+# A call the contract refuses is part of the exercise, not a failure.
 fail_on_revert = false
+
+[profile.deep.fuzz]
+runs = 10000
+
+[profile.deep.invariant]
+runs = 512
+depth = 256
+
+# test/fuzz/HashesFfi.t.sol checks the hashes against test/vectors/hash.py,
+# which needs ffi; the default profile does not allow it, and those tests skip:
+# `FOUNDRY_PROFILE=ffi forge test --match-path test/fuzz/HashesFfi.t.sol`.
+[profile.ffi]
+ffi = true
 
 # The contract alone, without the local code: CI builds it with
 # `FOUNDRY_PROFILE=prod forge build --skip test --skip script`, which fails if
