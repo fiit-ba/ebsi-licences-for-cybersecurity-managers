@@ -53,9 +53,14 @@ export const styles = StyleSheet.create({
     marginTop: 8,
   },
   menuSurface: {
-    paddingVertical: 6,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  // Keeps the items' ripple inside the rounded card. Clipped inside the card, not by it: a
+  // React Native Paper Surface that hides its overflow cannot draw its shadow.
+  menuContent: {
+    paddingVertical: 6,
+    borderRadius: 16,
     overflow: 'hidden',
   },
   menuItem: {

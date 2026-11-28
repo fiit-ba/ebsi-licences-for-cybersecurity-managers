@@ -20,7 +20,8 @@ export type BackgroundTask =
         | 'sweep-timestamps'
         | 'purge-signing-intents'
         | 'purge-presentation-attributes'
-        | 'revalidate-accreditation';
+        | 'revalidate-accreditation'
+        | 'watch-governance';
     };
 
 /** Governance progress that must wait for the proposing transaction before signing. */

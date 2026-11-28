@@ -216,7 +216,13 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
           }
         }
       }
-      return transaction(database, async (client) => {
+      /**
+       * What the certificate is issued under: its TI, schema, claims and number.
+       * @param client - The transaction's connection.
+       * @returns The issuer, schema, normalized claims and number, and what accreditation covers.
+       * @throws IssuanceError for a refused issuer, schema, claim or a missing number.
+       */
+      const prepare = async (client: PoolClient) => {
         const issuer = await lockedIssuer(client, accountId);
         const schema = await chooseSchema(client, issuer, input);
         const claims = normalizeClaims(input.claims, schema.fields);
@@ -236,10 +242,37 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
             },
           );
         }
-        await ensureAccredited(issuer.did, schema.credential_type, {
+        const accreditation = {
+          did: issuer.did,
+          type: schema.credential_type,
           attribute: issuer.tir_attribute_id,
           schemaId: schemaAddress?.(schema.tsr_id),
-        });
+        };
+        return { issuer, schema, claims, number, accreditation };
+      };
+      // The accreditation is confirmed before the transaction that registers the certificate. The
+      // check reads, and may refresh, its record on a connection of its own: asking for that one
+      // while holding this request's lets concurrent issuances take every connection of the pool
+      // and wait on each other until they fail.
+      const confirmed = (await transaction(database, prepare)).accreditation;
+      await ensureAccredited(confirmed.did, confirmed.type, {
+        attribute: confirmed.attribute,
+        schemaId: confirmed.schemaId,
+      });
+      return transaction(database, async (client) => {
+        const { issuer, schema, claims, number, accreditation } = await prepare(client);
+        // Issued only under what was confirmed: a TI or schema that changed meanwhile is refused.
+        if (
+          accreditation.did !== confirmed.did ||
+          accreditation.type !== confirmed.type ||
+          accreditation.attribute !== confirmed.attribute ||
+          accreditation.schemaId !== confirmed.schemaId
+        )
+          throw new IssuanceError(
+            409,
+            'IssuerChanged',
+            'The issuer or its schema changed while the certificate was being issued; issue it again.',
+          );
 
         const id = randomUUID();
         const credentialId = 'urn:uuid:' + id;

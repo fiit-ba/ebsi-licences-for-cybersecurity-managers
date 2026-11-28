@@ -1,5 +1,6 @@
 import { Contract, getAddress, ZeroAddress } from 'ethers';
 import type { Provider, Signer } from 'ethers';
+import { requireOwnKey } from './own-signer.ts';
 
 /** Immutable certificate and reason bindings for one emergency suspension. */
 export interface EmergencyRecord {
@@ -145,8 +146,12 @@ export function emergencyLedger(options: {
       if (await confirmed(record)) return;
       if ((await standing(record, 'latest')) !== 1n)
         throw new Error('The emergency is awaiting confirmations.');
+      const signer = await signerFor(record.issuerDid);
+      // Only one of the TI's own keys suspends at once, never a cosigner's (`NotAnOwnSigner`); it
+      // still may after the TI lost its accreditation, so the TI can withdraw its certificates.
+      await requireOwnKey(provider!, contract, record.issuerDid, await signer.getAddress(), false);
       try {
-        const writer = new Contract(contract, abi, await signerFor(record.issuerDid));
+        const writer = new Contract(contract, abi, signer);
         const tx = await writer.suspendNow(record.statusKey, record.reasonHash);
         const receipt = await tx.wait(confirmations, timeoutMs);
         if (!receipt || receipt.status !== 1 || !(await confirmed(record))) {

@@ -11,6 +11,8 @@ export type LedgerEvidence = {
   certificate_number?: string | null
   registered_at?: string | null
   changed_at?: string | null
+  /** Whether the registry's governance counts the issuing TI as accredited now (`effectiveStatus`). */
+  issuer_accreditation?: 'unknown' | 'accredited' | 'not_accredited' | null
 }
 export type CertificationBody =
   | { recorded: false }

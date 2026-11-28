@@ -22,6 +22,7 @@ jest.mock('@infrastructure/persistence/keychain', () => ({
   }),
 }))
 
+import { AppState } from 'react-native'
 import {
   BackupUnavailable,
   downloadBackup,
@@ -29,6 +30,7 @@ import {
   markRestoring,
   mergeBackup,
   restoreBackup,
+  scheduleBackup,
   uploadBackup,
 } from '.'
 
@@ -122,4 +124,55 @@ describe('fetching the backup before anything is installed', () => {
     expect(await mergeBackup(backup!)).toBe(2)
     expect(mockWallet.credentials.map((c: any) => c.id).sort()).toEqual(['urn:uuid:backed-up', 'urn:uuid:local'])
   })
+})
+
+describe('uploading without the back-office', () => {
+  // An upload waits DEBOUNCE_MS (3 s) after a change; these run on real timers and wait it out.
+  beforeEach(() => jest.useRealTimers())
+  afterEach(() => jest.useFakeTimers())
+  const upload = () => new Promise((resolve) => setTimeout(resolve, 3500))
+
+  it('waits quietly for the back-office and tries again when the app is in front', async () => {
+    await markBackupReady()
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const info = jest.spyOn(console, 'info').mockImplementation(() => {})
+    let onChange: (state: string) => void = () => {}
+    const remove = jest.fn()
+    const listen = jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+      _event: string,
+      handler: (state: string) => void,
+    ) => {
+      onChange = handler
+      return { remove }
+    }) as never)
+    ;(axios.put as jest.Mock)
+      .mockRejectedValueOnce(Object.assign(new Error('Network Error'), { isAxiosError: true }))
+      .mockResolvedValueOnce({ data: {} })
+
+    scheduleBackup()
+    await upload()
+    expect(warn).not.toHaveBeenCalled()
+    expect(info).toHaveBeenCalledTimes(1)
+    expect(listen).toHaveBeenCalledTimes(1)
+
+    // Back in front: the upload goes, and the wait ends.
+    onChange('active')
+    await upload()
+    expect(axios.put).toHaveBeenCalledTimes(2)
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+    info.mockRestore()
+    listen.mockRestore()
+  }, 20_000)
+
+  it('warns about a refusal', async () => {
+    await markBackupReady()
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    ;(axios.put as jest.Mock).mockRejectedValueOnce({ response: { status: 400, data: { reason: 'BadProof' } } })
+    scheduleBackup()
+    await upload()
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
+  }, 20_000)
 })

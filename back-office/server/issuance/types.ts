@@ -13,10 +13,19 @@ export interface LedgerRegistration {
   credentialHash: string;
   validFrom: number;
   validUntil: number;
-  standing?: 'active' | 'suspended' | 'revoked';
+  /** The standing the record starts in. No record starts revoked (`InvalidStanding`). */
+  standing?: 'active' | 'suspended';
 }
 
-/** Certificate record returned by the certificate registry (`Certificate`). */
+/** Whether the registry's governance counts the issuing TI as accredited now. */
+export type LedgerAccreditation = 'unknown' | 'accredited' | 'not_accredited';
+
+/**
+ * Certificate record returned by the certificate registry (`Certificate`), with what its
+ * `effectiveStatus` adds when it was read that way: the issuing TI's accreditation now and whether
+ * the licence is valid (standing VALID, TI accredited, now within its dates). A verifier treats
+ * `unknown` as not valid.
+ */
 export interface LedgerStatus {
   standing: bigint;
   validFrom: bigint;
@@ -25,6 +34,8 @@ export interface LedgerStatus {
   changedAt?: bigint;
   credentialHash: string;
   issuerDid: string;
+  accreditation?: LedgerAccreditation;
+  valid?: boolean;
 }
 
 /** The certificate registry: its deployment and registration/status operations. */
@@ -116,6 +127,20 @@ export interface FinalizationInput {
   claims: Record<string, unknown>;
   subject: string;
   client?: PoolClient;
+  /** What was found for this certificate before the caller's transaction (finalizer.ts). */
+  prepared?: PreparedFinalization;
+}
+
+/**
+ * What finalizing a certificate needs from outside its transaction: its TI's certificate registry
+ * and the confirmation of the TI's accreditation for what it is issued under.
+ */
+export interface PreparedFinalization {
+  issuer: string;
+  type: string;
+  attribute: string | null | undefined;
+  schemaId: string;
+  contract: string;
 }
 
 /** Dependencies for storing an encrypted certificate and its holder offer. */

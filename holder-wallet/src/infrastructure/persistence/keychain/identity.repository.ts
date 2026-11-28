@@ -16,10 +16,13 @@ export const checkPin = async (pin: string): Promise<boolean> => {
   }
 }
 
+/** The identity key, opened with this session's PIN; null while the wallet is locked. */
 export const getPrivateKey = async (): Promise<string | null> => {
+  const pin = SessionPin.get()
+  if (!pin) return null
   const encryptedKey = (await readWallet())?.encryptedPrivateKey
   if (!encryptedKey) return null
-  return decryptData(encryptedKey, SessionPin.get())
+  return decryptData(encryptedKey, pin) ?? null
 }
 
 export const saveJWKKeys = async (

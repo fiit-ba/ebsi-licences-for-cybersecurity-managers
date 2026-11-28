@@ -6,6 +6,7 @@ import { t } from '../shared/i18n/index.ts';
 import Notice from '../shared/ui/Notice.tsx';
 import Sidebar from './Sidebar.tsx';
 import SignInNotices from './SignInNotices.tsx';
+import AlertsPanel from './AlertsPanel.tsx';
 
 /**
  * Render the existing sidebar, page heading, sign-in notices and selected workflow.
@@ -59,6 +60,7 @@ export default function AppShell(options: {
         )}
 
         <SignInNotices notices={notices} onClose={onCloseNotices} />
+        {profile && <AlertsPanel />}
 
         {profile && roles.length === 0 && (
           <Notice>

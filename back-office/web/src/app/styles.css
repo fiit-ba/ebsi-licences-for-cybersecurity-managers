@@ -1024,7 +1024,9 @@ td.cell-actions .actions {
   margin-left: 0;
 }
 .row-actions .btn:nth-child(odd):last-child,
-.row-actions .btn.danger {
+.row-actions .btn.danger,
+/* A label too long for half the cell, as the supervisory authority's requests to the TI. */
+.row-actions .btn.wide {
   grid-column: 1 / -1;
 }
 
@@ -1778,4 +1780,49 @@ input[type='checkbox']:disabled {
 }
 .decision .footnote {
   margin-bottom: 0;
+}
+
+/* --- Governance alerts and a TI's cosigners -------------------------------------- */
+
+.alerts-panel {
+  border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+  background: color-mix(in srgb, var(--warn) 6%, var(--panel));
+}
+.alert-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 13.5px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+.alert-item > span:first-child {
+  flex: 1 1 24rem;
+}
+.cosigners-panel {
+  display: grid;
+  gap: 10px;
+}
+.cosigners-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.cosigners-table th,
+.cosigners-table td {
+  text-align: left;
+  padding: 4px 6px;
+}
+.cosigners-table td:first-child {
+  width: 70%;
+}
+.cosigners-ending {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.supervisor-requests li {
+  display: grid;
+  gap: 6px;
 }

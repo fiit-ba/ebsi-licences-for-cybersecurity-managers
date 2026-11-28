@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { Contract, HDNodeWallet, Wallet } from 'ethers';
+import { Contract, HDNodeWallet, Wallet, ZeroAddress } from 'ethers';
 import pg from 'pg';
 import { GOVERNANCE_ABI, REGISTRY_ABI } from '../../shared/governance-contract.ts';
 import { testLedger } from './fixtures/ledger.ts';
@@ -65,12 +65,20 @@ test("each TAO gets its own pair through EBSI's Proxy Factory, and verifiers rec
       pairs.push(pair);
       const registry = new Contract(pair.registry, REGISTRY_ABI, provider);
       const governance = new Contract(pair.governance, GOVERNANCE_ABI, provider);
-      // The TAO's own key owns both, and the two name each other.
+      // The two name each other. Governance has no owner (the TAO is its DID), and linking the
+      // registry ended the registry's ownership, so nobody can link it again.
       assert.equal(await registry.governance(), pair.governance);
       assert.equal(await governance.certificateRegistry(), pair.registry);
       assert.equal(await governance.taoDid(), tao.did);
-      assert.equal(await governance.owner(), owners.get(tao.id)!.address);
-      assert.equal(await registry.owner(), owners.get(tao.id)!.address);
+      assert.equal(governance.interface.getFunction('owner'), null);
+      assert.equal(await registry.owner(), ZeroAddress);
+      await assert.rejects(
+        (registry.connect(owners.get(tao.id)!) as Contract).setGovernance.staticCall(
+          pair.governance,
+        ),
+        (error: { revert?: { name?: string } }) =>
+          error.revert?.name === 'OwnableUnauthorizedAccount',
+      );
       // Asked again, the recorded pair: nothing is deployed twice.
       assert.deepEqual(await deployment.ensure(tao.id), pair);
     }

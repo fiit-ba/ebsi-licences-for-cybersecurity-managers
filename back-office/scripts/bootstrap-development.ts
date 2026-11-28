@@ -2,48 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { Contract, HDNodeWallet, JsonRpcProvider } from 'ethers';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const infra = join(root, 'infra');
-/** The development TAO key the contracts are deployed with (contracts/scripts/Networks.sol, index 4). */
-const developmentTao = HDNodeWallet.fromPhrase(
-  'test test test test test test test test test test test junk',
-  undefined,
-  "m/44'/60'/0'/0/4",
-);
-const ownable = [
-  'function owner() view returns (address)',
-  'function transferOwnership(address newOwner)',
-];
-
-/**
- * Hand both contracts to the TAO's KMS ledger key, once, as the development deployer's TAO.
- * @param rpc - Host-reachable development ledger.
- * @param addresses - Certificate registry and governance contract.
- * @param tao - The TAO's KMS ledger address.
- * @returns Completion when the TAO's key owns both.
- * @throws Error when another key owns a contract; RPC errors.
- */
-async function handOver(rpc: string, addresses: string[], tao: string) {
-  // No cached answers: on a ledger that mines at once, a cached transaction count would hand
-  // the second transfer the first one's nonce.
-  const provider = new JsonRpcProvider(rpc, undefined, { cacheTimeout: -1 });
-  try {
-    const signer = developmentTao.connect(provider);
-    for (const address of addresses) {
-      const contract = new Contract(address, ownable, signer);
-      const owner = await contract.owner();
-      if (owner === tao) continue;
-      if (owner !== signer.address)
-        throw new Error(`${address} is owned by ${owner}, neither the development TAO nor ${tao}.`);
-      const receipt = await (await contract.transferOwnership(tao)).wait(1, 120_000);
-      if (!receipt || receipt.status !== 1) throw new Error('The ownership transfer failed.');
-    }
-  } finally {
-    provider.destroy();
-  }
-}
 const { values } = parseArgs({
   options: { 'env-file': { type: 'string' }, 'project-name': { type: 'string' } },
 });
@@ -103,15 +64,8 @@ try {
       timeout: publication,
     }).trim(),
   );
-  const rpc = new URL(process.env.BESU_RPC_URL ?? 'http://127.0.0.1:8545');
-  if (!['http:', 'https:'].includes(rpc.protocol) || rpc.username || rpc.password)
-    throw new Error('Use an explicit plain development ledger RPC.');
-  if (![1337, 31337].includes(seeded.ledger.chainId))
-    throw new Error(
-      'Development ownership transfer requires the Besu or anvil development ledger.',
-    );
-  console.log('Handing the governance contracts to the TAO’s KMS key…');
-  await handOver(rpc.href, [seeded.ledger.registry, seeded.ledger.governance], seeded.tao.address);
+  // No hand-over: the governance contract has no owner. The seed listed the TAO's KMS ledger key
+  // in the TAO's DID, and that makes it act as the TAO.
   console.log('Setting the TIs up on the governance contract…');
   const synchronized = JSON.parse(
     run(
@@ -138,7 +92,11 @@ try {
     'Accounts: alice (issuer/A), bob (status/B), supervisor (RootTAO/auditor/admin), mirri (TAO).',
   );
   console.log(
-    'TAO ' + seeded.tao.did + ' owns the governance contracts with ' + seeded.tao.address + '.',
+    'TAO ' +
+      seeded.tao.did +
+      ' administers the governance contract with ' +
+      seeded.tao.address +
+      '.',
   );
   console.log(
     'Passwords are set only when accounts are created: PLR_DEV_PASSWORD, default Atest-2026!Demo',

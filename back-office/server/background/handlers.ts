@@ -124,6 +124,7 @@ export function backgroundHandlers(
       'purge-signing-intents': undefined,
       'purge-presentation-attributes': undefined,
       'revalidate-accreditation': undefined,
+      'watch-governance': undefined,
     };
     if (!task || !Object.hasOwn(fields, task.operation))
       throw new UnrecoverableError('Unknown background operation.');
@@ -238,6 +239,8 @@ export function backgroundHandlers(
         return domains.issuer?.verification.purgeAttributes();
       case 'revalidate-accreditation':
         return domains.organizations.accreditation.revalidateAll();
+      case 'watch-governance':
+        return domains.issuer?.watchGovernance();
     }
   }
   return handle;

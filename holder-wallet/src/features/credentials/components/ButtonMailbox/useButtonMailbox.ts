@@ -7,6 +7,7 @@ import { WalletLock } from '@infrastructure/security/WalletLock'
 import { getDidList, resolveKeychainDeferredCredentials } from '@infrastructure/persistence/keychain'
 import { checkMailbox } from '@infrastructure/identity/lacchain/checkMailbox'
 import { refreshStoredStatuses } from '@infrastructure/openid/checkRevocation'
+import { isUnreachable } from '@infrastructure/network/reachability'
 import ButtonMailboxI18nKeys from './i18n/keys'
 import localeSK from './i18n/sk'
 import localeEN from './i18n/en'
@@ -37,7 +38,10 @@ const useButtonMailbox = (props: ButtonMailboxProps): ButtonMailboxViewProps => 
       if (isLacchainDid) await checkMailbox()
     } catch (error) {
       complete = false
-      console.error('Error checking mailbox/getting deferred Credential:', error)
+      // Offline is ordinary for the wallet, and the holder is told the list may not be current:
+      // only another failure is a warning.
+      if (isUnreachable(error)) console.info('[wallet] pending licences will be fetched when their issuer is reachable')
+      else console.warn('[wallet] pending licences could not be fetched:', error)
     } finally {
       try {
         const { unchecked } = await refreshStoredStatuses({ forceAfterCurrent: true })

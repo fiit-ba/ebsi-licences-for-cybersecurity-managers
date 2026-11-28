@@ -6,7 +6,9 @@ import { t } from '../../../shared/i18n/index.ts';
 import { roleName, roleOfSigner } from '../governanceFormat.ts';
 
 /**
- * Who has signed, role by role, against the policy: the quorum counts roles, not keys.
+ * Who has signed, role by role, against the policy: the quorum counts roles, not keys. Each
+ * signature is shown in the role it was given in (its signing event), not the role its key holds
+ * now; one whose role the contract no longer counts is marked so.
  * @param options - Existing component inputs: {p, policy, info}.
  * @returns The rendered React content.
  */
@@ -14,14 +16,20 @@ export default function Tally(options) {
   const { p, policy, info } = options;
 
   if (!info || !policy) return <span className="mono">{p.signatures.length}</span>;
-  // Signatures of keys since removed or replaced - a rotation's own, typically.
-  const former = p.signatures.filter((s) => !roleOfSigner(info, s));
+  // With the signing events, a signature's role is the one it was given in; without them, its
+  // key's role now.
+  const given = p.signedAs
+    ? p.signedAs.map((s) => ({ key: s.signer, role: s.role }))
+    : p.signatures.map((s) => ({ key: s, role: roleOfSigner(info, s) }));
+  // Signatures that no longer count: their key was removed, replaced or no longer listed, or
+  // resolves to another role now.
+  const former = given.filter((s) => !s.role || !p.rolesSigned.includes(s.role)).map((s) => s.key);
   return (
     <div className="tally">
       {info.rolesPresent.map((role) => {
         const yes = p.rolesSigned.includes(role);
         const required = policy.requiredRoles.includes(role);
-        const keys = p.signatures.filter((s) => roleOfSigner(info, s) === role);
+        const keys = given.filter((s) => s.role === role && yes).map((s) => s.key);
         return (
           <span
             key={role}
@@ -46,11 +54,13 @@ export default function Tally(options) {
         <span
           className="muted"
           title={[
-            t('Podpisy kľúčov, ktoré už nie sú signatármi; kvórum ich nepočíta.'),
+            t(
+              'Podpisy, ktoré kvórum už nepočíta: kľúč bol odobratý, vymenený, register DID ho už neuvádza, alebo patrí inej role než tej, za ktorú podpísal.',
+            ),
             ...former,
           ].join('\n')}
         >
-          {t('+ bývalé kľúče: {0}', [former.length])}
+          {t('+ nepočítané podpisy: {0}', [former.length])}
         </span>
       )}
     </div>

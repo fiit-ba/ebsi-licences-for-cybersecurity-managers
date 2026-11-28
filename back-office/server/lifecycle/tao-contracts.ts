@@ -276,13 +276,15 @@ const governanceInterface = new Interface(GOVERNANCE_ABI);
 
 /**
  * Deploy a TAO's pair through EBSI's Proxy Factory, from the registered templates, the first time
- * the TAO needs it. The RootTAO deploys (it holds the `ProxyFactory:deployProxy` policy), the
- * TAO's own key owns both contracts and points the registry at its governance. Addresses come
- * from the TAO's DID (CREATE2), so an interrupted deployment resumes where it stopped.
+ * the TAO needs it. The RootTAO deploys (it holds the `ProxyFactory:deployProxy` policy). The
+ * TAO's own ledger key owns the registry only until it links it to its governance, once: that
+ * call ends the registry's ownership. Governance has no owner; any key the DID Registry lists for
+ * the TAO's DID acts as the TAO. Addresses come from the TAO's DID (CREATE2), so an interrupted
+ * deployment resumes where it stopped.
  * @param database - Installation pool.
  * @param options - Provider, factory, templates, the RootTAO's deploying key and DID, the TAO's
- * owning key, and a pair deployed for its TAO beforehand (the installation's first, by
- * `Deploy.s.sol`), recorded rather than deployed again.
+ * ledger key (the registry's owner until it is linked), and a pair deployed for its TAO
+ * beforehand (the installation's first, by `Deploy.s.sol`), recorded rather than deployed again.
  * @returns `ensure(taoId)`, the TAO's pair once it exists.
  */
 export function taoContractDeployment(
@@ -406,10 +408,12 @@ export function taoContractDeployment(
           salt('registry'),
           owner,
         );
+        // Governance has no owner: any key the DID Registry lists for the TAO's DID acts as the
+        // TAO. The registry is fixed here, at initialization.
         const governance = await proxy(
           deployer,
           options.templates.governance,
-          governanceInterface.encodeFunctionData('initialize', [owner, tao.did, registry.address]),
+          governanceInterface.encodeFunctionData('initialize', [tao.did, registry.address]),
           salt('governance'),
           owner,
         );

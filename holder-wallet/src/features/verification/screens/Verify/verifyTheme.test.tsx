@@ -31,6 +31,9 @@ const props: VerifyScreenViewProps = {
     expired: 'Expired',
     declined: 'The holder declined',
     retry: 'Retry',
+    retryService: 'Retry the request QR',
+    serviceRequest: 'Request QR via the service',
+    serviceHint: 'Needs the verification service',
     verifyAnother: 'Verify another',
   },
   start: jest.fn(async () => undefined),
@@ -50,8 +53,10 @@ describe('<VerifyScreenView /> organization accent', () => {
 
 describe('<VerifyScreenView /> verifying without the server', () => {
   const phases: VerifyScreenViewProps['phase'][] = [
+    { kind: 'idle' },
     { kind: 'starting' },
     { kind: 'error', message: 'The request could not be created. The server is unreachable.' },
+    { kind: 'unavailable', message: 'The verification service cannot be reached.' },
     { kind: 'expired' },
   ]
 
@@ -66,6 +71,37 @@ describe('<VerifyScreenView /> verifying without the server', () => {
   it('says what it waits for while reaching the verification service', () => {
     const screen = render(<VerifyScreenView {...props} phase={{ kind: 'starting' }} />)
     expect(screen.getByText('Connecting')).toBeTruthy()
+  })
+})
+
+describe('<VerifyScreenView /> opened', () => {
+  it('leads with verifying without the server and asks the service only on request', () => {
+    const start = jest.fn(async () => undefined)
+    const screen = render(<VerifyScreenView {...props} phase={{ kind: 'idle' }} start={start} />)
+    const labels = screen.UNSAFE_getAllByType(Button).map((button) => button.props.children)
+    expect(labels).toEqual(['Scan holder QR', 'Request QR via the service'])
+    expect(screen.queryByText('Connecting')).toBeNull()
+    expect(start).not.toHaveBeenCalled()
+    fireEvent.press(screen.getByText('Request QR via the service'))
+    expect(start).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('<VerifyScreenView /> without the verification service', () => {
+  it('points to the scan instead of reporting a failure, and can try the service again', () => {
+    const retry = jest.fn()
+    const screen = render(
+      <VerifyScreenView
+        {...props}
+        phase={{ kind: 'unavailable', message: 'The verification service cannot be reached.' }}
+        retry={retry}
+      />,
+    )
+    expect(screen.getByText('The verification service cannot be reached.')).toBeTruthy()
+    expect(screen.queryByText('Retry')).toBeNull()
+    fireEvent.press(screen.getByText('Retry the request QR'))
+    expect(retry).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Scan holder QR')).toBeTruthy()
   })
 })
 

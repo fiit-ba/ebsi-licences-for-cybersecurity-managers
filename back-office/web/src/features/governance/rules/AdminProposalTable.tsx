@@ -8,7 +8,9 @@ import Table from '../../../shared/ui/Table.tsx';
 import { t } from '../../../shared/i18n/index.ts';
 import {
   DAY,
+  OPEN,
   kindLabel,
+  loosensRule,
   policyText,
   roleOfSigner,
   round,
@@ -19,6 +21,7 @@ import {
 } from '../governanceFormat.ts';
 import Tally from '../components/Tally.tsx';
 import VoteButtons from '../components/VoteButtons.tsx';
+import { Lifetime } from '../components/ProposalTable.tsx';
 import { verdictNotice } from './ruleChange.ts';
 
 /**
@@ -103,11 +106,23 @@ export default function AdminProposalTable(options) {
             ['remove_signer', 'replace_signer'].includes(p.change.action) &&
             same(p.change.subject, voter)
               ? t('Kľúč nemôže vetovať vlastné odobratie ani výmenu.')
-              : vetoRefusal(info.policies.admin, voterRole, p, voter);
+              : vetoRefusal(info.policies.admin, voterRole, p, voter, info);
           return (
             <tr key={p.id}>
               <td className="mono">{p.id}</td>
-              <td>{describe(p.change)}</td>
+              <td>
+                {describe(p.change)}
+                {OPEN.has(p.state) && loosensRule(p.change, info) && (
+                  <div
+                    className="muted"
+                    title={t(
+                      'Zmena uvoľňuje pravidlo: po vykonaní odloží schválené rozhodnutia tohto druhu o celý časový zámok. Vetovať ju možno do jej vykonania.',
+                    )}
+                  >
+                    ⚠ {t('uvoľňuje pravidlo')}
+                  </div>
+                )}
+              </td>
               <td>
                 <Badge tone={p.state} title={p.state}>
                   {proposalStateLabel(p.state)}
@@ -116,11 +131,15 @@ export default function AdminProposalTable(options) {
               <td className="cell-min-md">
                 <Tally p={p} policy={info.policies.admin} info={info} />
               </td>
-              <td className="mono">{p.executableAt ? when(p.executableAt) : '—'}</td>
+              <td className="mono">
+                {p.executableAt ? when(p.executableAt) : '—'}
+                <Lifetime p={p} ttl={info.proposalTtl} />
+              </td>
               <td>
                 <VoteButtons
                   p={p}
                   voter={voter}
+                  voterRole={voterRole}
                   canAct={canAct}
                   isSigner={isSigner}
                   busy={busy}

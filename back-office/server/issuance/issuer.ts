@@ -36,6 +36,7 @@ export function createIssuer(database: Pool, options: IssuerOptions) {
       audience: origin,
       protection: options.protection,
       finalize,
+      prepare: finalize.prepare,
       nonces,
     }),
     /**

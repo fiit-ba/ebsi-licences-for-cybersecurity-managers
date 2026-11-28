@@ -10,15 +10,36 @@ import Notice from '../../../shared/ui/Notice.tsx';
 import Panel from '../../../shared/ui/Panel.tsx';
 import SelectField from '../../../shared/ui/SelectField.tsx';
 import { t } from '../../../shared/i18n/index.ts';
-import { DAY, kindLabel, policyText, round } from '../governanceFormat.ts';
+import { DAY, kindLabel, policyText, round, when } from '../governanceFormat.ts';
 
 /**
  * Render one TI's signers, cosigners and policies on the contract, read independently.
- * @param options - Component inputs: {error, info, label, loading, onRefresh, tis, ti, onTi}.
+ * The contract cannot tell who controls a cosigner's DID: a TAO that names a DID of its own in
+ * role C holds the supervisory authority's vote and veto. So role C is compared with the
+ * supervisory authority's configured DID, and any other DID is flagged.
+ * @param options - Component inputs: {error, info, label, loading, onRefresh, tis, ti, onTi, supervisorDid}.
  * @returns The rendered React content.
  */
 export default function GovernanceOverview(options) {
-  const { error, info, label, loading, onRefresh, tis = [], ti = '', onTi } = options;
+  const {
+    error,
+    info,
+    label,
+    loading,
+    onRefresh,
+    tis = [],
+    ti = '',
+    onTi,
+    supervisorDid = '',
+  } = options;
+  const now = Date.now() / 1000;
+  const strangers = supervisorDid
+    ? (info?.cosigners ?? []).filter((c) => c.role === 'C' && c.did !== supervisorDid)
+    : [];
+  const missingSupervisor =
+    Boolean(supervisorDid && info?.ti) &&
+    !(info?.cosigners ?? []).some((c) => c.role === 'C' && c.did === supervisorDid);
+  const ending = info?.accreditedUntil > now && info.accreditedUntil - now < 30 * DAY;
 
   return (
     <Panel
@@ -45,6 +66,34 @@ export default function GovernanceOverview(options) {
       )}
       {error && <Notice tone="err">{error}</Notice>}
       {loading && !info && !error && <Notice>{t('Načítava sa stav kontraktu z ledgeru…')}</Notice>}
+      {strangers.length > 0 && (
+        <Notice tone="err">
+          {t(
+            'Rolu C (orgán dohľadu) drží DID {0}, nie nakonfigurovaný orgán dohľadu {1}. Kto ovláda tento DID, má hlas a veto orgánu dohľadu — overte to s TAO.',
+            [strangers.map((c) => c.did).join(', '), supervisorDid],
+          )}
+        </Notice>
+      )}
+      {!strangers.length && missingSupervisor && (
+        <Notice tone="warn">
+          {t('Orgán dohľadu ({0}) nie je spolupodpisovateľom tejto TI.', [supervisorDid])}
+        </Notice>
+      )}
+      {info?.ti && info.accredited === false && (
+        <Notice tone="warn">
+          {t(
+            'Kontrakt TI teraz nepovažuje za akreditovanú: nezapíše certifikát, neobnoví ho ani nezmení pravidlá. Pozastaviť a odňať certifikáty môže.',
+          )}
+        </Notice>
+      )}
+      {ending && (
+        <Notice tone="warn">
+          {t(
+            'Akreditácia TI na kontrakte končí {0}. Po tomto dátume TI nezapíše certifikát ani ho neobnoví, kým ju TAO nepredĺži.',
+            [when(info.accreditedUntil)],
+          )}
+        </Notice>
+      )}
       {info && !info.ti && !error && (
         <Notice>
           {t(
@@ -97,6 +146,23 @@ export default function GovernanceOverview(options) {
                     {policyText(info.policies[kind], info.rolesPresent.length)}
                   </div>
                 ))}
+              </dd>
+            </>
+          )}
+          {info.ti && (
+            <>
+              <dt>{t('akreditácia')}</dt>
+              <dd>
+                {info.accredited === null
+                  ? t('nedá sa overiť')
+                  : info.accredited
+                    ? t('platná')
+                    : t('neplatná')}
+                <span className="muted ml-1">
+                  {info.accreditedUntil
+                    ? t('do {0}', [when(info.accreditedUntil)])
+                    : t('bez dátumu konca na kontrakte')}
+                </span>
               </dd>
             </>
           )}

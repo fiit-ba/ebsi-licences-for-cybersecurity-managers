@@ -12,7 +12,11 @@ import {
 } from './protection.ts';
 import { postgresCertificateRegistration } from './registration.ts';
 import { postgresCredentialTokenExchange } from './token-exchange.ts';
+import { postgresCredentialRedemption } from './redemption.ts';
+import { postgresCredentialNonces } from './nonces.ts';
 import { setTimeout } from 'node:timers/promises';
+import pg from 'pg';
+import { transaction } from '../adapters/transaction.ts';
 import { backOfficeServer } from '../http/app.ts';
 import { postgresAccounts } from '../identity/auth/accounts.ts';
 import { operatorTokens } from '../identity/auth/tokens.ts';
@@ -686,6 +690,95 @@ test('certificate issuance and collection with real PostgreSQL, DID/TIR/TSR and 
           ).status,
           200,
         );
+      }
+    },
+  );
+
+  await context.test(
+    'concurrent issuances on a small pool all complete when the accreditation check takes a connection',
+    async () => {
+      // The installation's accreditation check reads its record on a connection of its own. Were it
+      // asked for inside the registration's transaction, more issuances than connections would hold
+      // every one and wait for another until the pool gave up.
+      const small = new pg.Pool({ max: 2, connectionTimeoutMillis: 2000 });
+      try {
+        const registration = postgresCertificateRegistration(small, {
+          publicOrigin: origin,
+          protection: issuanceProtection(Buffer.alloc(32, 74)),
+          async ensureAccredited(...args) {
+            await transaction(small, (client) => client.query('SELECT 1'));
+            return trust.ensureAccredited(...args);
+          },
+          schemaAddress: fixture.schemas.address,
+        });
+        const results = await Promise.allSettled(
+          Array.from({ length: 8 }, () =>
+            registration.register(accounts[0], {
+              holder_reference: 'ref',
+              claims: { licenceNumber: 'CONCURRENT-' + ++counter, holderName: 'Ada' },
+            }),
+          ),
+        );
+        assert.deepEqual(
+          results.map((result) =>
+            result.status === 'rejected' ? String(result.reason) : 'issued',
+          ),
+          Array(8).fill('issued'),
+        );
+      } finally {
+        await small.end();
+      }
+    },
+  );
+
+  await context.test(
+    'concurrent collections on a small pool all complete when finalizing needs connections of its own',
+    async () => {
+      // The finalizer's registry and accreditation lookups take connections of their own: found
+      // before the collection's transaction (prepare), not inside it, more collections than
+      // connections still complete instead of holding every one and waiting for another.
+      const small = new pg.Pool({ max: 2, connectionTimeoutMillis: 2000 });
+      const takeConnection = () => transaction(small, (client) => client.query('SELECT 1'));
+      const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+      try {
+        const redemption = postgresCredentialRedemption(small, {
+          audience: origin,
+          protection: fixture.protection,
+          nonces: postgresCredentialNonces(small),
+          async prepare(certificate) {
+            await takeConnection();
+            return {
+              issuer: certificate.issuer_did,
+              type: certificate.credential_type,
+              attribute: certificate.tir_attribute_id,
+              schemaId: fixture.schemas.address(certificate.tsr_id),
+              contract: '0x' + 'ab'.repeat(20),
+            };
+          },
+          // Only what redemption reads of a credential: its id and dates, unsigned.
+          async finalize({ certificate, prepared }) {
+            if (!prepared) await takeConnection();
+            const vc = {
+              id: certificate.credential_id,
+              issuanceDate: new Date().toISOString(),
+              expirationDate: new Date(Date.now() + 86_400_000).toISOString(),
+            };
+            return `${part({ alg: 'ES256' })}.${part({ vc })}.${part('unsigned')}`;
+          },
+        });
+        const grants = [];
+        for (let i = 0; i < 6; i++) grants.push((await exchange(await register())).body);
+        const results = await Promise.allSettled(
+          grants.map(async (grant) => redemption.redeem(grant.access_token, await request(grant))),
+        );
+        assert.deepEqual(
+          results.map((result) =>
+            result.status === 'fulfilled' ? result.value.status : String(result.reason),
+          ),
+          Array(6).fill(200),
+        );
+      } finally {
+        await small.end();
       }
     },
   );
