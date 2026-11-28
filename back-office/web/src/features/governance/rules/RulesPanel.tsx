@@ -16,7 +16,7 @@ import FormActions from '../../../shared/ui/FormActions.tsx';
 import Notice from '../../../shared/ui/Notice.tsx';
 import Panel from '../../../shared/ui/Panel.tsx';
 import { t } from '../../../shared/i18n/index.ts';
-import { adminDoneMessage } from '../governanceFormat.ts';
+import { OPEN, adminDoneMessage } from '../governanceFormat.ts';
 import Progress from '../components/Progress.tsx';
 import AdminProposalTable from './AdminProposalTable.tsx';
 import RuleChangeForm from './RuleChangeForm.tsx';
@@ -31,7 +31,7 @@ import { changeFrom, formFor, verdictNotice } from './ruleChange.ts';
  * authority has signed. The console asks the back-office rather than
  * restating that rule (registry/governance/admin/check); the back-office is
  * what enforces it.
- * @param options - Component inputs: {contract, ti, info, bounds, mode, role, voter, voterRole, canAct, isSigner, label, onChanged}.
+ * @param options - Component inputs: {contract, ti, info, bounds, mode, role, voter, voterRole, canAct, isSigner, label, proposals, onChanged}.
  * @returns The rendered React content.
  */
 export default function RulesPanel(options) {
@@ -47,6 +47,7 @@ export default function RulesPanel(options) {
     canAct,
     isSigner,
     label,
+    proposals = [],
     onChanged,
   } = options;
 
@@ -190,10 +191,30 @@ export default function RulesPanel(options) {
     }
   }
 
-  const notice = missing ? { tone: 'info', text: missing } : verdictNotice(verdict, voterRole);
+  // Only the TI's own keys open a rule change: the supervisory authority signs and vetoes.
+  const supervisor = voterRole === 'C';
+  const notice = missing
+    ? { tone: 'info', text: missing }
+    : verdictNotice(verdict ?? (supervisor ? {} : null), voterRole, true);
   // Through the back-office the back-office's answer decides; a wallet's own key
   // answers to the contract alone, which simulates the call before sending.
-  const canPropose = Boolean(change) && (byBackend ? Boolean(verdict?.allowed) : true);
+  const canPropose =
+    Boolean(change) && !supervisor && (byBackend ? Boolean(verdict?.allowed) : true);
+  // A later change of the same rule overtakes an earlier one that has not run yet.
+  const sameRule = (other) =>
+    change &&
+    other.action === change.action &&
+    (change.action === 'set_proposal_ttl' ||
+      (change.action === 'set_policy' && other.kind === change.kind));
+  const competing = change ? changes.filter((p) => OPEN.has(p.state) && sameRule(p.change)) : [];
+  // A looser policy restarts the timelock of every decision of its kind approved before it.
+  const postponed =
+    change?.action === 'set_policy' && (verdict?.loosens ?? []).length
+      ? (change.kind === 'admin'
+          ? changes
+          : proposals.filter((p) => p.action === change.kind)
+        ).filter((p) => p.state === 'APPROVED')
+      : [];
 
   return (
     <Panel
@@ -206,6 +227,22 @@ export default function RulesPanel(options) {
 
       {adminError && <Notice tone="err">{adminError}</Notice>}
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+      {competing.length > 0 && (
+        <Notice tone="warn">
+          {t(
+            'Zmena toho istého pravidla je už otvorená (#{0}). Ktorá sa vykoná, tá prekoná tú druhú: staršia sa potom už vykonať nedá.',
+            [competing.map((p) => p.id).join(', #')],
+          )}
+        </Notice>
+      )}
+      {postponed.length > 0 && (
+        <Notice tone="warn">
+          {t(
+            'Uvoľnenie odloží {0} schválených rozhodnutí tohto druhu (#{1}): po vykonaní zmeny čakajú celý časový zámok odznova a ich lehota sa predĺži s ním.',
+            [postponed.length, postponed.map((p) => p.id).join(', #')],
+          )}
+        </Notice>
+      )}
 
       <FormActions>
         <Button
@@ -235,14 +272,16 @@ export default function RulesPanel(options) {
 
       <p className="footnote">
         {t(
-          'Pravidlo pre kľúče certifikačného orgánu: sprísniť multisig môže sám, uvoľniť ho alebo zmeniť signatárov len po podpise orgánu dohľadu — ten istý princíp ako pri vete, kde je zastavenie ľahké a rozhodnutie ťažké. Vlastné kľúče (A, B) môže vymeniť sám. Kľúče orgánu dohľadu sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.',
+          'Pravidlo pre kľúče certifikačného orgánu: sprísniť multisig môže sám; zmenu, ktorá ho uvoľňuje alebo mení signatárov, otvorí jeho kľúč, no druhý kľúč certifikačného orgánu sa k nej pripojí až po podpise orgánu dohľadu — ten istý princíp ako pri vete, kde je zastavenie ľahké a rozhodnutie ťažké. Zmeny pravidiel otvárajú len vlastné kľúče TI; orgán dohľadu ich podpisuje alebo vetuje. Vlastné kľúče (A, B) môže vymeniť sám. Kľúče orgánu dohľadu sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.',
         )}
         {voterRole === 'C' &&
-          t(' Hlasujete ako orgán dohľadu, takže každú z týchto zmien môžete otvoriť.')}
+          t(
+            ' Hlasujete ako orgán dohľadu: zmeny pravidiel podpisujete alebo vetujete, otvára ich kľúč certifikačného orgánu.',
+          )}
       </p>
       <p className="footnote">
         {t(
-          'Ak má zmena pravidiel časový zámok, po dosiahnutí kvóra čaká a vetovať ju môže signatár roly s právom veta alebo ten, kto ju navrhol — okrem kľúča, ktorý sa odoberá alebo vymieňa. Pri vykonaní sa kvórum overuje znova podľa platných pravidiel a počítajú sa len podpisy kľúčov, ktoré sú stále signatármi; odobratý kľúč sa signatárom už nestane. Kvórum, ktoré sa stratí a znova obnoví podpisom, spustí časový zámok odznova. Štvor-oký princíp v back-office ostáva dvaja ľudia bez ohľadu na pravidlá na chaine — je to iná kontrola (komponent 10.4).',
+          'Zmena pravidiel čaká po dosiahnutí kvóra aspoň tak dlho ako rozhodnutia, ktorých sa týka (v pilote 24 h), a vetovať ju môže signatár roly s právom veta alebo ten, kto ju navrhol — okrem kľúča, ktorý sa odoberá alebo vymieňa. Vykoná ju ktorýkoľvek signatár po uplynutí časového zámku. Pri vykonaní sa kvórum overuje znova podľa platných pravidiel a počítajú sa len podpisy kľúčov, ktoré sú stále signatármi; odobratý kľúč sa signatárom už nestane. Kvórum, ktoré sa stratí a znova obnoví podpisom, spustí časový zámok odznova, rovnako ako uvoľnenie pravidla. Schválené rozhodnutie si drží aj časový zámok a veto pravidla, ktoré platilo pri jeho kvóre. Neskoršia zmena toho istého pravidla prekoná staršiu, ešte nevykonanú. Štvor-oký princíp v back-office ostáva dvaja ľudia bez ohľadu na pravidlá na chaine — je to iná kontrola (komponent 10.4).',
         )}
       </p>
       <ConfirmDialog

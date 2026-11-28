@@ -59,10 +59,13 @@ disclosure, and the verifier is told at once (OpenID4VP `access_denied`) instead
 of waiting for the request to expire; a dialog the wallet's lock closed is no refusal.
 
 The phone verifies a licence too: the Overiť tab, or "Overiť licenciu bez
-prihlásenia" on the sign-in screen without a wallet. It shows a request QR code
-that the holder scans (answered through the verification service, with "declined"
-shown if the holder refuses), or it scans the holder's own QR code
-("Naskenovať QR kód držiteľa") and checks the licence itself, phone to phone.
+prihlásenia" on the sign-in screen without a wallet. It opens on scanning the
+holder's own QR code ("Naskenovať QR kód držiteľa") and checks the licence itself,
+phone to phone, with no server of the back office. Only when the verifier asks for it
+("Ukázať QR žiadosť", for phones not on the same Wi-Fi) does it show a request QR code
+that the holder scans, answered through the verification service, with "declined"
+shown if the holder refuses. The screen contacts the verification service only then;
+if the service cannot be reached, it says so and points back to scanning.
 
 Verification depends on signature, holder binding, schema, accreditation,
 validity and the certificate's record: the Wallet's own verifier reads it from the
@@ -86,8 +89,8 @@ offer, nothing from the wallet.
 Unlocking, the licences and their details, the presentation and history lists,
 DID management and presenting phone to phone ("Preukázať sa overovateľovi", over
 the Wi-Fi) need no server. Verifying a licence the same way needs only EBSI's
-registries and the ledger: the Verify screen offers "Naskenovať QR kód držiteľa"
-at once, while it still reaches the verification service and when it cannot.
+registries and the ledger: the Verify screen opens on "Naskenovať QR kód držiteľa"
+and reaches the verification service only for a request QR code.
 Requests that need the back office (issuance, OpenID4VP requests, backup, the
 verification service) end with a message when it cannot be reached; on a network
 that never answers, only after their timeout (30 seconds for the verification

@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
  * @throws Source compilation or dependency errors.
  * @remarks Axios, HTTP responses, proof, encryption, phrase derivation, identity install,
  * merge and persistence repositories are real. Only native OS storage/crypto bindings,
- * unused native modules and the configured server origin are replaced.
+ * unused native modules, the app's foreground state and the configured server origin are
+ * replaced.
  */
 export async function actualBackupWallet() {
   const wallet = fileURLToPath(new URL('../../../../holder-wallet/', import.meta.url));
@@ -21,6 +22,8 @@ export async function actualBackupWallet() {
     'react-native-get-random-values': '',
     'react-native-libsodium': 'export default {ready:Promise.resolve()};',
     '@dreson4/react-native-quick-bip39': `export const generateMnemonic=()=>{throw new Error('Not used in restore checks')};`,
+    // The backup retries an upload when the app comes back to the front; headless, it never leaves.
+    'react-native': `export const AppState={currentState:'active',addEventListener:()=>({remove(){}})};`,
   };
   const built = await build({
     stdin: {

@@ -1,4 +1,5 @@
 import { GovernanceUnavailable } from './governance.ts';
+import { OwnSignerRefused } from './own-signer.ts';
 import { openReason } from './reason-storage.ts';
 import type { Pool } from 'pg';
 import { appendAudit } from '../audit/journal.ts';
@@ -120,7 +121,9 @@ export function postgresEmergencyDelivery(
                 credentialHash: '0x' + record.credential_hash.toString('hex'),
                 reasonHash: '0x' + reason.toString('hex'),
               });
-            } catch {
+            } catch (error) {
+              // The contract's refusal of the key is no provider outage: keep its reason.
+              if (error instanceof OwnSignerRefused) throw error;
               throw new GovernanceUnavailable();
             }
             await client.query(

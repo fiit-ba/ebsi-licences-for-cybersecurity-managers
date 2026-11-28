@@ -552,6 +552,111 @@ CREATE TABLE organization_case_cancellations (
     completed_at timestamptz
 );
 
+-- Governance oversight -------------------------------------------------------------------------
+
+-- What the back-office tells people about the governance contracts, raised from their events and
+-- views by the governance watcher, by case delivery and by the supervisory authority's requests.
+-- `subject` makes each alert once: the same event read again raises nothing. `audience` says who
+-- is told: the TI's operators, its TAO's, the supervisory authority (role C). An alert is shown
+-- in the console of each of them until one of them acknowledges it.
+CREATE TABLE governance_alerts (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    kind text NOT NULL CHECK (kind IN (
+        'cosigners_changed', 'supervisor_not_cosigner', 'signature_lapsed', 'signature_restored',
+        'approval_lapsing', 'loosening_proposed', 'case_vetoed', 'case_expired', 'orphan_closed',
+        'accreditation_ending', 'supervisor_request', 'supervisor_request_answered',
+        'gas_above_budget')),
+    subject text NOT NULL CHECK (length(subject) BETWEEN 1 AND 400),
+    organization_id uuid REFERENCES accredited_organizations(id) ON DELETE CASCADE,
+    audience text[] NOT NULL CHECK (
+        cardinality(audience) > 0 AND audience <@ ARRAY['ti', 'tao', 'supervisor']::text[]),
+    detail jsonb NOT NULL DEFAULT '{}',
+    raised_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    acknowledged_at timestamptz,
+    acknowledged_by integer REFERENCES operator_accounts(id) ON DELETE SET NULL,
+    UNIQUE (kind, subject)
+);
+CREATE INDEX governance_alerts_open ON governance_alerts (raised_at DESC, id DESC)
+    WHERE acknowledged_at IS NULL;
+COMMENT ON COLUMN governance_alerts.detail IS
+    'Public chain facts only (ids, DIDs, addresses, roles, times): no reason notes, no holder data.';
+
+-- The last block of each governance contract whose events the watcher has read.
+CREATE TABLE governance_watch_cursors (
+    contract text PRIMARY KEY CHECK (contract ~ '^0x[0-9a-fA-F]{40}$'),
+    chain_id bigint NOT NULL CHECK (chain_id > 0),
+    scanned_block bigint NOT NULL CHECK (scanned_block >= -1),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+-- The TIs the watcher has seen on each contract, with the cosigners it last read for them, so a
+-- `CosignersChanged` that repeats the same list (which ends nothing) is told from a change.
+CREATE TABLE governance_tis (
+    contract text NOT NULL CHECK (contract ~ '^0x[0-9a-fA-F]{40}$'),
+    ti_id text NOT NULL CHECK (ti_id ~ '^0x[0-9a-f]{64}$'),
+    did text NOT NULL,
+    cosigners jsonb,
+    PRIMARY KEY (contract, ti_id)
+);
+
+-- Every status proposal and rule change opened on a watched contract, whoever opened it, as the
+-- watcher last read it. The chain decides; this is what an alert compares with.
+-- roles_signed: the view's rolesSignedMask. roles_lapsed: roles whose signature stopped counting
+-- while the ballot was approved, until a signature of that role counts again.
+-- closed_on_chain: a terminal event (executed, cancelled, expired) was read, so the stored state
+-- is terminal; a ballot that only reads EXPIRED is still open in storage until someone expires it.
+CREATE TABLE governance_ballots (
+    contract text NOT NULL CHECK (contract ~ '^0x[0-9a-fA-F]{40}$'),
+    kind text NOT NULL CHECK (kind IN ('status', 'admin')),
+    ballot_id numeric(78,0) NOT NULL CHECK (ballot_id > 0),
+    ti_id text NOT NULL CHECK (ti_id ~ '^0x[0-9a-f]{64}$'),
+    proposer text NOT NULL CHECK (proposer ~ '^0x[0-9a-fA-F]{40}$'),
+    action smallint NOT NULL,
+    status_key text CHECK (status_key ~ '^0x[0-9a-f]{64}$'),
+    opened_block bigint NOT NULL,
+    state text NOT NULL DEFAULT 'proposed'
+        CHECK (state IN ('proposed', 'approved', 'executed', 'cancelled', 'expired')),
+    roles_signed smallint NOT NULL DEFAULT 0,
+    roles_lapsed smallint NOT NULL DEFAULT 0,
+    executable_at bigint,
+    expires_at bigint,
+    closed_on_chain boolean NOT NULL DEFAULT false,
+    proposer_retired boolean NOT NULL DEFAULT false,
+    assessed boolean NOT NULL DEFAULT false,
+    observed_at timestamptz,
+    PRIMARY KEY (contract, kind, ballot_id)
+);
+CREATE INDEX governance_ballots_open ON governance_ballots (contract, ti_id)
+    WHERE NOT closed_on_chain;
+
+-- The supervisory authority cannot open a decision on chain (only a TI's own keys propose): it
+-- asks the TI to. The TI opens a case from the request, which then goes through its four-eyes
+-- approval and the contract's quorum, where the supervisory authority signs or vetoes it; or the
+-- TI declines, with a note. The reason is stored as a case's is (note and salt sealed).
+CREATE TABLE supervisor_requests (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    licence_id uuid NOT NULL REFERENCES registered_licences(id) ON DELETE RESTRICT,
+    action text NOT NULL CHECK (action IN ('suspend', 'revoke')),
+    reason_code text NOT NULL,
+    reason_note text NOT NULL,
+    reason_salt bytea NOT NULL CHECK (octet_length(reason_salt)=32 OR octet_length(reason_salt)>=60),
+    reason_hash bytea NOT NULL CHECK (octet_length(reason_hash) = 32),
+    requested_by integer NOT NULL REFERENCES operator_accounts(id),
+    requested_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    answered_by integer REFERENCES operator_accounts(id),
+    answered_at timestamptz,
+    declined boolean NOT NULL DEFAULT false,
+    answer_note text NOT NULL DEFAULT '' CHECK (length(answer_note) <= 2000),
+    proposal_id uuid REFERENCES licence_status_proposals(id) ON DELETE RESTRICT,
+    CHECK ((answered_at IS NULL) = (answered_by IS NULL)),
+    CHECK (NOT declined OR (answered_at IS NOT NULL AND proposal_id IS NULL)),
+    CHECK (proposal_id IS NULL OR (answered_at IS NOT NULL AND NOT declined))
+);
+CREATE UNIQUE INDEX one_open_supervisor_request ON supervisor_requests (licence_id)
+    WHERE answered_at IS NULL;
+COMMENT ON COLUMN supervisor_requests.reason_note IS
+    'private reason note; enc:v1 AES-GCM envelope when installation field encryption is configured.';
+
 -- Verification ---------------------------------------------------------------------------------
 
 CREATE TABLE presentation_sessions (

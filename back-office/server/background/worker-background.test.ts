@@ -336,7 +336,7 @@ test(
         await registerSchedules(queue);
         const first = await queue.getJobSchedulers();
         await registerSchedules(queue);
-        assert.equal(await queue.getJobSchedulersCount(), 6);
+        assert.equal(await queue.getJobSchedulersCount(), 7);
         assert.deepEqual(
           (await queue.getJobSchedulers()).map((item) => [item.key, item.next]).sort(),
           first.map((item) => [item.key, item.next]).sort(),

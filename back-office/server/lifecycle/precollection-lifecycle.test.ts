@@ -311,7 +311,8 @@ test('pre-collection decisions apply locally and reach the record at collection,
   assert.equal(records.get(incidentId)?.standing, 'suspended');
 
   // A revocation before collection is local as well: nothing reaches the governance worker,
-  // even when it would lose responses, and the record is registered revoked.
+  // even when it would lose responses. No record starts revoked: it is registered suspended, and
+  // the same decision follows as a governance case, through the quorum and the timelock.
   const uncertain = await register('PRE-UNCERTAIN');
   const unknown = await propose(governance, uncertain, 'revoke');
   assert.equal((await governance.decide(actors[1], unknown.proposal_id, 'approved')).applied, true);
@@ -331,7 +332,35 @@ test('pre-collection decisions apply locally and reach the record at collection,
       uncertain.licence_id,
     ])
   ).rows[0].credential_id;
+  assert.equal(records.get(uncertainId)?.standing, 'suspended');
+  const followUp = (
+    await database.query(
+      `SELECT p.*, c.ledger_standing, c.local_standing FROM licence_status_proposals p
+       JOIN registered_licences c ON c.id=p.licence_id
+       WHERE p.licence_id=$1 AND p.applied_at IS NULL AND p.closed_at IS NULL`,
+      [uncertain.licence_id],
+    )
+  ).rows[0];
+  assert.equal(followUp.action, 'revoke');
+  assert.equal(followUp.requires_governance, true);
+  assert.equal(followUp.decision, 'approved');
+  assert.equal(followUp.ledger_standing, 'suspended');
+  assert.equal(followUp.local_standing, 'revoked');
+  const localDecision = (
+    await database.query('SELECT reason_hash FROM licence_status_proposals WHERE id=$1', [
+      unknown.proposal_id,
+    ])
+  ).rows[0];
+  assert.deepEqual(followUp.reason_hash, localDecision.reason_hash);
+  await deliver();
   assert.equal(records.get(uncertainId)?.standing, 'revoked');
+  assert.ok(
+    (
+      await database.query('SELECT applied_at FROM licence_status_proposals WHERE id=$1', [
+        followUp.id,
+      ])
+    ).rows[0].applied_at,
+  );
 
   const localOffer = await register('LOCAL-DECISION');
   // Before collection every decision is local, in either mode: the case is the local

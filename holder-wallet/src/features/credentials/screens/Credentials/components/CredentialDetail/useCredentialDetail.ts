@@ -59,11 +59,10 @@ const useCredentialDetail = (props: CredentialDetailProps): CredentialDetailView
   const normalizedTypes = Array.isArray(parsed.type) ? parsed.type : parsed.type ? [String(parsed.type)] : []
   const displayCredentialType = filterCredentialType(normalizedTypes)
   const subject = parsed.credentialSubject
-  const licenceTitle = subject?.licenceTitle
-  const displayCertificateTitle =
-    (typeof licenceTitle === 'string' || typeof licenceTitle === 'number') && String(licenceTitle).trim()
-      ? String(licenceTitle).trim()
-      : displayCredentialType.join(', ')
+  // The licence by its type's name in the holder's language, as every other screen names it
+  // (shared/utils/labels.ts). Its licenceTitle is what the issuer wrote, in the issuer's words and
+  // language; it stays among the licence's details below.
+  const displayCertificateTitle = displayCredentialType.join(', ')
   const reference = useMemo(() => {
     if (!subject || typeof subject !== 'object') return undefined
     for (const name of ['licenceNumber', 'registrationNumber']) {

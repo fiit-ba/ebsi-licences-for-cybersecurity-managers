@@ -8,6 +8,8 @@ import { postgresDecisionAnchors } from '../audit/decisions.ts';
 import { postgresConsoleGovernance } from '../lifecycle/console-governance.ts';
 import { postgresOperatorManagement } from '../identity/administration/management.ts';
 import { postgresNotifications } from '../lifecycle/notifications.ts';
+import { postgresAlerts } from '../lifecycle/alerts.ts';
+import { oversightRoutes } from './oversight.ts';
 import { postgresAudit } from '../audit/service.ts';
 import { postgresIssuanceSchemes } from '../issuance/schemes.ts';
 import { configuredSchemaIds, registrySchemas } from '../schemas/registry-schemas.ts';
@@ -80,6 +82,8 @@ const ready = async () => {
       'SELECT closed_at, onchain_state, withdrawal_requested_at FROM licence_status_proposals LIMIT 0',
     );
     await database.query('SELECT 1 FROM licence_emergency_suspensions LIMIT 0');
+    await database.query('SELECT 1 FROM governance_alerts LIMIT 0');
+    await database.query('SELECT 1 FROM supervisor_requests LIMIT 0');
     await database.query('SELECT local_standing FROM registered_licences LIMIT 0');
     await database.query(
       'SELECT requires_governance, delivery_uncertain FROM licence_status_proposals LIMIT 0',
@@ -152,6 +156,7 @@ const server = backOfficeServer({
   registrySchemas: schemas,
   issuer,
   governance: issuer?.governance ?? postgresConsoleGovernance(database),
+  oversight: oversightRoutes(issuer?.oversight ?? { alerts: postgresAlerts(database) }),
   consoleAssets,
   audit: issuer?.audit ?? localLifecycle?.audit ?? postgresAudit(database),
   listAnchors: postgresDecisionAnchors(

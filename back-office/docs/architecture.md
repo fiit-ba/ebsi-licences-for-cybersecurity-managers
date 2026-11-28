@@ -38,8 +38,12 @@ in process memory. See [field encryption](field-encryption.md).
 The certificate registry holds one record per collected certificate, under a key
 derived from the issuing TI's DID and the credential's id: its standing, validity
 and the hash of the signed credential. Its governance contract holds each TI's own
-signers and roles, quorum, vetoes, expiry and timelocks; a TAO's key owns both
-contracts and sets its TIs up on them. Local decisions, signed bytes and accepted
+signers and roles, quorum, vetoes, expiry and timelocks, and the end of each TI's
+accreditation as its TAO states it. Governance has no owner: any key the DID Registry lists
+for the TAO's DID acts as the TAO and sets its TIs up there (`addTi`), keeping each TI's
+accreditation attribute and end current (`setTiAttribute`). The registry is linked to its
+governance once, which ends its ownership. A licence revoked before it was collected is
+recorded suspended, and its revocation follows through the quorum like any other. Local decisions, signed bytes and accepted
 broadcasts do not establish blockchain confirmation.
 
 Each TAO has its own pair. The installation's first, deployed with `contracts/`
@@ -47,21 +51,61 @@ Each TAO has its own pair. The installation's first, deployed with `contracts/`
 governance contract names. Every other TAO's pair is deployed by the back-office once
 the TAO is confirmed in EBSI: through EBSI's Proxy Factory (`PLR_PROXY_FACTORY`), from
 the registered templates (`PLR_CONTRACT_TEMPLATES`), signed by the RootTAO, which holds
-the `ProxyFactory:deployProxy` policy, and owned by the TAO's own key. A licence names
+the `ProxyFactory:deployProxy` policy, and linked by the TAO's own key. A licence names
 its TI's TAO's registry, and every record, case and emergency goes to that pair.
 
 A verifier (the back-office's and the Wallet's) keeps no list of registries. It trusts
 the registry a licence names when EBSI's Proxy Factory deployed it from the registry
 template, its governance from the governance template, the two name each other, and
 the governance contract serves the TAO that accredited the issuing TI in the Trusted
-Issuers Registry.
+Issuers Registry. It reads the record through `effectiveStatus`, and accepts a licence only
+when its standing is valid, the governance contract counts its TI as accredited now (the
+Trusted Issuers Registry and the end its TAO stated) and the clock is within its dates; an
+accreditation it could not check is not valid.
 
 ## Product and security boundaries
 
 - A fresh installation bootstraps its first administrator locally. Business roles
   and A/B governance memberships are separate. Each TI signs with its own A and B
   keys, published as keys of its DID; supervisory signer C is any key of the
-  supervisory authority's DID and stays outside the installation.
+  supervisory authority's DID and stays outside the installation. Only the TI's own keys
+  register, suspend at once and open proposals or rule changes; C signs and vetoes. A rule
+  change that loosens the rules or changes the signers is opened by the TI's key, and its
+  second key joins only after C has signed.
+- The supervisory authority (the RootTAO's operators here) opens nothing on chain: it asks
+  the TI to suspend or revoke a licence. The TI's status manager opens a case from the
+  request, which then needs the four-eyes approval and the contract's quorum, where C signs
+  or vetoes it; or declines it with a note. Both sides are alerted.
+- A worker job watches every governance contract. It raises alerts for:
+  - a cosigner change, with the open proposals and rule changes it ended;
+  - role C held by another DID than the configured supervisory authority's;
+  - a signature on an approved decision that stopped counting (its key lapsed in the DID
+    Registry or was removed), and one that counts again on the original timelock;
+  - an approval about to lapse;
+  - a rule change that loosens a policy;
+  - a TI accreditation that ends within 30 days.
+
+  Case delivery alerts a decision vetoed or lapsed on the ledger. The follow-up revocation of
+  a licence revoked before collection is proposed again when it lapses; when vetoed, it waits
+  until a status manager opens it again. Alerts are shown in the console, each operator
+  seeing their own organization's; nothing is mailed.
+
+- The watcher also does what any signer may: it expires on chain the proposals and rule
+  changes that read EXPIRED, and closes the open proposals of a removed or replaced key that
+  no quorum of live keys backs any more. A cancellation's reason hash is the journal entry
+  recording it, and the back office's own decision is proposed again with the TI's current
+  keys. Every action is decided on the chain's `state` and `expiresAt`, never on a local copy
+  of the lifetime.
+- A TAO changes a TI's cosigners from the console with its own ledger key. It first sees
+  every open proposal and rule change of the TI that the change will end, approved
+  revocations included, and the back office sends the change only for the counts the
+  operator confirmed.
+- Gas limits are the node's estimate with a margin, not fixed. A governance transaction whose
+  limit passes twice the median of the same call's last 20 sends on this installation raises
+  an alert, and the transaction is still sent. Gas depends on the installation (the trust
+  chain's depth, the accreditations stored in the Trusted Issuers Registry, the DID
+  documents' keys), so a call is compared with its own history. Figures measured elsewhere,
+  such as the table in `contracts/README.md`, are not used.
 - Live role removal, account deactivation and ancestor revocation invalidate access.
   Human four-eyes approval is independent of contract role quorum.
 - Ordinary lifecycle authority is registry-wide, not per TI. Every issuer, status

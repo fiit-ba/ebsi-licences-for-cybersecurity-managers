@@ -481,6 +481,10 @@ export const verifyPresentation = async (
   // key computed from the certificate's TI and id: the certificate's own, and
   // its standing.
   let standing: string | undefined
+  // Whether the registry's governance counts the TI as accredited now, and the certificate as
+  // valid (`effectiveStatus`).
+  let accreditation: string | undefined
+  let ledgerValid = false
   const ledger = ledgerEntryOf(vc)
   const statusKey = statusKeyOfCredential(vc)
   // The registry is trusted only on the EBSI ledger, named by the entry's own id, and as the one
@@ -499,9 +503,12 @@ export const verifyPresentation = async (
     try {
       const record = await readCertificateStatus(statusKey, undefined, ledger.contract)
       standing = record.standing
+      accreditation = record.issuerAccreditation
+      ledgerValid = record.valid
       evidence.ledger = {
         contract: ledger.contract.toLowerCase(),
         standing: record.standing,
+        issuer_accreditation: record.issuerAccreditation,
         certificate_number: String(vc?.credentialSubject?.licenceNumber ?? '') || null,
         registered_at: iso(record.registeredAt),
         changed_at: iso(record.changedAt),
@@ -541,5 +548,14 @@ export const verifyPresentation = async (
   if (notYet) return result('NOT_YET_VALID', types, missingFields)
   if (checks.status_available !== true || standing !== 'valid')
     return result('STATUS_UNAVAILABLE', types, missingFields)
+  // A TI the registry's governance no longer counts as accredited (withdrawn, or past the end its
+  // TAO stated) issues nothing valid; an answer it could not give is no answer.
+  if (accreditation === 'not_accredited') {
+    checks.issuer_accredited = false
+    evidence.reason = 'The certificate registry no longer counts the issuing TI as accredited'
+    return result('UNTRUSTED_ISSUER', types, missingFields)
+  }
+  if (accreditation !== 'accredited') return result('STATUS_UNAVAILABLE', types, missingFields)
+  if (!ledgerValid) return result('INDETERMINATE', types, missingFields)
   return result('VALID', types, missingFields)
 }

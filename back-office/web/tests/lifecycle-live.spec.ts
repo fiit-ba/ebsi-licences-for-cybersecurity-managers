@@ -286,6 +286,132 @@ test('external supervisory wallet veto reaches the real contract and actual back
   expect(methods.some((method) => /personal_sign|eth_signTypedData/.test(method))).toBe(false);
 });
 
+test('the supervisory authority asks the TI to revoke; the TI opens a case and the authority is alerted', async ({
+  browser,
+}) => {
+  const root = await browser.newPage();
+  await login(root, 'root');
+  await root.goto('/lifecycle');
+  await root.getByRole('button', { name: 'Požiadať TI o odňatie', exact: true }).click();
+  await root.getByLabel('Dôvod', { exact: true }).selectOption('other');
+  await root.getByLabel('Poznámka (povinná)', { exact: true }).fill('reported misuse');
+  await root.getByRole('button', { name: 'Požiadať TI', exact: true }).click();
+  await expect(root.locator('.supervisor-requests')).toContainText('čaká na odpoveď TI');
+
+  const ti = await browser.newPage();
+  await login(ti, 'proposer');
+  await ti.goto('/lifecycle');
+  // The TI hears of it, and answers from the list.
+  await expect(ti.locator('.alerts-panel')).toContainText('Dozorný orgán žiada odňatie');
+  const row = ti.locator('.supervisor-requests tr', { hasText: 'reported misuse' });
+  await row.getByRole('button', { name: 'Otvoriť konanie', exact: true }).click();
+  await expect(
+    ti.getByText('Konanie je otvorené. Schváliť ho musí iný správca statusov.'),
+  ).toBeVisible();
+  const opened = (
+    await database.query(
+      'SELECT proposal_id FROM supervisor_requests WHERE answered_at IS NOT NULL AND NOT declined ORDER BY answered_at DESC LIMIT 1',
+    )
+  ).rows[0].proposal_id;
+  const created = (
+    await database.query('SELECT action, decision FROM licence_status_proposals WHERE id=$1', [
+      opened,
+    ])
+  ).rows[0];
+  expect(created).toEqual({ action: 'revoke', decision: null });
+
+  // The supervisory authority is told, and marks it read.
+  await root.reload();
+  const alert = root.locator('.alert-item', {
+    hasText: 'TI otvorila konanie o odňatie',
+  });
+  await expect(alert).toBeVisible();
+  await alert.getByRole('button', { name: 'Prečítané', exact: true }).click();
+  await expect(alert).toHaveCount(0);
+  // The case is rejected again, so the certificate is free for what follows.
+  expect((await api(ti, '/registry/reject/', { proposal_id: opened })).status).toBe(200);
+  await root.close();
+  await ti.close();
+});
+
+test('a TAO sees what a cosigner change ends, confirms it, and the ended proposal closes', async ({
+  browser,
+}) => {
+  // The TI opens a suspension: an open proposal on the governance contract.
+  const ti = await browser.newPage();
+  await login(ti, 'proposer');
+  await ti.goto('/lifecycle');
+  await ti.getByRole('button', { name: 'Pozastaviť', exact: true }).click();
+  await ti.getByLabel('Dôvod', { exact: true }).selectOption('other');
+  await ti.getByLabel('Poznámka (povinná)', { exact: true }).fill('cosigner change ends this');
+  await ti.getByRole('button', { name: 'Navrhnúť', exact: true }).click();
+  await expect.poll(async () => (await api(ti, '/registry/proposals/')).body.total).toBe(1);
+  const suspension = (await api(ti, '/registry/proposals/')).body.results[0].proposal_id;
+  await expect
+    .poll(
+      async () =>
+        (
+          await database.query(
+            'SELECT onchain_proposal_id FROM licence_status_proposals WHERE id=$1',
+            [suspension],
+          )
+        ).rows[0].onchain_proposal_id,
+    )
+    .not.toBeNull();
+  const ending = (
+    await database.query('SELECT onchain_proposal_id FROM licence_status_proposals WHERE id=$1', [
+      suspension,
+    ])
+  ).rows[0].onchain_proposal_id;
+  await ti.close();
+
+  const tao = await browser.newPage();
+  await login(tao, 'tao');
+  await tao.goto('/accreditation');
+  const row = tao.locator('tr', { hasText: 'Lifecycle TI' }).first();
+  await row.getByRole('button', { name: 'Spolupodpisovatelia', exact: true }).click();
+  const panel = tao.locator('.cosigners-panel');
+  await expect(panel.getByLabel('DID spolupodpisovateľa', { exact: true })).toHaveValue(
+    /did:ebsi:/,
+  );
+  await expect(panel.getByLabel('Rola', { exact: true })).toHaveValue('C');
+  const change = panel.getByRole('button', { name: 'Zmeniť spolupodpisovateľov', exact: true });
+  await expect(change).toBeDisabled();
+  // The supervisory authority moved from C to D: a change, which ends the suspension.
+  await panel.getByLabel('Rola', { exact: true }).selectOption('D');
+  await expect(panel).toContainText('Rolu C by nemal dozorný orgán');
+  await expect(panel).toContainText('Zmena ukončí otvorené návrhy TI');
+  await change.click();
+  const dialog = tao.getByRole('alertdialog');
+  await expect(dialog).toContainText(`návrh #${ending}: pozastavenie, navrhnutý`);
+  await dialog.getByRole('button', { name: 'Zmeniť a ukončiť návrhy', exact: true }).click();
+  await expect(panel).toContainText('Spolupodpisovatelia sú zmenení');
+  await expect(panel.getByLabel('Rola', { exact: true })).toHaveValue('D');
+  // The ended proposal reads EXPIRED; the delivery, which retries a case after 15 seconds,
+  // closes its case, and the TI hears of it.
+  await expect
+    .poll(
+      async () =>
+        (
+          await database.query('SELECT onchain_state FROM licence_status_proposals WHERE id=$1', [
+            suspension,
+          ])
+        ).rows[0].onchain_state,
+      { timeout: 30_000 },
+    )
+    .toBe('expired');
+  const told = await database.query(
+    "SELECT 1 FROM governance_alerts WHERE kind='case_expired' AND detail->>'onchain_proposal_id'=$1",
+    [String(ending)],
+  );
+  expect(told.rowCount).toBe(1);
+  const journal = await database.query(
+    "SELECT detail FROM audit_entries WHERE event='organization.cosigners_changed' ORDER BY id DESC LIMIT 1",
+  );
+  expect(journal.rows[0].detail.ended_proposals).toContain(String(ending));
+  await tao.close();
+});
+
 test('audit screen renders detected tampering from damaged PostgreSQL copies without a rendering failure', async ({
   page,
 }) => {

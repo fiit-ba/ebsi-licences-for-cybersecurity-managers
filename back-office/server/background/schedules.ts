@@ -15,6 +15,7 @@ export function backgroundSchedules(env = process.env) {
     ['purge-presentation-attributes', 300_000],
     ['sweep-timestamps', 600_000],
     ['revalidate-accreditation', 86_400_000],
+    ['watch-governance', Number(env.PLR_GOVERNANCE_WATCH_SECONDS ?? 120) * 1000],
   ] as const;
   return periods.map(([operation, every]) => {
     if (!Number.isSafeInteger(every) || every <= 0)
@@ -27,7 +28,7 @@ export function backgroundSchedules(env = process.env) {
  * Upsert stable BullMQ schedulers; restart/replica registration does not multiply schedules.
  * @param queue - Owned DB-0 queue client.
  * @param env - Environment overrides for periodic task intervals.
- * @returns Completion when all six schedules are registered.
+ * @returns Completion when all seven schedules are registered.
  * @throws Broker/configuration errors; reconnect registration retries after Redis returns.
  */
 export async function registerSchedules(

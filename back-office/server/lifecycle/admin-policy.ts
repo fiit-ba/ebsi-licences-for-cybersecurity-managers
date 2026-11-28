@@ -1,5 +1,6 @@
 import { ZeroAddress } from 'ethers';
 import { IssuanceError } from '../issuance/claims.ts';
+import { LIMITS } from '../../shared/governance-contract.ts';
 
 export const policyKinds = ['suspend', 'revoke', 'reinstate', 'admin'] as const;
 export const governanceRoles = 'ABCDEFGH'.split('');
@@ -43,6 +44,36 @@ export interface GovernanceBounds {
   min_threshold: number;
 }
 
+/** The status decisions' kinds, which the ADMIN policy must cover. */
+const statusKinds = ['suspend', 'revoke', 'reinstate'] as const;
+
+/**
+ * Whether the ADMIN policy covers a status decision's policy, as the contract's
+ * `PolicyRules.covers` asks: a rule change waits at least as long as the decision, every role that
+ * may veto the decision or that the decision requires may veto the change, and a decision that
+ * requires a role gives ADMIN a timelock, so that role has time to use its veto.
+ * @param admin - The ADMIN policy.
+ * @param decision - A SUSPEND, REVOKE or REINSTATE policy.
+ * @returns Whether ADMIN covers it.
+ */
+export function adminCovers(admin: GovernancePolicy, decision: GovernancePolicy) {
+  return (
+    admin.timelock >= decision.timelock &&
+    decision.vetoRoles.every((role) => admin.vetoRoles.includes(role)) &&
+    decision.requiredRoles.every((role) => admin.vetoRoles.includes(role)) &&
+    (admin.timelock > 0 || decision.requiredRoles.length === 0)
+  );
+}
+
+/**
+ * Whether ADMIN covers every status policy (`AdminPolicyTooWeak` otherwise).
+ * @param policies - A TI's four policies.
+ * @returns Whether the set is one the contract accepts.
+ */
+export function adminCoversAll(policies: Record<PolicyKind, GovernancePolicy>) {
+  return statusKinds.every((kind) => adminCovers(policies.admin, policies[kind]));
+}
+
 /**
  * Read the policy bounds, without changing contract configuration.
  * @param env - Environment settings.
@@ -64,7 +95,7 @@ export function governanceBounds(env = process.env): GovernanceBounds {
       Number(env.PLR_GOVERNANCE_TTL_MIN_SECONDS ?? 86400),
       Number(env.PLR_GOVERNANCE_TTL_MAX_SECONDS ?? 7776000),
     ],
-    min_threshold: 2,
+    min_threshold: LIMITS.MIN_THRESHOLD,
   };
   for (const [low, high] of [...Object.values(bounds.timelock), bounds.ttl])
     if (!Number.isSafeInteger(low) || !Number.isSafeInteger(high) || low < 0 || high < low)
@@ -169,6 +200,12 @@ export function assessAdminChange(
     const veto = new Set(change.veto_roles);
     if (change.threshold < bounds.min_threshold)
       refuse('ThresholdTooLow', 'A threshold below 2 lets one role decide alone.');
+    // The cosigners stand beside the TI, never in its place: their roles alone meet no policy.
+    if (change.threshold <= new Set(config.cosignerRoles ?? []).size)
+      refuse(
+        'CosignersMeetAQuorum',
+        'The cosigners alone would meet this threshold; it must be higher than the number of their roles.',
+      );
     if (change.threshold > present.size)
       refuse('InvalidThreshold', `Only ${present.size} roles hold a key.`);
     if ([...required].some((role) => !present.has(role)))
@@ -182,6 +219,20 @@ export function assessAdminChange(
       refuse(
         'TimelockOutOfRange',
         `The ${change.kind} timelock must be between ${low} and ${high} seconds.`,
+      );
+    // The rule-change policy must keep covering every decision (`AdminPolicyTooWeak`).
+    const next = {
+      threshold: change.threshold,
+      requiredRoles: [...required],
+      vetoRoles: [...veto],
+      timelock: change.timelock,
+    };
+    if (!adminCoversAll({ ...config.policies, [change.kind]: next }))
+      refuse(
+        'AdminPolicyTooWeak',
+        'A rule change must wait at least as long as each decision, give the veto to every role ' +
+          'that may veto a decision or that a decision requires, and have a timelock whenever a ' +
+          'decision requires a role.',
       );
     const droppedRequired = current.requiredRoles.some((role) => !required.has(role));
     const droppedVeto = current.vetoRoles.some((role) => !veto.has(role));
@@ -226,6 +277,11 @@ export function assessAdminChange(
   if (change.action === 'add_signer') {
     if (!governanceRoles.includes(change.role)) refuse('InvalidRole', 'Unknown signer role.');
     if (signers.has(subject)) refuse('DuplicateSigner', 'That key is already a signer.');
+    if ((config.cosignerRoles ?? []).includes(change.role))
+      refuse(
+        'CosignerHoldsSignerRole',
+        `Role ${change.role} is a cosigner's; the TI's own keys cannot hold it.`,
+      );
     return [
       {
         code: 'NewSigner',
@@ -267,7 +323,10 @@ export function assessAdminChange(
 }
 
 /**
- * Require supervisory approval before a body-key signature for a body-key signature.
+ * Require the supervisory authority's signature before the body's second signature on a change
+ * that loosens the rules or changes the signers. Only the TI's own keys open a rule change (the
+ * contract refuses a cosigner's, `NotAnOwnSigner`), so one of them proposes it, the supervisory
+ * authority signs or vetoes it, and only then may the body's other key join.
  * @param change - Validated change.
  * @param config - Fresh chain configuration.
  * @param role - Current signing role.
@@ -284,11 +343,11 @@ export function checkAdminChange(
   bounds = governanceBounds(),
 ) {
   const reasons = assessAdminChange(change, config, bounds);
-  if (reasons.length && role !== 'C' && !signedRoles.includes('C'))
+  if (reasons.length && role !== 'C' && signedRoles.length > 0 && !signedRoles.includes('C'))
     refuse(
       'SupervisorFirst',
       reasons.map((reason) => reason.detail).join(' ') +
-        ' The supervisory authority must sign first.',
+        " The supervisory authority must sign before the certification body's second key.",
     );
   return reasons;
 }

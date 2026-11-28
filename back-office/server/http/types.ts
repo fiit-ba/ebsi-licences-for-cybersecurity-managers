@@ -19,6 +19,7 @@ import type { postgresAccreditation } from '../accreditation/revalidation.ts';
 import type { postgresPasswordRecovery } from '../identity/recovery/password-recovery.ts';
 import type { configuredVerification } from '../verification/runtime.ts';
 import type { postgresConsoleGovernance } from '../lifecycle/console-governance.ts';
+import type { oversightRoutes } from './oversight.ts';
 
 /** Existing HTTP composition dependencies, with optional feature adapters supplied explicitly. */
 export interface BackOfficeServerOptions {
@@ -59,6 +60,8 @@ export interface BackOfficeServerOptions {
     contractOf?(accountId: number): Promise<string | undefined>;
   };
   governance?: ReturnType<typeof postgresConsoleGovernance>;
+  /** Alerts, a TAO's cosigner change, the supervisory authority's requests. */
+  oversight?: ReturnType<typeof oversightRoutes>;
   ready?: () => Promise<unknown>;
   reportError?: (error: unknown) => void;
 }

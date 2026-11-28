@@ -6175,6 +6175,39 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:npm/agent-base@6.0.2",
+      "name": "agent-base",
+      "version": "6.0.2",
+      "scope": "excluded",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "45937035c945efe312ffc6c383bd1a9a0df6772799199c620ee42667128b025423af78c6c8bc7ee0a924e7c50eec3d90760148402a2fb92b991129dee911ba5d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/agent-base@6.0.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/agent-base/-/agent-base-6.0.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "atest:use",
+          "value": "development"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:npm/ajv@8.20.0",
       "name": "ajv",
       "version": "8.20.0",
@@ -6373,14 +6406,14 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/axios@1.4.0",
+      "bom-ref": "pkg:npm/axios@1.21.1",
       "name": "axios",
-      "version": "1.4.0",
+      "version": "1.21.1",
       "scope": "excluded",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "4b85c258c126cefa3ae13f467ef40339781844327fc2c49973b26f760c79bb5b1dd09c2cb8f2ea6f74989aeb1a83e79d17ace2c8c7a7b0f56a2d349cd4f89210"
+          "content": "e9e23943f638bbf526f5d0e5b11a2ae69636af19d44eff8be0fa4b8ad9db93f8b88dbdccc4b6790ac379221dc8cac6de4582b8a51f8feea7ccb0e425f5fc3015"
         }
       ],
       "licenses": [
@@ -6390,11 +6423,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/axios@1.4.0",
+      "purl": "pkg:npm/axios@1.21.1",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/axios/-/axios-1.4.0.tgz"
+          "url": "https://registry.npmjs.org/axios/-/axios-1.21.1.tgz"
         }
       ],
       "properties": [
@@ -9054,6 +9087,39 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:npm/https-proxy-agent@5.0.1",
+      "name": "https-proxy-agent",
+      "version": "5.0.1",
+      "scope": "excluded",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7457008e94d0160a0b3330b657053e0bf09b4bbb912f49569b10c84e6aa6ec2fbb17439d9a3eacf65e9a95973a0042d786b9e080cd827964971c639d5f662dc0"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/https-proxy-agent@5.0.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/https-proxy-agent/-/https-proxy-agent-5.0.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "atest:use",
+          "value": "development"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:npm/inherits@2.0.4",
       "name": "inherits",
       "version": "2.0.4",
@@ -11145,14 +11211,14 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/proxy-from-env@1.1.0",
+      "bom-ref": "pkg:npm/proxy-from-env@2.1.0",
       "name": "proxy-from-env",
-      "version": "1.1.0",
+      "version": "2.1.0",
       "scope": "excluded",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "0fece439109b03d7f5b5d5912b445a091dc63efe7470cc5caf3e17f24e4b4d2503d43930e3b98a24465036e9c8b514e45b082d6944a8d515454481bd65788562"
+          "content": "709fa81d35b554011af1c26c96099466b73eb2344a8002a5dd9cac7baf8f577f2165efd5e99d784db0ae5dc6a7f45f60865cf842b16bd9cf764cd17cd949181c"
         }
       ],
       "licenses": [
@@ -11162,11 +11228,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/proxy-from-env@1.1.0",
+      "purl": "pkg:npm/proxy-from-env@2.1.0",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/proxy-from-env/-/proxy-from-env-1.1.0.tgz"
+          "url": "https://registry.npmjs.org/proxy-from-env/-/proxy-from-env-2.1.0.tgz"
         }
       ],
       "properties": [

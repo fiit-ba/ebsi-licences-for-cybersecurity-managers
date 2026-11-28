@@ -184,6 +184,7 @@ export default function GovernanceTab(options) {
         tis={tis}
         ti={ti}
         onTi={setTi}
+        supervisorDid={roles?.supervisor_did ?? ''}
       />
 
       <VotingPanel
@@ -229,6 +230,7 @@ export default function GovernanceTab(options) {
           canAct={canAct}
           isSigner={voterIsSigner}
           label={label}
+          proposals={proposals}
           onChanged={refresh}
         />
       )}

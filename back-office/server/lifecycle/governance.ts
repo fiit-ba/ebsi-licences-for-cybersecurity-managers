@@ -16,6 +16,49 @@ export class GovernanceUnavailable extends Error {
   }
 }
 
+/**
+ * A case that cannot go to the ledger yet and is not failing: a reinstatement waits until the
+ * suspension it lifts is confirmed on the certificate registry. Decisions on one certificate
+ * reach the ledger in order, since the contract refuses an action that would not change the
+ * standing.
+ */
+export class GovernanceWaiting extends Error {}
+
+/**
+ * A case the certificate's standing has moved past before it was proposed: a suspension of a
+ * certificate already suspended (by an emergency suspension), or any action on a revoked one. It
+ * is done, not failed, and is not retried.
+ */
+export class GovernanceOvertaken extends Error {
+  readonly standing: bigint;
+  /**
+   * Describe the standing that overtook the case.
+   * @param standing - The certificate's standing on the registry.
+   */
+  constructor(standing: bigint) {
+    super('The certificate standing already moved past this decision.');
+    this.standing = standing;
+  }
+}
+
+/** The registry's standings: 1 valid, 2 suspended, 3 revoked. */
+const VALID = 1n;
+const SUSPENDED = 2n;
+
+/**
+ * Whether an action changes a certificate of a standing, as the contract's `PolicyRules.changes`
+ * asks: a suspension only of a valid one, a reinstatement only of a suspended one, a revocation of
+ * either.
+ * @param action - The case's action.
+ * @param standing - The certificate's standing on the registry.
+ * @returns Whether the contract accepts the action now.
+ */
+export function actionFits(action: keyof typeof actions, standing: bigint) {
+  if (action === 'suspend') return standing === VALID;
+  if (action === 'reinstate') return standing === SUSPENDED;
+  return standing === VALID || standing === SUSPENDED;
+}
+
 const actions = { suspend: 0n, revoke: 1n, reinstate: 2n };
 // APPROVED replaced QUORUM_REACHED and TIMELOCKED: executableAt says when it can run.
 const states = ['none', 'proposed', 'approved', 'executed', 'cancelled', 'expired'] as const;
@@ -44,7 +87,11 @@ export interface GovernanceProgress {
   id: string;
   state: GovernanceState;
   executableAt?: number;
+  /** The end of its lifetime (0: none); `state` is authoritative, it may end sooner. */
+  expiresAt?: number;
   approverSigned?: boolean;
+  /** An EXPIRED proposal the certificate's standing moved past, rather than one that lapsed. */
+  overtaken?: boolean;
 }
 
 /** Pinned governance deployment and operations for decision delivery or cancellation. */
@@ -64,7 +111,7 @@ const governanceAbi = [
   'event ProposalCreated(uint256 indexed proposalId, bytes32 tiId, bytes32 indexed statusKey, uint8 actionType, bytes32 reasonHash, address indexed proposer)',
   'function isSigner(bytes32 tiId, address account) view returns (bool)',
   'function roleOf(bytes32 tiId, address account) view returns (uint8)',
-  'function getProposal(uint256) view returns (tuple(bytes32 tiId,bytes32 statusKey,uint8 actionType,bytes32 reasonHash,uint64 proposedAt,uint64 quorumReachedAt,uint8 state,address[] signatures,uint64 executableAt,uint8 rolesSignedMask,address proposer))',
+  'function getProposal(uint256) view returns (tuple(bytes32 tiId,bytes32 statusKey,uint8 actionType,bytes32 reasonHash,uint64 proposedAt,uint64 quorumReachedAt,uint8 state,address[] signatures,uint64 executableAt,uint8 rolesSignedMask,address proposer,uint64 expiresAt))',
   'function openProposalFor(bytes32) view returns (uint256)',
   'function proposeAction(bytes32 tiId,bytes32 statusKey,uint8 actionType,bytes32 reasonHash) returns (uint256)',
   'function signProposal(uint256)',
@@ -206,11 +253,18 @@ export function governanceActions(options: {
       throw new Error('The governance decision is awaiting confirmations.');
     const state = states[Number(stable.state)];
     if (!state) throw new Error('Unrecognized governance state.');
+    // An EXPIRED proposal whose action no longer changes the standing was overtaken (by an
+    // emergency suspension, say): the contract reads it EXPIRED before its lifetime ends.
+    const overtaken =
+      state === 'expired' &&
+      !actionFits(proposal.action, (await registry.certificateStatus(proposal.statusKey)).standing);
     return {
       id,
       state,
       executableAt: Number(stable.executableAt),
+      expiresAt: Number(stable.expiresAt ?? 0),
       approverSigned: (stable.rolesSignedMask & 2n) !== 0n,
+      ...(overtaken ? { overtaken } : {}),
     };
   }
 
@@ -276,10 +330,13 @@ export function governanceActions(options: {
      *
      * @param proposal - Approved case with immutable certificate and reason bindings.
      * @returns The reconciled confirmed proposal state; a running timelock leaves it approved.
-     * @throws Error for wrong chain/signers, a missing or mismatched record or insufficient
-     * confirmations; signer/RPC errors.
+     * @throws GovernanceWaiting for a reinstatement whose suspension is not on the registry yet;
+     * GovernanceOvertaken for a case the standing moved past before it was proposed; Error for
+     * wrong chain/signers, a missing or mismatched record or insufficient confirmations;
+     * signer/RPC errors.
      * @remarks A proposal names a recorded certificate: until the collected certificate's record
-     * is confirmed on the certificate registry, the case waits.
+     * is confirmed on the certificate registry, the case waits. The contract accepts only an
+     * action that changes the standing, so decisions on one certificate reach it in order.
      */
     async advance(proposal) {
       if ((await provider.getNetwork()).chainId !== BigInt(chainId))
@@ -300,6 +357,14 @@ export function governanceActions(options: {
       let id = await locate(proposal);
       if (!id && proposal.phase && proposal.phase !== 'propose')
         throw new Error('The proposing transaction is awaiting reconciliation.');
+      if (!id && !actionFits(proposal.action, certificate.standing)) {
+        // A reinstatement that reached the ledger before its suspension waits for it.
+        if (proposal.action === 'reinstate' && certificate.standing === VALID)
+          throw new GovernanceWaiting(
+            'The reinstatement waits until its suspension is confirmed on the certificate registry.',
+          );
+        throw new GovernanceOvertaken(certificate.standing);
+      }
       if (!id) {
         try {
           await mine(

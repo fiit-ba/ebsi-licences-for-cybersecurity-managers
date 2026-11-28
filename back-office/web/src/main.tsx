@@ -12,7 +12,9 @@ import './app/styles.css';
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <I18nProvider>
-      <BrowserRouter>
+      {/* React Router 7's behaviour now: navigation in a transition, and relative paths in splat
+          routes resolved from the route itself (the console has no splat routes). */}
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </BrowserRouter>
     </I18nProvider>
