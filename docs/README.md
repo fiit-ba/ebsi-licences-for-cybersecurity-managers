@@ -4,6 +4,13 @@ This directory is the central entry point for product, development and deploymen
 documentation. Package-local READMEs are retained only where commands or
 architecture belong to that independently maintained component.
 
+## User manuals
+
+- [How Atest works](user-guide/overview/README.md): system overview, roles, certificate journey and recovery.
+- [Mobile wallet](user-guide/mobile/README.md): instructions for holders, mobile verifiers and certification bodies.
+- [Web console](user-guide/web/README.md): instructions for organisation staff and registry authorities.
+- [PDFs and rebuilding instructions](user-guide/README.md).
+
 ## Start and operate Atest
 
 - [Local installation, bootstrap and recovery](GUIDE.md)

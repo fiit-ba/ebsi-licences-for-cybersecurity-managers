@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Builds a PDF from each user manual (Markdown).
 //
-//   node docs/user-guide/build-pdf.mjs                 # both manuals
-//   node docs/user-guide/build-pdf.mjs web             # one of: mobile, web
+//   node docs/user-guide/build-pdf.mjs                 # all three manuals
+//   node docs/user-guide/build-pdf.mjs overview        # one of: overview, mobile, web
 //   node docs/user-guide/build-pdf.mjs path/to/file.md # any Markdown file
 //
 // Needs Node 20+ and the Playwright Chromium already used by back-office
@@ -20,6 +20,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(join(here, '../../back-office/package.json'));
 
 const MANUALS = {
+  overview: { source: join(here, 'overview/README.md'), output: join(here, 'atest-system-overview.pdf') },
   mobile: { source: join(here, 'mobile/README.md'), output: join(here, 'atest-mobile-user-manual.pdf') },
   web: { source: join(here, 'web/README.md'), output: join(here, 'atest-web-user-manual.pdf') },
 };

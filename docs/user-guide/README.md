@@ -1,9 +1,14 @@
 # User manuals
 
+Start with **How Atest works** for the system overview, shared terminology and the
+complete certificate journey. Use the mobile and web manuals for screen-by-screen
+instructions. Shared explanations are maintained in the overview.
+
 | Manual | Source (edit this) | Pictures | PDF |
 | --- | --- | --- | --- |
-| Mobile wallet | [mobile/README.md](mobile/README.md) | `mobile/images/` | `atest-mobile-user-manual.pdf` |
-| Web console | [web/README.md](web/README.md) | `web/images/` | `atest-web-user-manual.pdf` |
+| How Atest works | [overview/README.md](overview/README.md) | - | [atest-system-overview.pdf](atest-system-overview.pdf) |
+| Mobile wallet | [mobile/README.md](mobile/README.md) | `mobile/images/` | [atest-mobile-user-manual.pdf](atest-mobile-user-manual.pdf) |
+| Web console | [web/README.md](web/README.md) | `web/images/` | [atest-web-user-manual.pdf](atest-web-user-manual.pdf) |
 
 ## Building the PDFs
 
@@ -13,7 +18,8 @@ Run from the repository root, after editing the Markdown:
 node docs/user-guide/build-pdf.mjs
 ```
 
-Add `mobile` or `web` to build only one. The script needs Node 20 or newer and the
+This builds all three PDFs. Add `overview`, `mobile` or `web` to build only one.
+The script needs Node 20 or newer and the
 Playwright Chromium used by the back office (`cd back-office && npm ci && npx playwright install chromium`).
 
 ## Editing

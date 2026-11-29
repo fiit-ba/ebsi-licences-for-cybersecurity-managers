@@ -2,6 +2,8 @@
 
 The web console of the register of professional licenses: issuing, lifecycle, verification, governance, accreditation, audit and account administration. The holder's app is described in the [mobile manual](../mobile/README.md).
 
+For the shared concepts, roles and complete certificate journey, read [How Atest works](../overview/README.md), also supplied as **atest-system-overview.pdf**.
+
 This manual says *certificate*; the mobile app and some screens say *license* or *licence*. **RootTAO** is the top authority, a **TAO** is an organisation it selects, and a **TI** is a certification body that issues certificates.
 
 Names, numbers and codes in the pictures are examples. Where a picture shows only the page content, the side menu was left out.
