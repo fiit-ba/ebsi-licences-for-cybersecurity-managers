@@ -4,6 +4,8 @@ Atest is the mobile wallet for licenses of professional competence. With it you 
 
 This manual is for license holders, verifiers and certification bodies. The pictures show the English version on an iPhone. Names, numbers and codes in them are examples. The administration of the register is described in the [web console manual](../web/README.md).
 
+For the shared concepts, roles and complete certificate journey, read [How Atest works](../overview/README.md), also supplied as **atest-system-overview.pdf**.
+
 ## Contents
 
 1. [First launch and creating a wallet](#first-launch-and-creating-a-wallet)
