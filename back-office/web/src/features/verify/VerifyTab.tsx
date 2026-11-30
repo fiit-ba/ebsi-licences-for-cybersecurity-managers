@@ -605,12 +605,6 @@ export function CredentialEvidence(options) {
               {standingText(credential.ledger.standing)}
             </Badge>
           </dd>
-          {credential.ledger.licence_number && (
-            <>
-              <dt>{t('Číslo certifikátu')}</dt>
-              <dd>{credential.ledger.licence_number}</dd>
-            </>
-          )}
           <dt>{t('Kontrakt')}</dt>
           <dd className="mono">{credential.ledger.contract}</dd>
           <dt>{t('Zapísaný')}</dt>

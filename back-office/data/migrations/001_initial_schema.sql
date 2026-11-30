@@ -615,6 +615,9 @@ CREATE TABLE presentation_requests (
     CHECK (num_nonnulls(relying_party_id,owner_id,read_token_digest)=1)
 );
 
+-- A verification's evidence is kept unencrypted and without a deadline, so it names no holder
+-- attribute, not even the licence number: what the holder disclosed is sealed in
+-- attributes_encrypted and cleared at attributes_until.
 CREATE TABLE presentation_results (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     state text NOT NULL UNIQUE CHECK (length(state)<=255),

@@ -81,7 +81,7 @@ repository. It is listed below as a development tool that is not distributed.
 | --- | ---: | ---: | ---: | --- |
 | Back Office (`back-office/`) | 381 | 148 | 233 | [list](back-office.md), [CycloneDX](back-office.cdx.json) |
 | Contracts (`contracts/`) | 5 | 2 | 3 | [list](contracts.md), [CycloneDX](contracts.cdx.json) |
-| Atest Wallet (`holder-wallet/`) | 1787 | 1499 | 288 | [list](holder-wallet.md), [CycloneDX](holder-wallet.cdx.json) |
+| Atest Wallet (`holder-wallet/`) | 1788 | 1500 | 288 | [list](holder-wallet.md), [CycloneDX](holder-wallet.cdx.json) |
 | Infrastructure (`infra/`) | 81 | 3 | 78 | [list](infra.md), [CycloneDX](infra.cdx.json) |
 
 ### Components whose licence asks more than keeping a notice

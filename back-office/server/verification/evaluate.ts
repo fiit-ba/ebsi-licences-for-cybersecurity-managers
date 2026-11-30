@@ -258,10 +258,11 @@ export function credentialEvaluator(options: EvaluationOptions) {
         ({ 1: 'valid', 2: 'suspended', 3: 'revoked' } as Record<string, string>)[
           String(record?.standing)
         ] ?? 'none';
+      // No licence number here: the record does not carry one, and this evidence is kept
+      // unencrypted with no deadline. The number stays among the attributes, which expire.
       outcome.ledger = {
         contract: status.contract.toLowerCase(),
         standing,
-        licence_number: String(vc.credentialSubject?.licenceNumber || '') || null,
         registered_at: record?.registeredAt
           ? evidenceTime(Number(record.registeredAt) * 1000)
           : null,

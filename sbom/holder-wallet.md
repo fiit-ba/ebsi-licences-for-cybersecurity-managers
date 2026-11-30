@@ -14,7 +14,7 @@ components only build, test or run it locally.
 
 | Licence | Production | Development |
 | --- | ---: | ---: |
-| MIT | 1255 | 240 |
+| MIT | 1256 | 240 |
 | ISC | 83 | 11 |
 | Apache-2.0 | 37 | 17 |
 | BSD-3-Clause | 24 | 13 |
@@ -291,9 +291,10 @@ components only build, test or run it locally.
 | @ethersproject/web | 5.7.0 | MIT | production |
 | @ethersproject/web | 5.7.1 | MIT | production |
 | @ethersproject/wordlists | 5.7.0 | MIT | production |
-| @expo/cli | 57.0.34 | MIT | production |
+| @expo/cli | 57.0.35 | MIT | production |
 | @expo/code-signing-certificates | 0.0.6 | MIT | production |
 | @expo/config | 57.0.11 | MIT | production |
+| @expo/config | 57.0.12 | MIT | production |
 | @expo/config-plugins | 57.0.12 | MIT | production |
 | @expo/config-plugins | 57.0.13 | MIT | production |
 | @expo/config-types | 57.0.2 | MIT | production |
@@ -303,9 +304,9 @@ components only build, test or run it locally.
 | @expo/env | 2.4.4 | MIT | production |
 | @expo/env | 2.5.4 | MIT | production |
 | @expo/expo-modules-macros-plugin | 0.6.1 | MIT | production |
-| @expo/fingerprint | 0.20.16 | MIT | production |
+| @expo/fingerprint | 0.20.17 | MIT | production |
 | @expo/image-utils | 0.11.7 | MIT | production |
-| @expo/inline-modules | 0.1.9 | MIT | production |
+| @expo/inline-modules | 0.1.10 | MIT | production |
 | @expo/json-file | 11.0.1 | MIT | production |
 | @expo/local-build-cache-provider | 57.0.10 | MIT | production |
 | @expo/log-box | 57.0.5 | MIT | production |
@@ -317,7 +318,7 @@ components only build, test or run it locally.
 | @expo/plist | 0.8.2 | MIT | production |
 | @expo/prebuild-config | 57.0.21 | MIT | production |
 | @expo/require-utils | 57.0.7 | MIT | production |
-| @expo/router-server | 57.0.15 | MIT | production |
+| @expo/router-server | 57.0.16 | MIT | production |
 | @expo/schema-utils | 57.0.3 | MIT | production |
 | @expo/sdk-runtime-versions | 1.0.0 | MIT | production |
 | @expo/spawn-async | 1.8.0 | MIT | production |
@@ -502,7 +503,7 @@ components only build, test or run it locally.
 | aes-js | 3.1.2 | MIT | production |
 | agent-base | 6.0.2 | MIT | development |
 | agent-base | 7.1.4 | MIT | production |
-| agent-cli-detector | 0.1.7 | MIT | production |
+| agent-cli-detector | 0.1.8 | MIT | production |
 | ajv | 6.12.6 | MIT | production |
 | ajv | 6.15.0 | MIT | development |
 | ajv | 8.12.0 | MIT | production |
@@ -819,7 +820,7 @@ components only build, test or run it locally.
 | exit | 0.1.2 | MIT | development |
 | expect | 29.6.2 | MIT | development |
 | expect | 29.7.0 | MIT | development |
-| expo | 57.0.33 | MIT | production |
+| expo | 57.0.34 | MIT | production |
 | expo-asset | 57.0.22 | MIT | production |
 | expo-camera | 57.0.6 | MIT | production |
 | expo-constants | 57.0.25 | MIT | production |

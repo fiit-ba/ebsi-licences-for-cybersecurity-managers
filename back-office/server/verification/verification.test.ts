@@ -98,14 +98,19 @@ test('verification contracts with real HTTP, PostgreSQL, Redis and development D
       assert.deepEqual(result.credentials[0].schemas, [fixture.schemaUrl]);
       assert.equal(result.credentials[0].ledger.standing, 'valid');
       assert.equal(result.credentials[0].attributes.holderName, 'Ada Lovelace');
+      const number = credential.vc.credentialSubject.licenceNumber;
+      assert.equal(result.credentials[0].attributes.licenceNumber, number);
+      assert.equal('licence_number' in result.credentials[0].ledger, false);
       assert.ok(Object.values(result.checks).every((value) => value === true));
       const stored = (
         await database.query('SELECT * FROM presentation_results WHERE state=$1', [created.state])
       ).rows[0];
       assert.ok(stored.attributes_encrypted);
       assert.ok(!JSON.stringify(stored.evidence).includes('Ada Lovelace'));
+      assert.ok(!JSON.stringify(stored.evidence).includes(number));
       assert.ok(!JSON.stringify(stored.evidence).includes(fixture.holder.did));
       assert.ok(!stored.attributes_encrypted.includes(Buffer.from('Ada Lovelace')));
+      assert.ok(!stored.attributes_encrypted.includes(Buffer.from(number)));
     },
   );
 

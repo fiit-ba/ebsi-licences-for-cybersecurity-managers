@@ -16,9 +16,10 @@ export function certificateScheme() {
 /**
  * Ask for a certificate to be issued, the way a certification body does.
  *
- * Registers the certificate with its attributes under its number - once per
- * TI, the key of its record on the governance contract (D36) - and returns an
- * OID4VCI offer that issues exactly it.
+ * Registers the certificate with its attributes in the back-office, under its
+ * number (once per TI), and returns an OID4VCI offer that issues exactly it.
+ * The number stays in the back-office: the record on the certificate registry
+ * is keyed by the TI's DID and a hash of the credential's random id (D36).
  * @param payload - Existing JSON payload required by the selected backend endpoint.
  * @returns The existing certificate identifier, holder offer URI, PIN and offer expiry.
  * @throws Backend refusal, request timeout or network errors from the existing request client.

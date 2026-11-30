@@ -10712,15 +10712,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40expo/cli@57.0.34",
+      "bom-ref": "pkg:npm/%40expo/cli@57.0.35",
       "group": "@expo",
       "name": "cli",
-      "version": "57.0.34",
+      "version": "57.0.35",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "6d589cb211717e802ea6cc6b16747d301f27535c3a3efea40623eba3a3e2163ebddf45987be64595366c1c3acaaddc99596bfbe53abc196b1837e483c3e5d388"
+          "content": "567d878f01cf32ad094aa6919bfebb19b3e963379c7d367f773fcede086998fa1da60aa609e77bb9babc2d69ad284cd539b2aa7aa3a6e5ef916d5a41b2d7b7eb"
         }
       ],
       "licenses": [
@@ -10730,11 +10730,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40expo/cli@57.0.34",
+      "purl": "pkg:npm/%40expo/cli@57.0.35",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.yarnpkg.com/@expo/cli/-/cli-57.0.34.tgz"
+          "url": "https://registry.yarnpkg.com/@expo/cli/-/cli-57.0.35.tgz"
         }
       ],
       "properties": [
@@ -10803,6 +10803,40 @@
         {
           "type": "distribution",
           "url": "https://registry.yarnpkg.com/@expo/config/-/config-57.0.11.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "atest:use",
+          "value": "production"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/%40expo/config@57.0.12",
+      "group": "@expo",
+      "name": "config",
+      "version": "57.0.12",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b228d077f5db7d54c0a784f466198eb6c6ce948c76d36bc027b91b98b204fcb50e5a8757564063732cc03348706d50767041002cb91622316380d0e601869b5d"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40expo/config@57.0.12",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.yarnpkg.com/@expo/config/-/config-57.0.12.tgz"
         }
       ],
       "properties": [
@@ -11120,15 +11154,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40expo/fingerprint@0.20.16",
+      "bom-ref": "pkg:npm/%40expo/fingerprint@0.20.17",
       "group": "@expo",
       "name": "fingerprint",
-      "version": "0.20.16",
+      "version": "0.20.17",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "b64b9c5df83d52862ee83f5ebcb4774240b5198b43a961791cfb9dc124fa633e26fc1afb2e89821ba311369cc62499fc46d0d77643ec93d757c9520947c3e558"
+          "content": "e54f94a05aeb29ef428138d6c0f2696a6a6b013b5a758b4c92cdf919e62b998ba230631dd7633ea529a90fa051767b9099d36f1131a78f3e67b953856ad64529"
         }
       ],
       "licenses": [
@@ -11138,11 +11172,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40expo/fingerprint@0.20.16",
+      "purl": "pkg:npm/%40expo/fingerprint@0.20.17",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.yarnpkg.com/@expo/fingerprint/-/fingerprint-0.20.16.tgz"
+          "url": "https://registry.yarnpkg.com/@expo/fingerprint/-/fingerprint-0.20.17.tgz"
         }
       ],
       "properties": [
@@ -11188,15 +11222,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40expo/inline-modules@0.1.9",
+      "bom-ref": "pkg:npm/%40expo/inline-modules@0.1.10",
       "group": "@expo",
       "name": "inline-modules",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "30f9f1966e5ef1b23385ca299d4575ef558036212fe14cb6355f34ea710445e8cb38ddcd9d71a942209f71fc5fa0e961f2ec879a39a2e3587da4aaa9edc789d6"
+          "content": "f9d3cafbbbab03dabec503262798dca3975703c4d3eafdde9344aece3dd828b1c13ae3767fc88db74f7eca29df2ef356d93ae6fb770570f0c9ceaa5cd380256b"
         }
       ],
       "licenses": [
@@ -11206,11 +11240,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40expo/inline-modules@0.1.9",
+      "purl": "pkg:npm/%40expo/inline-modules@0.1.10",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.yarnpkg.com/@expo/inline-modules/-/inline-modules-0.1.9.tgz"
+          "url": "https://registry.yarnpkg.com/@expo/inline-modules/-/inline-modules-0.1.10.tgz"
         }
       ],
       "properties": [
@@ -11596,15 +11630,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40expo/router-server@57.0.15",
+      "bom-ref": "pkg:npm/%40expo/router-server@57.0.16",
       "group": "@expo",
       "name": "router-server",
-      "version": "57.0.15",
+      "version": "57.0.16",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "0cf7b7173294eca6fa8cb569ac0d816c9003566551cf5b111b4012caa79a04e0a5696a5a1c96e4abacdc5d769421fb6db7e04d50a04640b46cb0f48417e6438e"
+          "content": "f8144892bb4fa2e37c8249b15475c9dd3112f2727abcf099341d91370768d165ec230deb01b4e9043d652b283226b01c54808f67324078fcd1a7c61cf1d565a5"
         }
       ],
       "licenses": [
@@ -11614,11 +11648,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40expo/router-server@57.0.15",
+      "purl": "pkg:npm/%40expo/router-server@57.0.16",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.yarnpkg.com/@expo/router-server/-/router-server-57.0.15.tgz"
+          "url": "https://registry.yarnpkg.com/@expo/router-server/-/router-server-57.0.16.tgz"
         }
       ],
       "properties": [
@@ -17867,14 +17901,14 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/agent-cli-detector@0.1.7",
+      "bom-ref": "pkg:npm/agent-cli-detector@0.1.8",
       "name": "agent-cli-detector",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "77c3960d57593208e12d44fd64f812bff05d14517da55bac702d097544b3ddb8f0135e60729eaefe8d3f268a0cdb2c80582e3d2938458579604d745af41ef29e"
+          "content": "a3d88cd9e4de3e0ef3ad940da02f340e0963bf3e77bba313d043de06c8512a2a449762b7f36e66b61c50086b18907a1bee9159fd50b0297309279a9af19e3810"
         }
       ],
       "licenses": [
@@ -17884,11 +17918,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/agent-cli-detector@0.1.7",
+      "purl": "pkg:npm/agent-cli-detector@0.1.8",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.yarnpkg.com/agent-cli-detector/-/agent-cli-detector-0.1.7.tgz"
+          "url": "https://registry.yarnpkg.com/agent-cli-detector/-/agent-cli-detector-0.1.8.tgz"
         }
       ],
       "properties": [
@@ -28328,14 +28362,14 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/expo@57.0.33",
+      "bom-ref": "pkg:npm/expo@57.0.34",
       "name": "expo",
-      "version": "57.0.33",
+      "version": "57.0.34",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "21b1921ab82590de793b5561253ec278245c85a1603f1528b42ef78d0f3f3c1ecb1286fcafae5d6c3095dda65e654a886d5cec94d1ca7118ebad776c344a7758"
+          "content": "c4148fe0efa96dce454f4c8e220314696d62c05670cefaea6707cd6cb934deaf07096a2ff3162871cc3e2a6a2f7a12b6dc9e49ab1cdefb249332ed93cb49680f"
         }
       ],
       "licenses": [
@@ -28345,11 +28379,11 @@
           }
         }
       ],
-      "purl": "pkg:npm/expo@57.0.33",
+      "purl": "pkg:npm/expo@57.0.34",
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.yarnpkg.com/expo/-/expo-57.0.33.tgz"
+          "url": "https://registry.yarnpkg.com/expo/-/expo-57.0.34.tgz"
         }
       ],
       "properties": [
