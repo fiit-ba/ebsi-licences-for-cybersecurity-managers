@@ -4,15 +4,18 @@ The JSON Schemas the Professional Licence Registry needs in EBSI's Schemas Regis
 pilot network (Core API v1). EBSI's Support Office registers them; nobody registers a schema
 in the registry directly.
 
-## What to register
+## Registered schemas
 
 | Schema | What it validates | Schema id |
 |---|---|---|
-| [`cybersecurity-manager-licence/1.0.0`](cybersecurity-manager-licence/1.0.0/schema.json) | The cybersecurity manager licence (`CybersecurityManagerLicence`) that a certification body accredited under ISO/IEC 17024 grants under NBÚ's certification scheme and Annex 5 of Decree No. 492/2022 Coll. Its 19 attributes, with their labels (`title`), hints (`description`), defaults and which are required, in English, include the role and the ECSF role profile it corresponds to (Chief Information Security Officer). Dates are `format: date`; the holder's `id` is `format: uri`. Requires `expirationDate` and `credentialStatus`, and includes the status entry schema, so a licence must carry its `PlrLedgerStatusEntry`. Extends EBSI's Verifiable Attestation (VCDM 1.1). Described attribute by attribute in its [data model](cybersecurity-manager-licence/1.0.0/data-model.md). | `zAzgraLwVMbGDBF8NvpwC57AdRCKK3d1tLarxb4BFevTz` (`0x94805a33…ca39`) |
+| [`cybersecurity-manager-licence/1.0.0`](cybersecurity-manager-licence/1.0.0/schema.json) | The cybersecurity manager licence (`CybersecurityManagerLicence`) that a certification body accredited under ISO/IEC 17024 grants under NBÚ's certification scheme and Annex 5 of Decree No. 492/2022 Coll. Its 19 attributes, with their labels (`title`), hints (`description`), defaults and which are required, in English, include the role and the ECSF role profile it corresponds to (Chief Information Security Officer). Dates are `format: date`; the holder's `id` is `format: uri`. Requires `expirationDate` and `credentialStatus`, and includes the status entry schema, so a licence must carry its `PlrLedgerStatusEntry`. Extends EBSI's Verifiable Attestation (VCDM 1.1). Described attribute by attribute in its [data model](cybersecurity-manager-licence/1.0.0/data-model.md). | `zEwUhhCcka1LudhNjLSvQKSCLcJwzjCz4K2TUQTeKcQoW` (`0xcf1c9db4…ee7d`) |
 | [`licence-status-entry/1.0.0`](licence-status-entry/1.0.0/schema.json) | The licence's `credentialStatus`: exactly one `PlrLedgerStatusEntry`, naming the licence registry contract that keeps its record. Other status entries may sit beside it. A type extension; unlike EBSI's own type extensions, it also extends EBSI's Verifiable Attestation, so it validates a complete credential. Verifiers check that `chainId` is the EBSI ledger's, that `id` is `eip155:<chainId>:<contract>`, and that the contract is the licence registry of the TAO that accredited the issuer. | `z42xfynkJ57oPfPEtxWjJ1sb67nWFETyHWBHv8MoNMK3A` (`0x2d139716…d8b5`) |
 
-The ids are those EBSI's schema repository computes for these schemas (see below how). They
-become final when the Support Office registers the schemas.
+EBSI's Support Office registered both schemas on the pilot network under these ids. The
+licence schema's id is the one the registry computed. EBSI's schema repository tooling had given
+it as `zAzgraLwVMbGDBF8NvpwC57AdRCKK3d1tLarxb4BFevTz`: the tooling reaches EBSI's Verifiable
+Attestation twice, directly and through the status entry schema, and embedded it twice, while
+the registry embeds it once. The content is the same; only the id differs.
 
 [`cybersecurity-manager-licence/1.0.0/example.json`](cybersecurity-manager-licence/1.0.0/example.json)
 is a complete licence with sample data. It names schemas and the issuer's accreditation by
@@ -56,10 +59,11 @@ Both schemas use `$schema` `https://json-schema.org/draft/2020-12/schema`, the o
 the registry accepts.
 
 The registry forms a schema's id from its content: it bundles the schema with the Verifiable
-Attestation it extends, removes its annotations (`title`, `description`, `default`, `examples`),
-canonicalises it (JCS, RFC 8785), hashes it with SHA-256 and encodes the hash in multibase
-base58btc (`z…`); the hexadecimal form (`0x…`) is the same hash. Fixing a label, a hint or a
-default therefore keeps the id; any other change is a new schema version, with a new id.
+Attestation it extends, embedding a schema reached through several references once, removes
+its annotations (`title`, `description`, `default`, `examples`), canonicalises it (JCS,
+RFC 8785), hashes it with SHA-256 and encodes the hash in multibase base58btc (`z…`); the
+hexadecimal form (`0x…`) is the same hash. Fixing a label, a hint or a default therefore keeps
+the id; any other change is a new schema version, with a new id.
 
 ## After registration
 
@@ -75,15 +79,17 @@ open. Until then, the settings are:
 
 ```sh
 PLR_EBSI_API_ORIGIN=https://api-pilot.ebsi.eu
-PLR_TSR_SCHEMAS=zAzgraLwVMbGDBF8NvpwC57AdRCKK3d1tLarxb4BFevTz
+PLR_TSR_SCHEMAS=zEwUhhCcka1LudhNjLSvQKSCLcJwzjCz4K2TUQTeKcQoW
 PLR_LEDGER_STATUS_ENTRY_SCHEMA_URL=https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/z42xfynkJ57oPfPEtxWjJ1sb67nWFETyHWBHv8MoNMK3A
 ```
 
 What a licence carries follows EBSI's rules: `issued` is the instant it was signed (the
 JWT's `iat`), `issuanceDate` is the same as `validFrom` (the JWT's `nbf`), and it has exactly
 three `credentialSchema` entries: its own schema, the status entry's, and EBSI's
-`IssuanceCertificate` type extension. The back-office issues exactly one `credentialStatus`
-entry, the `PlrLedgerStatusEntry`, and refuses a licence in any other form. The
+`IssuanceCertificate` type extension. `credentialStatus` is an array even when it holds only
+the `PlrLedgerStatusEntry`: the registered schema rejects a licence that carries the entry as a
+single object, so every issuer sends an array. The back-office issues exactly one entry, the
+`PlrLedgerStatusEntry`, in an array, and refuses a licence in any other form. The
 back-office and the Wallet validate a schema together with the EBSI schema it extends, which
 they read by its id from the configured registry, and a presentation may withhold the
 attributes the schema requires. The trust chain's credentials name EBSI's schemas above.

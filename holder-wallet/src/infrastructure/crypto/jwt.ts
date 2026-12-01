@@ -9,7 +9,7 @@ import { base64urlDecode, base64urlEncode, selectCurve } from './legacyCrypto'
 import { getAlastriaSignerConfig } from '@infrastructure/identity/alastria/signer'
 import { Resolver } from 'did-resolver'
 import { getResolver as getEpicResolver } from '@infrastructure/identity/alastria/did-resolver/resolver'
-import { getResolver as getEbsiResolver } from '@cef-ebsi/key-did-resolver'
+import { getKeyDidResolver } from '@infrastructure/identity/keyDid/keyDid'
 import jwt from 'jsonwebtoken'
 
 type SignConfig = {
@@ -83,7 +83,7 @@ export const signJWT = async ({
   // EPIC uses its composed DID and derived key, while EBSI uses the supplied
   // P-256 identity key. These branches preserve the legacy signed claims.
   const epicResolver = new Resolver({ ...getEpicResolver() })
-  const ebsiResolver = new Resolver({ ...getEbsiResolver() })
+  const ebsiResolver = new Resolver({ ...getKeyDidResolver() })
 
   if (trustedFramework === 'epic') {
     const resolvedEpicDid = (await epicResolver.resolve(header.kid!)).didDocument?.verificationMethod![0].id

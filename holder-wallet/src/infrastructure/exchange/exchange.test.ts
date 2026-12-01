@@ -6,7 +6,7 @@
 // signatures.
 import { SignJWT, base64url, exportJWK, generateKeyPair } from 'jose'
 import { utils } from 'ethers'
-import { util as keyDid } from '@cef-ebsi/key-did-resolver'
+import { createKeyDid } from '@infrastructure/identity/keyDid/keyDid'
 import { HolderExchange } from './session'
 import { newEphemeralKey, open, publicJwk, seal } from './crypto'
 import { DEFAULT_FIELDS, buildRequest, envelopePresentation, exchangeIdOf, parseInvitation, queryOf } from './protocol'
@@ -99,7 +99,7 @@ const accreditation = async (by: any, subject: string, types: string[], extra: R
 const holder = async () => {
   const { privateKey } = await generateKeyPair('ES256', { extractable: true })
   const jwk = await exportJWK(privateKey)
-  const did = keyDid.createDid({ kty: 'EC', crv: 'P-256', x: jwk.x!, y: jwk.y! })
+  const did = createKeyDid({ kty: 'EC', crv: 'P-256', x: jwk.x!, y: jwk.y! })
   return { did, privateKey: '0x' + Buffer.from(base64url.decode(jwk.d!)).toString('hex') }
 }
 

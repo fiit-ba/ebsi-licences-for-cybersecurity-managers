@@ -12,7 +12,7 @@
 // presents its certificates again.
 import { ec as EC } from 'elliptic'
 import { decodeJwt } from 'jose'
-import { util as keyDid } from '@cef-ebsi/key-did-resolver'
+import { createKeyDid } from '@infrastructure/identity/keyDid/keyDid'
 import { derivedKey, publicJwk } from './bindingKey.adapter'
 import { split } from '@domain/credentials/sdJwt'
 import { getCredentialsList, getPrivateKey } from '@infrastructure/persistence/keychain'
@@ -38,7 +38,7 @@ export const bindingKey = (identityPrivateKeyHex: string, issuer: string): EC.Ke
 /** The binding key with `issuer` as EBSI's did:key for natural persons, and its private key. */
 export const binding = (identityPrivateKeyHex: string, issuer: string): Binding => {
   const key = bindingKey(identityPrivateKeyHex, issuer)
-  return { did: keyDid.createDid(publicJwk(key) as any), privateKey: '0x' + key.getPrivate().toString(16, 64) }
+  return { did: createKeyDid(publicJwk(key)), privateKey: '0x' + key.getPrivate().toString(16, 64) }
 }
 
 const unlockedIdentity = async (): Promise<string> => {

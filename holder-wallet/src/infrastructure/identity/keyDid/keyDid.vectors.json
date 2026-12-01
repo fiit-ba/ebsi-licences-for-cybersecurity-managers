@@ -1,0 +1,1307 @@
+{
+  "recordedFrom": "@cef-ebsi/key-did-resolver 1.1.0 with patches/@cef-ebsi+key-did-resolver+1.1.0.patch",
+  "create": [
+    {
+      "input": {
+        "kty": "EC",
+        "x": "5q3f6Qob4rYWbeC-ChrK53ecdMwVgekbLxJa5wLHJDE",
+        "y": "QPaf5x4V1Oq6kPPcFLQXDxKUSVdaNb-dGbSPkxX4xkQ",
+        "crv": "P-256"
+      },
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+    },
+    {
+      "input": {
+        "alg": "ES256",
+        "use": "sig",
+        "kid": "key-1",
+        "crv": "P-256",
+        "y": "QPaf5x4V1Oq6kPPcFLQXDxKUSVdaNb-dGbSPkxX4xkQ",
+        "x": "5q3f6Qob4rYWbeC-ChrK53ecdMwVgekbLxJa5wLHJDE",
+        "kty": "EC"
+      },
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+    },
+    {
+      "input": {
+        "kty": "EC",
+        "x": "PkvOsHUpLi7vHC110p6gUG1cHQJ8reie14xdvvXsgx8",
+        "y": "VuRS9OKEMfxxxDgpMvIEzwj3jiWbGIYi3JZYW5MaQa4",
+        "crv": "P-256"
+      },
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng"
+    },
+    {
+      "input": {
+        "alg": "ES256",
+        "use": "sig",
+        "kid": "key-1",
+        "crv": "P-256",
+        "y": "VuRS9OKEMfxxxDgpMvIEzwj3jiWbGIYi3JZYW5MaQa4",
+        "x": "PkvOsHUpLi7vHC110p6gUG1cHQJ8reie14xdvvXsgx8",
+        "kty": "EC"
+      },
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng"
+    },
+    {
+      "input": {
+        "kty": "EC",
+        "x": "yyIxqeczh0uzOkHXCEcklWvNuHCngnsbOTr5vhbQnI0",
+        "y": "hP4Z3dsvQqdLJ1RjNqOF0ntkvKPHoQ2W91fojEosaho",
+        "crv": "secp256k1"
+      },
+      "did": "did:key:zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN"
+    },
+    {
+      "input": {
+        "alg": "ES256",
+        "use": "sig",
+        "kid": "key-1",
+        "crv": "secp256k1",
+        "y": "hP4Z3dsvQqdLJ1RjNqOF0ntkvKPHoQ2W91fojEosaho",
+        "x": "yyIxqeczh0uzOkHXCEcklWvNuHCngnsbOTr5vhbQnI0",
+        "kty": "EC"
+      },
+      "did": "did:key:zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN"
+    },
+    {
+      "input": {
+        "crv": "Ed25519",
+        "x": "a8xKYAkUGC_VU3h_qkuocyFPN0ChZIITt4Mh2a78Nww",
+        "kty": "OKP"
+      },
+      "did": "did:key:zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z"
+    },
+    {
+      "input": {
+        "alg": "ES256",
+        "use": "sig",
+        "kid": "key-1",
+        "kty": "OKP",
+        "x": "a8xKYAkUGC_VU3h_qkuocyFPN0ChZIITt4Mh2a78Nww",
+        "crv": "Ed25519"
+      },
+      "did": "did:key:zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z"
+    },
+    {
+      "input": {
+        "crv": "X25519",
+        "x": "Utw4aiJ5vOPgh2xS4rTri2JLcPUKCzUVvbxy3ggUjU4",
+        "kty": "OKP"
+      },
+      "did": "did:key:zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG"
+    },
+    {
+      "input": {
+        "alg": "ES256",
+        "use": "sig",
+        "kid": "key-1",
+        "kty": "OKP",
+        "x": "Utw4aiJ5vOPgh2xS4rTri2JLcPUKCzUVvbxy3ggUjU4",
+        "crv": "X25519"
+      },
+      "did": "did:key:zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG"
+    },
+    {
+      "input": {
+        "kty": "RSA",
+        "n": "tsxA8cM3144CcEM9QRSjoEQu2BQiqzQ4e7TYGLX0ziocE102Eg4sT_Fi8eenGwpnwe65m21J66j2LGf0uarnBQQLUSPIvC7lsHSgxmf0c95AArYoGBl9zSNzmSYbMVlKz3NdwqgLNcTuhT2bH6BgyX02Ie3brL05QsttFe1SOqpyMOL8N20CtZnXd7vLypMW1NILrucqpcI-TtEwKOsi0xKCsIKoJ0Xy7s9MoW9diE1-GcuhZsNHMnfRB2NO9Ls0S6iMbm6IZA0ggDCSBK0-6hXe3CZ6r5qApyn2FLuwHilTQ8tM-CYEplEoubPYmqlL_OwJ3BgWl9bXcSQr5wZJ1w",
+        "e": "AQAB"
+      },
+      "did": "did:key:z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N"
+    },
+    {
+      "input": {
+        "alg": "ES256",
+        "use": "sig",
+        "kid": "key-1",
+        "e": "AQAB",
+        "n": "tsxA8cM3144CcEM9QRSjoEQu2BQiqzQ4e7TYGLX0ziocE102Eg4sT_Fi8eenGwpnwe65m21J66j2LGf0uarnBQQLUSPIvC7lsHSgxmf0c95AArYoGBl9zSNzmSYbMVlKz3NdwqgLNcTuhT2bH6BgyX02Ie3brL05QsttFe1SOqpyMOL8N20CtZnXd7vLypMW1NILrucqpcI-TtEwKOsi0xKCsIKoJ0Xy7s9MoW9diE1-GcuhZsNHMnfRB2NO9Ls0S6iMbm6IZA0ggDCSBK0-6hXe3CZ6r5qApyn2FLuwHilTQ8tM-CYEplEoubPYmqlL_OwJ3BgWl9bXcSQr5wZJ1w",
+        "kty": "RSA"
+      },
+      "did": "did:key:z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N"
+    },
+    {
+      "input": {
+        "kty": "oct",
+        "k": "6FLcnfaiYSPgfVurJMNRgpi7m9HAHCmomwuc5dmmJ5Y"
+      },
+      "did": "did:key:z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU"
+    },
+    {
+      "input": {
+        "alg": "ES256",
+        "use": "sig",
+        "kid": "key-1",
+        "k": "6FLcnfaiYSPgfVurJMNRgpi7m9HAHCmomwuc5dmmJ5Y",
+        "kty": "oct"
+      },
+      "did": "did:key:z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU"
+    },
+    {
+      "input": null,
+      "error": "JWK must be an object"
+    },
+    {
+      "input": [],
+      "error": "JWK must be an object"
+    },
+    {
+      "input": "did:key:z",
+      "error": "JWK must be an object"
+    },
+    {
+      "input": 42,
+      "error": "JWK must be an object"
+    },
+    {
+      "input": {},
+      "error": "\"kty\" (Key Type) Parameter missing or unsupported"
+    },
+    {
+      "input": {
+        "kty": "EC"
+      },
+      "error": "\"crv\" (Curve) Parameter missing or invalid"
+    },
+    {
+      "input": {
+        "kty": "EC",
+        "crv": "P-256"
+      },
+      "error": "\"x\" (X Coordinate) Parameter missing or invalid"
+    },
+    {
+      "input": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "abc"
+      },
+      "error": "\"y\" (Y Coordinate) Parameter missing or invalid"
+    },
+    {
+      "input": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "",
+        "y": "abc"
+      },
+      "error": "\"x\" (X Coordinate) Parameter missing or invalid"
+    },
+    {
+      "input": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": 1,
+        "y": "abc"
+      },
+      "error": "\"x\" (X Coordinate) Parameter missing or invalid"
+    },
+    {
+      "input": {
+        "kty": "OKP",
+        "crv": "Ed25519"
+      },
+      "error": "\"x\" (Public Key) Parameter missing or invalid"
+    },
+    {
+      "input": {
+        "kty": "RSA",
+        "n": "abc"
+      },
+      "error": "\"e\" (Exponent) Parameter missing or invalid"
+    },
+    {
+      "input": {
+        "kty": "oct"
+      },
+      "error": "\"k\" (Key Value) Parameter missing or invalid"
+    },
+    {
+      "input": {
+        "kty": "oct",
+        "k": ""
+      },
+      "error": "\"k\" (Key Value) Parameter missing or invalid"
+    },
+    {
+      "input": {
+        "kty": "XYZ",
+        "x": "abc"
+      },
+      "error": "\"kty\" (Key Type) Parameter missing or unsupported"
+    },
+    {
+      "input": {
+        "kty": "toString"
+      },
+      "error": "\"kty\" (Key Type) Parameter missing or unsupported"
+    },
+    {
+      "input": {
+        "kty": "__proto__"
+      },
+      "error": "\"kty\" (Key Type) Parameter missing or unsupported"
+    },
+    {
+      "input": {
+        "kty": "ec",
+        "crv": "P-256",
+        "x": "a",
+        "y": "b"
+      },
+      "error": "\"kty\" (Key Type) Parameter missing or unsupported"
+    },
+    {
+      "input": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "ä€😀",
+        "y": "\"\\\n"
+      },
+      "did": "did:key:z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma"
+    }
+  ],
+  "resolve": [
+    {
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+          "verificationMethod": [
+            {
+              "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "5q3f6Qob4rYWbeC-ChrK53ecdMwVgekbLxJa5wLHJDE",
+                "y": "QPaf5x4V1Oq6kPPcFLQXDxKUSVdaNb-dGbSPkxX4xkQ"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "assertionMethod": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "capabilityInvocation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "capabilityDelegation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+      "accept": "application/did+json",
+      "result": {
+        "didDocument": {
+          "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+          "verificationMethod": [
+            {
+              "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "5q3f6Qob4rYWbeC-ChrK53ecdMwVgekbLxJa5wLHJDE",
+                "y": "QPaf5x4V1Oq6kPPcFLQXDxKUSVdaNb-dGbSPkxX4xkQ"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "assertionMethod": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "capabilityInvocation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "capabilityDelegation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+      "accept": "application/did+ld+json",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+          "verificationMethod": [
+            {
+              "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "5q3f6Qob4rYWbeC-ChrK53ecdMwVgekbLxJa5wLHJDE",
+                "y": "QPaf5x4V1Oq6kPPcFLQXDxKUSVdaNb-dGbSPkxX4xkQ"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "assertionMethod": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "capabilityInvocation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "capabilityDelegation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+      "accept": "application/json",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "representationNotSupported",
+          "message": "Representation \"application/json\" is not supported"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+      "accept": "application/did+json",
+      "result": {
+        "didDocument": {
+          "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+          "verificationMethod": [
+            {
+              "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "5q3f6Qob4rYWbeC-ChrK53ecdMwVgekbLxJa5wLHJDE",
+                "y": "QPaf5x4V1Oq6kPPcFLQXDxKUSVdaNb-dGbSPkxX4xkQ"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "assertionMethod": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "capabilityInvocation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "capabilityDelegation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+      "accept": "application/did+ld+json",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+          "verificationMethod": [
+            {
+              "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "5q3f6Qob4rYWbeC-ChrK53ecdMwVgekbLxJa5wLHJDE",
+                "y": "QPaf5x4V1Oq6kPPcFLQXDxKUSVdaNb-dGbSPkxX4xkQ"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "assertionMethod": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "capabilityInvocation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ],
+          "capabilityDelegation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+      "accept": "application/json",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "representationNotSupported",
+          "message": "Representation \"application/json\" is not supported"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng",
+          "verificationMethod": [
+            {
+              "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "PkvOsHUpLi7vHC110p6gUG1cHQJ8reie14xdvvXsgx8",
+                "y": "VuRS9OKEMfxxxDgpMvIEzwj3jiWbGIYi3JZYW5MaQa4"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng"
+          ],
+          "assertionMethod": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng"
+          ],
+          "capabilityInvocation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng"
+          ],
+          "capabilityDelegation": [
+            "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng#z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbptphuLBwWQPPPLntPxE1ojHHnNjDq3Yv93GjMgiNrPGDTZmRcyyM7ZWiJLeRWufcSoj19x8kXNfNeN7FzEWasMxzRmPzs4P79BkWLpxaiQeVxArv9Jkyoui1ebabzQDeng"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN",
+          "verificationMethod": [
+            {
+              "id": "did:key:zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN#zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN",
+              "publicKeyJwk": {
+                "crv": "secp256k1",
+                "kty": "EC",
+                "x": "yyIxqeczh0uzOkHXCEcklWvNuHCngnsbOTr5vhbQnI0",
+                "y": "hP4Z3dsvQqdLJ1RjNqOF0ntkvKPHoQ2W91fojEosaho"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN#zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN"
+          ],
+          "assertionMethod": [
+            "did:key:zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN#zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN"
+          ],
+          "capabilityInvocation": [
+            "did:key:zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN#zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN"
+          ],
+          "capabilityDelegation": [
+            "did:key:zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN#zBhBLmYmyihtomRdJJNEKzbPj51o4a3GYFeZoRHSABKUwqdjiQPY2gWyUDVLiz5x1s6a2V9q9aqYqQ9pVK49vwagDVkkbxXm6Xx7h4zGtVMa7AaiBfYHB6iG1GVBtrxqm9kzDeFEBQj4G2bZR9mB8DcRUXGdw3Vz1wwQg4EtPByE4jh6yegZjRN"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z",
+          "verificationMethod": [
+            {
+              "id": "did:key:zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z#zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z",
+              "publicKeyJwk": {
+                "crv": "Ed25519",
+                "kty": "OKP",
+                "x": "a8xKYAkUGC_VU3h_qkuocyFPN0ChZIITt4Mh2a78Nww"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z#zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z"
+          ],
+          "assertionMethod": [
+            "did:key:zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z#zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z"
+          ],
+          "capabilityInvocation": [
+            "did:key:zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z#zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z"
+          ],
+          "capabilityDelegation": [
+            "did:key:zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z#zmYg9bgKmRiCqTTd9MA1ufVE9tfzUptwQp4GMRxptXquJWw4Uj5cgaKgCyFB4ZrAUfmqRzRV6hMfZmmsfZW5udBaQWnH2pDhry2cShF9MCi7UmJ9z"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG",
+          "verificationMethod": [
+            {
+              "id": "did:key:zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG#zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG",
+              "publicKeyJwk": {
+                "crv": "X25519",
+                "kty": "OKP",
+                "x": "Utw4aiJ5vOPgh2xS4rTri2JLcPUKCzUVvbxy3ggUjU4"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG#zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG"
+          ],
+          "assertionMethod": [
+            "did:key:zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG#zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG"
+          ],
+          "capabilityInvocation": [
+            "did:key:zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG#zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG"
+          ],
+          "capabilityDelegation": [
+            "did:key:zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG#zB6N72Wkg4naww2W3icxQSKxEvsWoBR9LpwQ4EF65uPFip1Kj6UZuYLoYFNcJvFyY58LEpHn5iEmfao84oPtrSbZDat6vBvncg4E5ozmYLdoHqtG"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N",
+          "verificationMethod": [
+            {
+              "id": "did:key:z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N#z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N",
+              "publicKeyJwk": {
+                "e": "AQAB",
+                "kty": "RSA",
+                "n": "tsxA8cM3144CcEM9QRSjoEQu2BQiqzQ4e7TYGLX0ziocE102Eg4sT_Fi8eenGwpnwe65m21J66j2LGf0uarnBQQLUSPIvC7lsHSgxmf0c95AArYoGBl9zSNzmSYbMVlKz3NdwqgLNcTuhT2bH6BgyX02Ie3brL05QsttFe1SOqpyMOL8N20CtZnXd7vLypMW1NILrucqpcI-TtEwKOsi0xKCsIKoJ0Xy7s9MoW9diE1-GcuhZsNHMnfRB2NO9Ls0S6iMbm6IZA0ggDCSBK0-6hXe3CZ6r5qApyn2FLuwHilTQ8tM-CYEplEoubPYmqlL_OwJ3BgWl9bXcSQr5wZJ1w"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N#z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N"
+          ],
+          "assertionMethod": [
+            "did:key:z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N#z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N"
+          ],
+          "capabilityInvocation": [
+            "did:key:z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N#z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N"
+          ],
+          "capabilityDelegation": [
+            "did:key:z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N#z6w95bX4xmNgWEnvMSyABL2T5M8DvyKRCYXkHMADnxx9uGBZHnmAEcM3z8mFsDZJmWwxjKMTnoPrAQ12DuoJAdm9zVP4bGJPfWZXNfZHDQvf6cPBWDTiwvgGYhHyVBmidQ4YRRPZaxSZKUPwMirPg6m9Q7hSXYCwZGzrPUxpCCpjmMTRqPmgcG4AwoR2Kr1mmQuNnhB26aA4LwpXRj5Ts5vPSPm14YDpF9p3mvV31xfM4KZ73mXPyXScVjwGD6ds4SAJwBFzh5AU6pEd3S5a6Q75ysPtEupRP22r9muPreD8L2zTYFYC6rSWaAVcrHez2mXbc3JD2t2y11HjmErz1y8M21pCRE1MPWNuyp1GkcaVFhnmt4EXLUk3J6EJUAPknSAWKniRGpxKyZwk7aFCcTYkp21fZ8DLH1u5pg86mok7DibaJSBJeSsSW7gR5xBJtg15dYtyGsj4ZBxtGhMs1RvCTeXzW8YWMnh3yTe4BTRkE74G9wauexAutBwTswsos9N"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU",
+          "verificationMethod": [
+            {
+              "id": "did:key:z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU#z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU",
+              "publicKeyJwk": {
+                "k": "6FLcnfaiYSPgfVurJMNRgpi7m9HAHCmomwuc5dmmJ5Y",
+                "kty": "oct"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU#z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU"
+          ],
+          "assertionMethod": [
+            "did:key:z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU#z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU"
+          ],
+          "capabilityInvocation": [
+            "did:key:z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU#z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU"
+          ],
+          "capabilityDelegation": [
+            "did:key:z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU#z2QjPkxp3h2BtV3K3RW8yWSzkwcp6GNJieVEKDqiyLETTHwxZrHbjaqojT8oVMJLfHMDwsFt7uyx1LasxnitJr8Db3zU"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma",
+          "verificationMethod": [
+            {
+              "id": "did:key:z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma#z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "ä€😀",
+                "y": "\"\\\n"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma#z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma"
+          ],
+          "assertionMethod": [
+            "did:key:z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma#z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma"
+          ],
+          "capabilityInvocation": [
+            "did:key:z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma#z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma"
+          ],
+          "capabilityDelegation": [
+            "did:key:z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma#z2uhzrSrrtb1PMZWNWSJg9CYWxDd6XJZB91DDECBSGPuxvauahJTMqxiAfxTVp7T4eZraS6pBnoZS8xma"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The DID must be a string"
+        }
+      }
+    },
+    {
+      "did": null,
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The DID must be a string"
+        }
+      }
+    },
+    {
+      "did": 42,
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The DID must be a string"
+        }
+      }
+    },
+    {
+      "did": "did:web:example.com",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The DID must start with \"did:key:\""
+        }
+      }
+    },
+    {
+      "did": "did:key:",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The method-specific identifier must start with \"z\" (multibase base58btc-encoded)"
+        }
+      }
+    },
+    {
+      "did": "did:key:abc",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The method-specific identifier must start with \"z\" (multibase base58btc-encoded)"
+        }
+      }
+    },
+    {
+      "did": "did:key:z",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The method-specific identifier is not a valid multibase base58btc-encoded string"
+        }
+      }
+    },
+    {
+      "did": "did:key:z0",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The method-specific identifier is not a valid multibase base58btc-encoded string"
+        }
+      }
+    },
+    {
+      "did": "did:key:zIl0O",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The method-specific identifier is not a valid multibase base58btc-encoded string"
+        }
+      }
+    },
+    {
+      "did": "did:key:z1",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "Unsupported codec 0"
+        }
+      }
+    },
+    {
+      "did": "did:key:z111",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "Unsupported codec 0"
+        }
+      }
+    },
+    {
+      "did": "did:key:z6MktZe6fL3VGWd5Q7fKageS8obP1mG17gA5pcXZw7jcxscW",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "Unsupported codec 237"
+        }
+      }
+    },
+    {
+      "did": "did:key:zDnapjaUqXwXEfpfHQpsV7cNVh9YbJDugxmKLYZotQU9LFGxb",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "Unsupported codec 4608"
+        }
+      }
+    },
+    {
+      "did": "did:key:zGyB",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The method-specific identifier is not a valid multibase base58btc-encoded string"
+        }
+      }
+    },
+    {
+      "did": "did:key:zFPBt6CHo3fovYx",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "Unsupported codec 18446744073709552000"
+        }
+      }
+    },
+    {
+      "did": "did:key:zAhg1opVcEJ",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "Unsupported codec 562949953421311"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2DUwC",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "Unexpected end of JSON input"
+        }
+      }
+    },
+    {
+      "did": "did:key:zu2yahPTqi4GmcjF",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "Unexpected token 'o', \"not json\" is not valid JSON"
+        }
+      }
+    },
+    {
+      "did": "did:key:zQg6NxXW",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "JWK must be an object"
+        }
+      }
+    },
+    {
+      "did": "did:key:z8xD16ubN4T",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "JWK must be an object"
+        }
+      }
+    },
+    {
+      "did": "did:key:z3fv31WE4wCnh7",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "JWK must be an object"
+        }
+      }
+    },
+    {
+      "did": "did:key:zQg6NzyJ",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "\"kty\" (Key Type) Parameter missing or unsupported"
+        }
+      }
+    },
+    {
+      "did": "did:key:z6sVZwkh4rFgZArRH7mLJx",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "\"crv\" (Curve) Parameter missing or invalid"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2dmzD81cofDbrjLsXScDFqT6iCfQHgtRVeAGhFH5fwZcg6pz6aJCcou9tVHDMt4mxjCHzjRiUq66pWaTaU5T9GCFqnr9CmWp9kaWiGeeJiWBmVdYcrnJLfpaeRx2EreA5SRtK1YrZrhKatvKtm4aGxCBtgKPGc5j8frd97U9SUGEn5HLY",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The JWK embedded in the DID is not correctly formatted"
+        }
+      }
+    },
+    {
+      "did": "did:key:zbqszAey78o4G3mKdYKASvMHvsotXVNAS9iRRxrwBnMZqV4KCHvVaFJnNMpzR5dYFAxEp3S9vXBfFv3DYoUJ79r4gd2gbhivEM3sHX9BtD3UbsunbZx7CAteApR3ziN4VNRXTfdFyddefxCwemh33msCGdRypja7imAMxK1uBjB6kJrZgGsbhCEK6gQ3KAB4bit",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The JWK embedded in the DID is not correctly formatted"
+        }
+      }
+    },
+    {
+      "did": "did:key:zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA",
+          "verificationMethod": [
+            {
+              "id": "did:key:zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA#zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "5q3f6Qob4rYWbeC-ChrK53ecdMwVgekbLxJa5wLHJDE",
+                "y": "QPaf5x4V1Oq6kPPcFLQXDxKUSVdaNb-dGbSPkxX4xkQ"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA#zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA"
+          ],
+          "assertionMethod": [
+            "did:key:zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA#zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA"
+          ],
+          "capabilityInvocation": [
+            "did:key:zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA#zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA"
+          ],
+          "capabilityDelegation": [
+            "did:key:zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA#zbqszAeMPz1Du3Lhx1rMhR4h7k18jncmwEBXE521MyK72ujx3DmXidwNL8Tp2LS7TyyA6Sd7npCCD4Q6Ju8k3qCN7SWk8sCHACW63jLHmKq8H3DqLZtB9Z2EBWYeZ37GCZEVt2RSCegLZxmkxWvKMjGz7AhAuoPDMLjmJHgFsvzK3LRUqqwxRKQhyb44YeRA5fA"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4",
+          "verificationMethod": [
+            {
+              "id": "did:key:z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4#z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "5q3f6Qob4rYWbeC-ChrK53ecdMwVgekbLxJa5wLHJDE",
+                "y": "QPaf5x4V1Oq6kPPcFLQXDxKUSVdaNb-dGbSPkxX4xkQ"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4#z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4"
+          ],
+          "assertionMethod": [
+            "did:key:z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4#z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4"
+          ],
+          "capabilityInvocation": [
+            "did:key:z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4#z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4"
+          ],
+          "capabilityDelegation": [
+            "did:key:z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4#z3RWXmz9Mqy5EaFzwcbViWCGoJ84fk2GygLarDBnhS5deUNeytSRHMvxPRxx6wJFrZqssveAMBwdBfdWro7p9roRY7FqRbxiJbcaW1U3fmW2fRSGyS2SenU43Q3C4WheNQXgzzjYXcLhNL3H8dj9agFEXBkn1d9yxJmZ29Yj5x1ASqxjqfxzC4"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW",
+          "verificationMethod": [
+            {
+              "id": "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW#z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "��",
+                "y": "abc"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW#z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW"
+          ],
+          "assertionMethod": [
+            "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW#z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW"
+          ],
+          "capabilityInvocation": [
+            "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW#z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW"
+          ],
+          "capabilityDelegation": [
+            "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW#z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoYvNAD3REv14hFUub5qW"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY",
+          "verificationMethod": [
+            {
+              "id": "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY#z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "�",
+                "y": "abc"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY#z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY"
+          ],
+          "assertionMethod": [
+            "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY#z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY"
+          ],
+          "capabilityInvocation": [
+            "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY#z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY"
+          ],
+          "capabilityDelegation": [
+            "did:key:z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY#z8hSjphTzZ8girYfXL7ZVsuWZwkYUCLrXgbe1WuH35zg6dGoN5gDm7maKasidMwEZxY"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW",
+          "verificationMethod": [
+            {
+              "id": "did:key:z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW#z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW",
+              "publicKeyJwk": {
+                "crv": "P-256",
+                "kty": "EC",
+                "x": "�",
+                "y": "abc"
+              }
+            }
+          ],
+          "authentication": [
+            "did:key:z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW#z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW"
+          ],
+          "assertionMethod": [
+            "did:key:z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW#z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW"
+          ],
+          "capabilityInvocation": [
+            "did:key:z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW#z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW"
+          ],
+          "capabilityDelegation": [
+            "did:key:z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW#z2k9YuVeqPEXJBmnRzoM3vDoaHwGjs9aRdAD1a4Ebunh8AaV329PF3QVcC9aiKPiFW"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z6C8jZ1QwWDkDpWhoqqqNBBEF4FGVbq2wwFfgQWKXVXbZLPj7RKjD6jPWGR3j1e",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "\"x\" (X Coordinate) Parameter missing or invalid"
+        }
+      }
+    },
+    {
+      "did": "did:key:z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN",
+      "result": {
+        "didDocument": {
+          "@context": ["https://www.w3.org/ns/did/v1", "https://w3id.org/security/suites/jws-2020/v1"],
+          "id": "did:key:z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN",
+          "verificationMethod": [
+            {
+              "id": "did:key:z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN#z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN",
+              "type": "JsonWebKey2020",
+              "controller": "did:key:z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN",
+              "publicKeyJwk": {
+                "k": "abc",
+                "kty": "oct"
+              }
+            }
+          ],
+          "authentication": ["did:key:z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN#z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN"],
+          "assertionMethod": ["did:key:z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN#z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN"],
+          "capabilityInvocation": [
+            "did:key:z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN#z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN"
+          ],
+          "capabilityDelegation": [
+            "did:key:z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN#z7Rg1FCwCxsS2gNJwLVWbEat7tCVnLuY4xbmN"
+          ]
+        },
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "contentType": "application/did+ld+json"
+        }
+      }
+    },
+    {
+      "did": "did:key:z7Rg1FCwCz1tb91BQptKaeHHnbaVLYdKqfa68",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The JWK embedded in the DID is not correctly formatted"
+        }
+      }
+    },
+    {
+      "did": "did:key:z12dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "Unsupported codec 0"
+        }
+      }
+    },
+    {
+      "did": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9Kbnnhuro8KP8WNAeSsPrVzxszRzfNW86s8UW9awCqrRRgRu7LY4NbCkbdLcBw7rcicEQYVQK288FGVe1WCLTav2hcMRcLPf2LfRztzbpYH8B6o4ysbYrT9goGTh2EWV8AwkG ",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The method-specific identifier is not a valid multibase base58btc-encoded string"
+        }
+      }
+    },
+    {
+      "did": "did:key:zé",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The method-specific identifier is not a valid multibase base58btc-encoded string"
+        }
+      }
+    },
+    {
+      "did": "did:key:z€",
+      "result": {
+        "didDocument": null,
+        "didDocumentMetadata": {},
+        "didResolutionMetadata": {
+          "error": "invalidDid",
+          "message": "The method-specific identifier is not a valid multibase base58btc-encoded string"
+        }
+      }
+    }
+  ]
+}

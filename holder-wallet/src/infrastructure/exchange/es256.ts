@@ -4,7 +4,7 @@
 // accreditations above it (D34).
 import { base64url } from 'jose'
 import { Resolver } from 'did-resolver'
-import { getResolver as getKeyDidResolver } from '@cef-ebsi/key-did-resolver'
+import { getKeyDidResolver } from '@infrastructure/identity/keyDid/keyDid'
 import { PublicJwk, publicJwk, publicKeyOf, sha256 } from '@infrastructure/crypto/p256'
 
 export type { PublicJwk }

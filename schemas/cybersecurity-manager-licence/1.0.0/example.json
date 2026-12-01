@@ -30,7 +30,7 @@
   },
   "credentialSchema": [
     {
-      "id": "ebsi:pilot:schemas-registry:/schemas/zAzgraLwVMbGDBF8NvpwC57AdRCKK3d1tLarxb4BFevTz",
+      "id": "ebsi:pilot:schemas-registry:/schemas/zEwUhhCcka1LudhNjLSvQKSCLcJwzjCz4K2TUQTeKcQoW",
       "type": "FullJsonSchemaValidator2021"
     },
     {

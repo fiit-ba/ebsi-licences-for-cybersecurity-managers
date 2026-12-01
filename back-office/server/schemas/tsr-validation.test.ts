@@ -166,7 +166,8 @@ test("a schema extending EBSI's Verifiable Attestation is validated with it, rea
   await assert.rejects(tsrCredentialValidation(registry)(withoutIssued, references), {
     code: 'SchemaMismatch',
   });
-  // The licence requires its expiry and its PlrLedgerStatusEntry, whatever else its status holds.
+  // The licence requires its expiry and its PlrLedgerStatusEntry, whatever else its status holds,
+  // and its status is an array even when the entry is alone.
   const { expirationDate: _expiry, credentialStatus, ...withoutStatus } = example;
   const statusList = {
     id: 'https://status.example/1#5',
@@ -179,6 +180,7 @@ test("a schema extending EBSI's Verifiable Attestation is validated with it, rea
     withoutStatus,
     { ...example, credentialStatus: [] },
     { ...example, credentialStatus: [statusList] },
+    { ...example, credentialStatus: credentialStatus[0] },
   ])
     await assert.rejects(tsrCredentialValidation(registry)(refused, references), {
       code: 'SchemaMismatch',

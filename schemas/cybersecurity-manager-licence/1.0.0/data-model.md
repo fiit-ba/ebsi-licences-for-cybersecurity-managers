@@ -114,7 +114,8 @@ properties of the scheme that `certificationScheme` names, not of each licence.
 | Reference | NBÚ Decree No. 492/2022 Coll., Annex 5; NBÚ certification scheme v1.2; ENISA ECSF v1, role profile Chief Information Security Officer (CISO) |
 | Expires | — |
 | Replaced by | — |
-| JSON Schema | `schemas/vcdm1.1/professional-licence-registry/cybersecurity-manager-licence/schema.json` in EBSI's JSON Schema repository; id `zAzgraLwVMbGDBF8NvpwC57AdRCKK3d1tLarxb4BFevTz` once registered. It extends EBSI Verifiable Attestation `zH74MKkYTbQ6ZfTxufi6A3Aw8giS4piGm8dpgxFmkJjmu` and includes the licence status entry schema `z42xfynkJ57oPfPEtxWjJ1sb67nWFETyHWBHv8MoNMK3A` |
+| Owner | Faculty of Informatics and Information Technologies, Slovak University of Technology in Bratislava (FIIT STU); domain representative: NBÚ |
+| JSON Schema | `schemas/vcdm1.1/professional-licence-registry/cybersecurity-manager-licence/schema.json` in EBSI's JSON Schema repository; registered on the pilot network as `zEwUhhCcka1LudhNjLSvQKSCLcJwzjCz4K2TUQTeKcQoW` (`0xcf1c9db4a43b1920f2e8dc78a932ca6181490090e08fc373190a113c5bc7ee7d`). It extends EBSI Verifiable Attestation `zH74MKkYTbQ6ZfTxufi6A3Aw8giS4piGm8dpgxFmkJjmu` and includes the licence status entry schema `z42xfynkJ57oPfPEtxWjJ1sb67nWFETyHWBHv8MoNMK3A` |
 | Examples | `schemas/vcdm1.1/professional-licence-registry/cybersecurity-manager-licence/examples/cybersecurity-manager-licence.json` in EBSI's JSON Schema repository |
 
 The credential is a W3C Verifiable Credential (VCDM 1.1) and an EBSI Verifiable Attestation,
@@ -133,7 +134,7 @@ complete licence against the schema.
 | `expirationDate` | End of validity | date-time | | Required; three years after the day of issue, as the certification scheme sets it; the JWT's `exp` |
 | `credentialSubject` | The holder and the licence | object | [Content class](#41-credentialsubject) | |
 | `credentialSchema` | The schemas the credential follows | array of objects | [Content class](#42-credentialschema) | Exactly three |
-| `credentialStatus` | Where the licence's standing is kept | array of objects | [Content class](#43-credentialstatus) | Required; exactly one `PlrLedgerStatusEntry`, beside which other status entries may sit |
+| `credentialStatus` | Where the licence's standing is kept | array of objects | [Content class](#43-credentialstatus) | Required; an array even when it holds only the `PlrLedgerStatusEntry`; exactly one `PlrLedgerStatusEntry`, beside which other status entries may sit |
 | `termsOfUse` | The issuer's accreditation | array of objects | [Content class](#44-termsofuse) | `IssuanceCertificate` |
 | `evidence` | | | | Not used: the examination's documentation stays with the certification body |
 
@@ -192,7 +193,9 @@ the status entry itself.
 Where a verifier finds the licence's standing: the licence registry contract on the EBSI ledger.
 The verifier computes the record's key from the issuer's DID and the credential's `id`.
 
-`credentialStatus` is required. It contains exactly one `PlrLedgerStatusEntry`, beside which
+`credentialStatus` is required, and it is an array even when it holds only the
+`PlrLedgerStatusEntry`: the schema rejects a licence that carries the entry as a single object.
+It contains exactly one `PlrLedgerStatusEntry`, beside which
 other status entries may sit.
 
 | Property | Description | Type | Format | Cardinality | Validation rules |

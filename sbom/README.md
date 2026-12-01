@@ -81,7 +81,7 @@ repository. It is listed below as a development tool that is not distributed.
 | --- | ---: | ---: | ---: | --- |
 | Back Office (`back-office/`) | 381 | 148 | 233 | [list](back-office.md), [CycloneDX](back-office.cdx.json) |
 | Contracts (`contracts/`) | 5 | 2 | 3 | [list](contracts.md), [CycloneDX](contracts.cdx.json) |
-| Atest Wallet (`holder-wallet/`) | 1788 | 1500 | 288 | [list](holder-wallet.md), [CycloneDX](holder-wallet.cdx.json) |
+| Atest Wallet (`holder-wallet/`) | 1568 | 1278 | 290 | [list](holder-wallet.md), [CycloneDX](holder-wallet.cdx.json) |
 | Infrastructure (`infra/`) | 81 | 3 | 78 | [list](infra.md), [CycloneDX](infra.cdx.json) |
 
 ### Components whose licence asks more than keeping a notice
@@ -96,8 +96,6 @@ the like), or offers one as an alternative.
 | Back Office | rlp | 2.2.7 | MPL-2.0 | development | File-level copyleft: whoever distributes the component makes its files' source, with any changes to them, available under the MPL 2.0. |
 | Contracts | EBSI registry and factory contracts | — | EUPL-1.2 | development | Copied in by hand, unchanged licence headers ("EUPL V1.2"). Deployed only to the local development chain; the production build excludes them and the production installation uses EBSI's own registries. |
 | Atest Wallet | Inter font | 4.001 | OFL-1.1 | production | Bundled in the app; the licence text is next to the fonts. |
-| Atest Wallet | @cef-ebsi/wallet-lib | 4.2.0 | EUPL-1.2 | production | Copyleft: whoever distributes the component, changed or not, makes its source available under the EUPL 1.2. |
-| Atest Wallet | @ethereumjs/tx | 3.3.2 | MPL-2.0 | production | File-level copyleft: whoever distributes the component makes its files' source, with any changes to them, available under the MPL 2.0. |
 | Atest Wallet | caniuse-lite | 1.0.30001518 | CC-BY-4.0 | production | Attribution: keep the authors' notice. |
 | Atest Wallet | caniuse-lite | 1.0.30001814 | CC-BY-4.0 | production | Attribution: keep the authors' notice. |
 | Atest Wallet | ethereumjs-tx | 1.3.7 | MPL-2.0 | production | File-level copyleft: whoever distributes the component makes its files' source, with any changes to them, available under the MPL 2.0. |
@@ -117,27 +115,6 @@ the like), or offers one as an alternative.
 | Atest Wallet | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | production | File-level copyleft: whoever distributes the component makes its files' source, with any changes to them, available under the MPL 2.0. |
 | Atest Wallet | rlp | 2.2.7 | MPL-2.0 | production | File-level copyleft: whoever distributes the component makes its files' source, with any changes to them, available under the MPL 2.0. |
 | Atest Wallet | spdx-exceptions | 2.3.0 | CC-BY-3.0 | production | Attribution: keep the authors' notice. |
-| Atest Wallet | web3 | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-bzz | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-core | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-core-helpers | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-core-method | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-core-promievent | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-core-requestmanager | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-core-subscriptions | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-eth | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-eth-abi | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-eth-accounts | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-eth-contract | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-eth-ens | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-eth-iban | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-eth-personal | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-net | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-providers-http | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-providers-ipc | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-providers-ws | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-shh | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
-| Atest Wallet | web3-utils | 1.10.0 | LGPL-3.0-only | production | Weak copyleft: whoever distributes the component makes its source, with any changes, available under the LGPL 3.0, and lets users replace it in the work that uses it. |
 
 ### Development tools outside the repository
 

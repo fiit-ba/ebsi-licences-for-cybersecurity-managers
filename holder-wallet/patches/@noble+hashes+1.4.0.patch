@@ -1,0 +1,14 @@
+diff --git a/node_modules/@noble/hashes/package.json b/node_modules/@noble/hashes/package.json
+index 6d11d27..9ec2c67 100644
+--- a/node_modules/@noble/hashes/package.json
++++ b/node_modules/@noble/hashes/package.json
+@@ -31,8 +31,7 @@
+   "license": "MIT",
+   "sideEffects": false,
+   "browser": {
+-    "node:crypto": false,
+-    "./crypto": "./crypto.js"
++    "node:crypto": false
+   },
+   "devDependencies": {
+     "micro-bmark": "0.3.1",

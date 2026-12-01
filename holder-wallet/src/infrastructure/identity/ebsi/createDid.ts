@@ -1,4 +1,4 @@
-import { util as EbsiResolverUtil } from '@cef-ebsi/key-did-resolver'
+import { createKeyDid } from '@infrastructure/identity/keyDid/keyDid'
 import { base64url } from 'jose'
 import { getKeychainDataObject, getPrivateKey, saveDID } from '@infrastructure/persistence/keychain'
 import { ec as EC } from 'elliptic'
@@ -23,7 +23,7 @@ export const createDidEbsi = async () => {
         x: base64url.encode(Uint8Array.from(x)),
         y: base64url.encode(Uint8Array.from(y)),
       }
-      const did = EbsiResolverUtil.createDid(publicKey)
+      const did = createKeyDid(publicKey)
 
       await saveDID(did, 'ebsi')
     }

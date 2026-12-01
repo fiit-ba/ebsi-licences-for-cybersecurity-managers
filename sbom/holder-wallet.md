@@ -14,28 +14,22 @@ components only build, test or run it locally.
 
 | Licence | Production | Development |
 | --- | ---: | ---: |
-| MIT | 1256 | 240 |
-| ISC | 83 | 11 |
-| Apache-2.0 | 37 | 17 |
-| BSD-3-Clause | 24 | 13 |
-| BSD-2-Clause | 19 | 6 |
-| LGPL-3.0-only | 21 | 0 |
-| MPL-2.0 | 17 | 0 |
+| MIT | 1096 | 242 |
+| ISC | 66 | 11 |
+| Apache-2.0 | 27 | 17 |
+| BSD-3-Clause | 20 | 13 |
+| BSD-2-Clause | 17 | 6 |
+| MPL-2.0 | 16 | 0 |
 | BlueOak-1.0.0 | 7 | 0 |
 | MIT OR CC0-1.0 | 7 | 0 |
-| Unlicense | 5 | 0 |
+| Unlicense | 4 | 0 |
 | CC-BY-4.0 | 2 | 0 |
-| EUPL-1.2 OR Apache-2.0 | 2 | 0 |
-| Unlicense OR Apache-2.0 | 2 | 0 |
 | 0BSD | 1 | 0 |
-| AFL-2.1 OR BSD-3-Clause | 1 | 0 |
-| Apache-2.0 AND MIT | 1 | 0 |
 | Apache-2.0 OR BSL-1.0 OR MIT | 1 | 0 |
 | BSD-3-Clause OR GPL-2.0-only | 1 | 0 |
 | BSL-1.0 | 1 | 0 |
 | CC-BY-3.0 | 1 | 0 |
 | CC0-1.0 | 1 | 0 |
-| EUPL-1.2 | 1 | 0 |
 | LicenseRef-Public-Domain | 0 | 1 |
 | LicenseRef-Public-Domain OR BSD-3-Clause | 1 | 0 |
 | MIT AND BSD-3-Clause | 1 | 0 |
@@ -45,6 +39,7 @@ components only build, test or run it locally.
 | MIT OR GPL-2.0-only | 1 | 0 |
 | OFL-1.1 | 1 | 0 |
 | Python-2.0 | 1 | 0 |
+| Unlicense OR Apache-2.0 | 1 | 0 |
 | WTFPL | 1 | 0 |
 
 ## Vendored files
@@ -197,9 +192,6 @@ components only build, test or run it locally.
 | @babel/types | 7.29.8 | MIT | production |
 | @bcoe/v8-coverage | 0.2.3 | MIT | development |
 | @callstack/react-theme-provider | 3.0.9 | MIT | production |
-| @cef-ebsi/ebsi-did-resolver | 3.2.0 | EUPL-1.2 OR Apache-2.0 | production |
-| @cef-ebsi/key-did-resolver | 1.1.0 | EUPL-1.2 OR Apache-2.0 | production |
-| @cef-ebsi/wallet-lib | 4.2.0 | EUPL-1.2 | production |
 | @changesets/apply-release-plan | 6.1.4 | MIT | production |
 | @changesets/assemble-release-plan | 5.2.4 | MIT | production |
 | @changesets/changelog-git | 0.1.14 | MIT | production |
@@ -254,9 +246,6 @@ components only build, test or run it locally.
 | @eslint/js | 9.39.5 | MIT | development |
 | @eslint/object-schema | 2.1.7 | Apache-2.0 | development |
 | @eslint/plugin-kit | 0.4.1 | Apache-2.0 | development |
-| @ethereumjs/common | 2.5.0 | MIT | production |
-| @ethereumjs/common | 2.6.5 | MIT | production |
-| @ethereumjs/tx | 3.3.2 | MPL-2.0 | production |
 | @ethersproject/abi | 5.7.0 | MIT | production |
 | @ethersproject/abstract-provider | 5.7.0 | MIT | production |
 | @ethersproject/abstract-signer | 5.7.0 | MIT | production |
@@ -406,29 +395,8 @@ components only build, test or run it locally.
 | @react-navigation/routers | 7.6.4 | MIT | production |
 | @sinclair/typebox | 0.27.8 | MIT | production |
 | @sinclair/typebox | 0.34.52 | MIT | development |
-| @sindresorhus/is | 4.6.0 | MIT | production |
 | @sinonjs/commons | 3.0.0 | BSD-3-Clause | development |
 | @sinonjs/fake-timers | 10.3.0 | BSD-3-Clause | development |
-| @stablelib/aead | 1.0.1 | MIT | production |
-| @stablelib/binary | 1.0.1 | MIT | production |
-| @stablelib/bytes | 1.0.1 | MIT | production |
-| @stablelib/chacha | 1.0.1 | MIT | production |
-| @stablelib/chacha20poly1305 | 1.0.1 | MIT | production |
-| @stablelib/constant-time | 1.0.1 | MIT | production |
-| @stablelib/ed25519 | 1.0.3 | MIT | production |
-| @stablelib/hash | 1.0.1 | MIT | production |
-| @stablelib/int | 1.0.1 | MIT | production |
-| @stablelib/keyagreement | 1.0.1 | MIT | production |
-| @stablelib/poly1305 | 1.0.1 | MIT | production |
-| @stablelib/random | 1.0.2 | MIT | production |
-| @stablelib/sha256 | 1.0.1 | MIT | production |
-| @stablelib/sha512 | 1.0.1 | MIT | production |
-| @stablelib/wipe | 1.0.1 | MIT | production |
-| @stablelib/x25519 | 1.0.3 | MIT | production |
-| @stablelib/xchacha20 | 1.0.1 | MIT | production |
-| @stablelib/xchacha20poly1305 | 1.0.1 | MIT | production |
-| @szmarczak/http-timer | 4.0.6 | MIT | production |
-| @szmarczak/http-timer | 5.0.1 | MIT | production |
 | @testing-library/react-native | 13.3.3 | MIT | development |
 | @tootallnate/once | 2.0.1 | MIT | development |
 | @tradle/react-native-http | 2.0.1 | MIT | production |
@@ -437,13 +405,11 @@ components only build, test or run it locally.
 | @types/babel__template | 7.4.1 | MIT | development |
 | @types/babel__traverse | 7.20.1 | MIT | development |
 | @types/bn.js | 5.1.1 | MIT | production |
-| @types/cacheable-request | 6.0.3 | MIT | production |
-| @types/elliptic | 6.4.14 | MIT | production |
+| @types/elliptic | 6.4.14 | MIT | development |
 | @types/emscripten | 1.41.6 | MIT | production |
 | @types/estree | 1.0.10 | MIT | development |
 | @types/graceful-fs | 4.1.6 | MIT | development |
 | @types/hammerjs | 2.0.41 | MIT | production |
-| @types/http-cache-semantics | 4.0.1 | MIT | production |
 | @types/is-ci | 3.0.0 | MIT | production |
 | @types/istanbul-lib-coverage | 2.0.4 | MIT | production |
 | @types/istanbul-lib-report | 3.0.0 | MIT | production |
@@ -453,7 +419,6 @@ components only build, test or run it locally.
 | @types/json-schema | 7.0.15 | MIT | development |
 | @types/jsonpath | 0.2.4 | MIT | development |
 | @types/jsonwebtoken | 9.0.5 | MIT | development |
-| @types/keyv | 3.1.4 | MIT | production |
 | @types/minimist | 1.2.2 | MIT | production |
 | @types/node | 12.20.55 | MIT | production |
 | @types/node | 20.4.5 | MIT | production |
@@ -463,7 +428,6 @@ components only build, test or run it locally.
 | @types/react | 19.2.18 | MIT | production |
 | @types/react-native-html-to-pdf | 0.8.1 | MIT | development |
 | @types/react-test-renderer | 19.3.0 | MIT | production |
-| @types/responselike | 1.0.0 | MIT | production |
 | @types/secp256k1 | 4.0.3 | MIT | production |
 | @types/semver | 7.5.0 | MIT | production |
 | @types/stack-utils | 2.0.1 | MIT | development |
@@ -485,11 +449,9 @@ components only build, test or run it locally.
 | @ungap/structured-clone | 1.4.0 | ISC | production |
 | @xmldom/xmldom | 0.8.10 | MIT | production |
 | @yarnpkg/lockfile | 1.1.0 | BSD-2-Clause | development |
-| @zxing/text-encoding | 0.9.0 | Unlicense OR Apache-2.0 | production |
 | Base64 | 0.2.1 | WTFPL | production |
 | abab | 2.0.6 | BSD-3-Clause | development |
 | abort-controller | 3.0.0 | MIT | production |
-| abortcontroller-polyfill | 1.7.5 | MIT | production |
 | accepts | 1.3.8 | MIT | production |
 | accepts | 2.0.0 | MIT | production |
 | acorn | 7.4.1 | MIT | production |
@@ -523,24 +485,16 @@ components only build, test or run it locally.
 | argparse | 1.0.10 | MIT | production |
 | argparse | 2.0.1 | Python-2.0 | production |
 | array-buffer-byte-length | 1.0.0 | MIT | production |
-| array-flatten | 1.1.1 | MIT | production |
 | array-union | 2.1.0 | MIT | production |
 | array.prototype.flat | 1.3.1 | MIT | production |
 | arraybuffer.prototype.slice | 1.0.1 | MIT | production |
 | arrify | 1.0.1 | MIT | production |
 | asap | 2.0.6 | MIT | production |
-| asn1 | 0.2.6 | MIT | production |
-| asn1.js | 5.4.1 | MIT | production |
 | assert | 1.5.0 | MIT | production |
-| assert-plus | 1.0.0 | MIT | production |
 | astral-regex | 2.0.0 | MIT | production |
-| async-limiter | 1.0.1 | MIT | production |
 | asynckit | 0.4.0 | MIT | production |
 | available-typed-arrays | 1.0.5 | MIT | production |
-| aws-sign2 | 0.7.0 | Apache-2.0 | production |
-| aws4 | 1.12.0 | MIT | production |
 | axios | 1.4.0 | MIT | production |
-| axios | 1.5.1 | MIT | production |
 | babel-jest | 29.7.0 | MIT | development |
 | babel-plugin-istanbul | 6.1.1 | BSD-3-Clause | development |
 | babel-plugin-jest-hoist | 29.6.3 | MIT | development |
@@ -564,23 +518,16 @@ components only build, test or run it locally.
 | base-x | 4.0.0 | MIT | production |
 | base64-js | 1.5.1 | MIT | production |
 | baseline-browser-mapping | 2.11.26 | Apache-2.0 | production |
-| bcrypt-pbkdf | 1.0.2 | BSD-3-Clause | production |
 | bech32 | 1.1.4 | MIT | production |
-| bech32 | 2.0.0 | MIT | production |
 | better-path-resolve | 1.0.0 | MIT | production |
 | big-integer | 1.6.51 | Unlicense | production |
-| bignumber.js | 9.1.1 | MIT | production |
 | binary-extensions | 2.2.0 | MIT | production |
 | bindings | 1.5.0 | MIT | production |
 | bip66 | 1.1.5 | MIT | production |
 | blakejs | 1.2.1 | MIT | production |
-| bluebird | 3.7.2 | MIT | production |
-| bn.js | 4.11.6 | MIT | production |
 | bn.js | 4.11.8 | MIT | production |
 | bn.js | 4.12.0 | MIT | production |
 | bn.js | 5.2.1 | MIT | production |
-| body-parser | 1.20.1 | MIT | production |
-| body-parser | 1.20.2 | MIT | production |
 | bplist-creator | 0.1.0 | MIT | production |
 | bplist-parser | 0.3.1 | MIT | production |
 | bplist-parser | 0.3.2 | MIT | production |
@@ -602,15 +549,10 @@ components only build, test or run it locally.
 | buffer | 6.0.3 | MIT | production |
 | buffer-equal-constant-time | 1.0.1 | BSD-3-Clause | production |
 | buffer-from | 1.1.2 | MIT | production |
-| buffer-to-arraybuffer | 0.0.5 | MIT | production |
 | buffer-xor | 1.0.3 | MIT | production |
-| bufferutil | 4.0.7 | MIT | production |
 | bundle-require | 4.0.1 | MIT | production |
 | bytes | 3.1.2 | MIT | production |
 | cac | 6.7.14 | MIT | production |
-| cacheable-lookup | 5.0.4 | MIT | production |
-| cacheable-lookup | 6.1.0 | MIT | production |
-| cacheable-request | 7.0.4 | MIT | production |
 | call-bind | 1.0.2 | MIT | production |
 | call-bind | 1.0.9 | MIT | development |
 | call-bind-apply-helpers | 1.0.2 | MIT | development |
@@ -622,8 +564,6 @@ components only build, test or run it locally.
 | camelize | 1.0.1 | MIT | production |
 | caniuse-lite | 1.0.30001518 | CC-BY-4.0 | production |
 | caniuse-lite | 1.0.30001814 | CC-BY-4.0 | production |
-| canonicalize | 2.0.0 | Apache-2.0 | production |
-| caseless | 0.12.0 | Apache-2.0 | production |
 | chalk | 2.4.2 | MIT | production |
 | chalk | 3.0.0 | MIT | development |
 | chalk | 4.1.2 | MIT | production |
@@ -631,21 +571,17 @@ components only build, test or run it locally.
 | char-regex | 2.0.2 | MIT | development |
 | chardet | 0.7.0 | MIT | production |
 | chokidar | 3.5.3 | MIT | production |
-| chownr | 1.1.4 | ISC | production |
 | chrome-launcher | 0.15.2 | Apache-2.0 | production |
 | chromium-edge-launcher | 0.3.0 | Apache-2.0 | production |
 | ci-info | 2.0.0 | MIT | production |
 | ci-info | 3.8.0 | MIT | production |
-| cids | 0.7.5 | MIT | production |
 | cipher-base | 1.0.4 | MIT | production |
 | cjs-module-lexer | 1.2.3 | MIT | development |
-| class-is | 1.1.0 | MIT | production |
 | cli-cursor | 2.1.0 | MIT | production |
 | cli-spinners | 2.9.0 | MIT | production |
 | cliui | 6.0.0 | ISC | production |
 | cliui | 8.0.1 | ISC | production |
 | clone | 1.0.4 | MIT | production |
-| clone-response | 1.0.3 | MIT | production |
 | co | 4.6.0 | MIT | development |
 | collect-v8-coverage | 1.0.2 | MIT | development |
 | color | 3.2.1 | MIT | production |
@@ -664,19 +600,11 @@ components only build, test or run it locally.
 | compression | 1.8.2 | MIT | production |
 | concat-map | 0.0.1 | MIT | production |
 | connect | 3.7.0 | MIT | production |
-| content-disposition | 0.5.4 | MIT | production |
-| content-hash | 2.5.2 | ISC | production |
-| content-type | 1.0.5 | MIT | production |
 | content-type | 2.1.0 | MIT | production |
 | convert-source-map | 1.9.0 | MIT | production |
 | convert-source-map | 2.0.0 | MIT | production |
-| cookie | 0.5.0 | MIT | production |
-| cookie-signature | 1.0.6 | MIT | production |
 | core-js-compat | 3.50.0 | MIT | production |
-| core-util-is | 1.0.2 | MIT | production |
 | core-util-is | 1.0.3 | MIT | production |
-| cors | 2.8.5 | MIT | production |
-| crc-32 | 1.2.2 | Apache-2.0 | production |
 | create-hash | 1.2.0 | MIT | production |
 | create-hmac | 1.1.7 | MIT | production |
 | create-jest | 29.7.0 | MIT | development |
@@ -695,8 +623,6 @@ components only build, test or run it locally.
 | csv-generate | 3.4.3 | MIT | production |
 | csv-parse | 4.16.3 | MIT | production |
 | csv-stringify | 5.6.5 | MIT | production |
-| d | 1.0.1 | ISC | production |
-| dashdash | 1.14.1 | MIT | production |
 | data-urls | 3.0.2 | MIT | development |
 | dayjs | 1.11.23 | MIT | production |
 | debug | 2.6.9 | MIT | production |
@@ -706,15 +632,11 @@ components only build, test or run it locally.
 | decamelize | 1.2.0 | MIT | production |
 | decamelize-keys | 1.1.1 | MIT | production |
 | decimal.js | 10.6.0 | MIT | development |
-| decode-uri-component | 0.2.2 | MIT | production |
-| decompress-response | 3.3.0 | MIT | production |
-| decompress-response | 6.0.0 | MIT | production |
 | dedent | 1.5.1 | MIT | development |
 | deep-is | 0.1.4 | MIT | production |
 | deepmerge | 3.3.0 | MIT | production |
 | deepmerge | 4.3.1 | MIT | development |
 | defaults | 1.0.4 | MIT | production |
-| defer-to-connect | 2.0.1 | MIT | production |
 | define-data-property | 1.1.4 | MIT | development |
 | define-properties | 1.2.0 | MIT | production |
 | delayed-stream | 1.0.0 | MIT | production |
@@ -723,7 +645,6 @@ components only build, test or run it locally.
 | detect-indent | 6.1.0 | MIT | production |
 | detect-libc | 2.1.2 | Apache-2.0 | production |
 | detect-newline | 3.1.0 | MIT | development |
-| did-jwt | 6.11.6 | Apache-2.0 | production |
 | did-resolver | 4.1.0 | Apache-2.0 | production |
 | diff-sequences | 29.4.3 | MIT | development |
 | diff-sequences | 29.6.3 | MIT | development |
@@ -731,12 +652,10 @@ components only build, test or run it locally.
 | dns.js | 1.0.1 | MIT | production |
 | dnssd-advertise | 1.1.6 | MIT | production |
 | doctrine | 3.0.0 | Apache-2.0 | production |
-| dom-walk | 0.1.2 | MIT | production |
 | domexception | 4.0.0 | MIT | development |
 | dotenv | 16.4.5 | BSD-2-Clause | production |
 | drbg.js | 1.0.1 | MIT | production |
 | dunder-proto | 1.0.1 | MIT | development |
-| ecc-jsbn | 0.1.2 | MIT | production |
 | eccrypto-js | 5.4.0 | MIT | production |
 | ecdsa-sig-formatter | 1.0.11 | Apache-2.0 | production |
 | ed2curve | 0.3.0 | Unlicense | production |
@@ -749,7 +668,6 @@ components only build, test or run it locally.
 | enc-utils | 2.1.0 | MIT | production |
 | encodeurl | 1.0.2 | MIT | production |
 | encodeurl | 2.0.0 | MIT | production |
-| end-of-stream | 1.4.4 | MIT | production |
 | enquirer | 2.4.1 | MIT | production |
 | entities | 6.0.1 | BSD-2-Clause | development |
 | error-ex | 1.3.2 | MIT | production |
@@ -761,10 +679,6 @@ components only build, test or run it locally.
 | es-set-tostringtag | 2.0.1 | MIT | production |
 | es-shim-unscopables | 1.0.0 | MIT | production |
 | es-to-primitive | 1.2.1 | MIT | production |
-| es5-ext | 0.10.62 | ISC | production |
-| es6-iterator | 2.0.3 | MIT | production |
-| es6-promise | 4.2.8 | MIT | production |
-| es6-symbol | 3.1.3 | ISC | production |
 | esbuild | 0.17.19 | MIT | production |
 | escalade | 3.1.1 | MIT | production |
 | escalade | 3.2.0 | MIT | production |
@@ -796,10 +710,6 @@ components only build, test or run it locally.
 | estraverse | 5.3.0 | BSD-2-Clause | production |
 | esutils | 2.0.3 | BSD-2-Clause | production |
 | etag | 1.8.1 | MIT | production |
-| eth-ens-namehash | 2.0.8 | ISC | production |
-| eth-lib | 0.1.29 | MIT | production |
-| eth-lib | 0.2.8 | MIT | production |
-| ethereum-bloom-filters | 1.0.10 | MIT | production |
 | ethereum-common | 0.0.18 | MIT | production |
 | ethereum-cryptography | 0.1.3 | MIT | production |
 | ethereumjs-tx | 1.3.7 | MPL-2.0 | production |
@@ -808,10 +718,8 @@ components only build, test or run it locally.
 | ethereumjs-wallet | 1.0.2 | MIT | production |
 | ethers | 5.7.0 | MIT | production |
 | ethers | 5.7.2 | MIT | production |
-| ethjs-unit | 0.1.6 | MIT | production |
 | ethjs-util | 0.1.6 | MIT | production |
 | event-target-shim | 5.0.1 | MIT | production |
-| eventemitter3 | 4.0.4 | MIT | production |
 | eventemitter3 | 4.0.7 | MIT | production |
 | events | 1.1.1 | MIT | production |
 | events | 3.3.0 | MIT | production |
@@ -838,13 +746,8 @@ components only build, test or run it locally.
 | expo-system-ui | 57.0.4 | MIT | production |
 | expo-web-browser | 57.0.3 | MIT | production |
 | exponential-backoff | 3.1.3 | Apache-2.0 | production |
-| express | 4.18.2 | MIT | production |
-| ext | 1.7.0 | ISC | production |
-| extend | 3.0.2 | MIT | production |
 | extendable-error | 0.1.7 | MIT | production |
 | external-editor | 3.1.0 | MIT | production |
-| extsprintf | 1.3.0 | MIT | production |
-| extsprintf | 1.4.1 | MIT | production |
 | fast-base64-decode | 1.0.0 | MIT | production |
 | fast-deep-equal | 3.1.3 | MIT | production |
 | fast-glob | 3.3.1 | MIT | production |
@@ -862,7 +765,6 @@ components only build, test or run it locally.
 | file-uri-to-path | 1.0.0 | MIT | production |
 | fill-range | 7.0.1 | MIT | production |
 | finalhandler | 1.1.2 | MIT | production |
-| finalhandler | 1.2.0 | MIT | production |
 | find-babel-config | 2.0.0 | MIT | development |
 | find-up | 3.0.0 | MIT | development |
 | find-up | 4.1.0 | MIT | production |
@@ -877,17 +779,11 @@ components only build, test or run it locally.
 | follow-redirects | 1.15.2 | MIT | production |
 | fontfaceobserver | 2.3.0 | BSD-2-Clause | production |
 | for-each | 0.3.3 | MIT | production |
-| forever-agent | 0.6.1 | Apache-2.0 | production |
-| form-data | 2.3.3 | MIT | production |
 | form-data | 4.0.0 | MIT | production |
-| form-data-encoder | 1.7.1 | MIT | production |
-| forwarded | 0.2.0 | MIT | production |
 | fresh | 0.5.2 | MIT | production |
 | fs-extra | 10.1.0 | MIT | development |
-| fs-extra | 4.0.3 | MIT | production |
 | fs-extra | 7.0.1 | MIT | production |
 | fs-extra | 8.1.0 | MIT | production |
-| fs-minipass | 1.2.7 | ISC | production |
 | fs.realpath | 1.0.0 | ISC | production |
 | fsevents | 2.3.3 | MIT | production |
 | function-bind | 1.1.1 | MIT | production |
@@ -901,30 +797,23 @@ components only build, test or run it locally.
 | get-intrinsic | 1.3.0 | MIT | development |
 | get-package-type | 0.1.0 | MIT | development |
 | get-proto | 1.0.1 | MIT | development |
-| get-stream | 5.2.0 | MIT | production |
 | get-stream | 6.0.1 | MIT | production |
 | get-symbol-description | 1.0.0 | MIT | production |
 | getenv | 2.0.0 | MIT | production |
-| getpass | 0.1.7 | MIT | production |
 | glob | 14.0.4 | BlueOak-1.0.0 | production |
 | glob | 7.1.6 | ISC | production |
 | glob | 7.2.3 | ISC | production |
 | glob | 8.1.0 | ISC | development |
 | glob-parent | 5.1.2 | ISC | production |
 | glob-parent | 6.0.2 | ISC | development |
-| global | 4.4.0 | MIT | production |
 | globals | 13.21.0 | MIT | production |
 | globals | 14.0.0 | MIT | development |
 | globalthis | 1.0.3 | MIT | production |
 | globby | 11.1.0 | MIT | production |
 | gopd | 1.0.1 | MIT | production |
 | gopd | 1.2.0 | MIT | development |
-| got | 11.8.6 | MIT | production |
-| got | 12.1.0 | MIT | production |
 | graceful-fs | 4.2.11 | ISC | production |
 | grapheme-splitter | 1.0.4 | MIT | production |
-| har-schema | 2.0.0 | ISC | production |
-| har-validator | 5.1.5 | MIT | production |
 | hard-rejection | 2.1.0 | MIT | production |
 | has | 1.0.3 | MIT | production |
 | has-bigints | 1.0.2 | MIT | production |
@@ -955,14 +844,8 @@ components only build, test or run it locally.
 | html-encoding-sniffer | 3.0.0 | MIT | development |
 | html-escaper | 2.0.2 | MIT | development |
 | html-parse-stringify | 3.0.1 | MIT | production |
-| http-cache-semantics | 4.1.1 | BSD-2-Clause | production |
-| http-errors | 2.0.0 | MIT | production |
 | http-errors | 2.0.1 | MIT | production |
-| http-https | 1.0.0 | ISC | production |
 | http-proxy-agent | 5.0.0 | MIT | development |
-| http-signature | 1.2.0 | MIT | production |
-| http2-wrapper | 1.0.3 | MIT | production |
-| http2-wrapper | 2.2.0 | MIT | production |
 | https-proxy-agent | 5.0.1 | MIT | development |
 | https-proxy-agent | 7.0.6 | MIT | production |
 | human-id | 1.0.2 | MIT | production |
@@ -971,7 +854,6 @@ components only build, test or run it locally.
 | i18next | 22.5.1 | MIT | production |
 | iconv-lite | 0.4.24 | MIT | production |
 | iconv-lite | 0.6.3 | MIT | development |
-| idna-uts46-hx | 2.3.1 | MIT | production |
 | ieee754 | 1.2.1 | BSD-3-Clause | production |
 | ignore | 4.0.6 | MIT | production |
 | ignore | 5.2.4 | MIT | production |
@@ -988,7 +870,6 @@ components only build, test or run it locally.
 | inline-style-prefixer | 7.0.1 | MIT | production |
 | internal-slot | 1.0.5 | MIT | production |
 | invariant | 2.2.4 | MIT | production |
-| ipaddr.js | 1.9.1 | MIT | production |
 | is-arguments | 1.1.1 | MIT | production |
 | is-array-buffer | 3.0.2 | MIT | production |
 | is-arrayish | 0.2.1 | MIT | production |
@@ -1005,7 +886,6 @@ components only build, test or run it locally.
 | is-docker | 2.2.1 | MIT | production |
 | is-extglob | 2.1.1 | MIT | production |
 | is-fullwidth-code-point | 3.0.0 | MIT | production |
-| is-function | 1.0.2 | MIT | production |
 | is-generator-fn | 2.1.0 | MIT | development |
 | is-generator-function | 1.0.10 | MIT | production |
 | is-glob | 4.0.3 | MIT | production |
@@ -1031,7 +911,6 @@ components only build, test or run it locally.
 | isarray | 1.0.0 | MIT | production |
 | isarray | 2.0.5 | MIT | production |
 | isexe | 2.0.0 | ISC | production |
-| isstream | 0.1.2 | MIT | production |
 | istanbul-lib-coverage | 3.2.0 | BSD-3-Clause | development |
 | istanbul-lib-instrument | 5.2.1 | BSD-3-Clause | development |
 | istanbul-lib-instrument | 6.0.0 | BSD-3-Clause | development |
@@ -1078,26 +957,22 @@ components only build, test or run it locally.
 | jimp-compact | 0.16.1 | MIT | production |
 | jose | 4.14.4 | MIT | production |
 | joycon | 3.1.1 | MIT | production |
-| js-sha3 | 0.5.7 | MIT | production |
 | js-sha3 | 0.7.0 | MIT | production |
 | js-sha3 | 0.8.0 | MIT | production |
 | js-tokens | 4.0.0 | MIT | production |
 | js-yaml | 3.14.1 | MIT | production |
 | js-yaml | 4.1.0 | MIT | production |
 | js-yaml | 4.3.2 | MIT | development |
-| jsbn | 0.1.1 | MIT | production |
 | jsc-safe-url | 0.2.4 | 0BSD | production |
 | jsdom | 20.0.3 | MIT | development |
 | jsesc | 2.5.2 | MIT | production |
 | jsesc | 3.1.0 | MIT | production |
 | json-buffer | 3.0.1 | MIT | production |
 | json-parse-even-better-errors | 2.3.1 | MIT | production |
-| json-schema | 0.4.0 | AFL-2.1 OR BSD-3-Clause | production |
 | json-schema-traverse | 0.4.1 | MIT | production |
 | json-schema-traverse | 1.0.0 | MIT | production |
 | json-stable-stringify | 1.3.0 | MIT | development |
 | json-stable-stringify-without-jsonify | 1.0.1 | MIT | production |
-| json-stringify-safe | 5.0.1 | ISC | production |
 | json5 | 2.2.3 | MIT | production |
 | jsonfile | 4.0.0 | MIT | production |
 | jsonfile | 6.1.0 | MIT | development |
@@ -1106,11 +981,9 @@ components only build, test or run it locally.
 | jsonschema | 1.4.1 | MIT | production |
 | jsontokens | 4.0.1 | MIT | production |
 | jsonwebtoken | 9.0.2 | MIT | production |
-| jsprim | 1.4.2 | MIT | production |
 | jwa | 1.4.1 | MIT | production |
 | jws | 3.2.2 | MIT | production |
 | keccak | 3.0.3 | MIT | production |
-| key-encoder | 2.0.3 | MIT | production |
 | keyv | 4.5.3 | MIT | production |
 | keyv | 4.5.4 | MIT | development |
 | kind-of | 6.0.3 | MIT | production |
@@ -1161,8 +1034,6 @@ components only build, test or run it locally.
 | lodash.truncate | 4.4.2 | MIT | production |
 | log-symbols | 2.2.0 | MIT | production |
 | loose-envify | 1.4.0 | MIT | production |
-| lowercase-keys | 2.0.0 | MIT | production |
-| lowercase-keys | 3.0.0 | MIT | production |
 | lru-cache | 10.4.3 | ISC | production |
 | lru-cache | 11.5.3 | BlueOak-1.0.0 | production |
 | lru-cache | 4.1.5 | ISC | production |
@@ -1175,15 +1046,12 @@ components only build, test or run it locally.
 | marky | 1.3.0 | Apache-2.0 | production |
 | math-intrinsics | 1.1.0 | MIT | development |
 | md5.js | 1.3.5 | MIT | production |
-| media-typer | 0.3.0 | MIT | production |
 | memoize-one | 5.2.1 | MIT | production |
 | memoize-one | 6.0.0 | MIT | production |
 | meow | 6.1.1 | MIT | production |
-| merge-descriptors | 1.0.1 | MIT | production |
 | merge-options | 3.0.4 | MIT | production |
 | merge-stream | 2.0.0 | MIT | production |
 | merge2 | 1.4.1 | MIT | production |
-| methods | 1.1.2 | MIT | production |
 | metro | 0.84.5 | MIT | production |
 | metro | 0.84.6 | MIT | production |
 | metro-babel-transformer | 0.84.5 | MIT | production |
@@ -1220,9 +1088,6 @@ components only build, test or run it locally.
 | mime-types | 3.0.2 | MIT | production |
 | mimic-fn | 1.2.0 | MIT | production |
 | mimic-fn | 2.1.0 | MIT | production |
-| mimic-response | 1.0.1 | MIT | production |
-| mimic-response | 3.1.0 | MIT | production |
-| min-document | 2.19.0 | MIT | production |
 | min-indent | 1.0.1 | MIT | production |
 | minimalistic-assert | 1.0.1 | ISC | production |
 | minimalistic-crypto-utils | 1.0.1 | MIT | production |
@@ -1231,37 +1096,23 @@ components only build, test or run it locally.
 | minimatch | 3.1.2 | ISC | production |
 | minimatch | 3.1.5 | ISC | development |
 | minimatch | 5.1.6 | ISC | development |
-| minimist | 1.2.8 | MIT | production |
+| minimist | 1.2.8 | MIT | development |
 | minimist-options | 4.1.0 | MIT | production |
-| minipass | 2.9.0 | ISC | production |
 | minipass | 7.1.3 | BlueOak-1.0.0 | production |
-| minizlib | 1.3.3 | MIT | production |
 | mixme | 0.5.9 | MIT | production |
-| mkdirp | 0.5.6 | MIT | production |
 | mkdirp | 1.0.4 | MIT | production |
-| mkdirp | 3.0.1 | MIT | production |
-| mkdirp-promise | 5.0.1 | ISC | production |
-| mock-fs | 4.14.0 | MIT | production |
 | moment | 2.29.4 | MIT | production |
 | ms | 2.0.0 | MIT | production |
 | ms | 2.1.2 | MIT | production |
 | ms | 2.1.3 | MIT | production |
-| multibase | 0.6.1 | MIT | production |
-| multibase | 0.7.0 | MIT | production |
-| multicodec | 0.5.7 | MIT | production |
-| multicodec | 1.0.4 | MIT | production |
-| multiformats | 9.9.0 | Apache-2.0 AND MIT | production |
-| multihashes | 0.4.21 | MIT | production |
 | multitars | 1.0.2 | MIT | production |
 | mz | 2.7.0 | MIT | production |
 | nan | 2.17.0 | MIT | production |
-| nano-json-stream-parser | 0.1.2 | MIT | production |
 | nanoid | 3.3.19 | MIT | production |
 | natural-compare | 1.4.0 | MIT | production |
 | negotiator | 0.6.3 | MIT | production |
 | negotiator | 0.6.4 | MIT | production |
 | negotiator | 1.1.0 | MIT | production |
-| next-tick | 1.1.0 | ISC | production |
 | node-addon-api | 2.0.2 | MIT | production |
 | node-fetch | 2.6.12 | MIT | production |
 | node-forge | 1.4.0 | BSD-3-Clause OR GPL-2.0-only | production |
@@ -1271,20 +1122,16 @@ components only build, test or run it locally.
 | node-releases | 2.0.57 | MIT | production |
 | normalize-package-data | 2.5.0 | BSD-2-Clause | production |
 | normalize-path | 3.0.0 | MIT | production |
-| normalize-url | 6.1.0 | MIT | production |
 | npm-package-arg | 11.0.3 | ISC | production |
 | npm-run-path | 4.0.1 | MIT | production |
 | nullthrows | 1.1.1 | MIT | production |
-| number-to-bn | 1.7.0 | MIT | production |
 | nwsapi | 2.2.28 | MIT | development |
-| oauth-sign | 0.9.0 | Apache-2.0 | production |
 | ob1 | 0.84.5 | MIT | production |
 | ob1 | 0.84.6 | MIT | production |
 | object-assign | 4.1.1 | MIT | production |
 | object-inspect | 1.12.3 | MIT | production |
 | object-keys | 1.1.1 | MIT | production |
 | object.assign | 4.1.4 | MIT | production |
-| oboe | 2.1.5 | BSD-2-Clause | production |
 | on-finished | 2.3.0 | MIT | production |
 | on-finished | 2.4.1 | MIT | production |
 | on-headers | 1.1.0 | MIT | production |
@@ -1298,8 +1145,6 @@ components only build, test or run it locally.
 | ora | 3.4.0 | MIT | production |
 | os-tmpdir | 1.0.2 | MIT | production |
 | outdent | 0.5.0 | MIT | production |
-| p-cancelable | 2.1.1 | MIT | production |
-| p-cancelable | 3.0.0 | MIT | production |
 | p-filter | 2.1.0 | MIT | production |
 | p-limit | 2.3.0 | MIT | production |
 | p-limit | 3.1.0 | MIT | production |
@@ -1310,7 +1155,6 @@ components only build, test or run it locally.
 | p-try | 2.2.0 | MIT | production |
 | pako | 2.1.0 | MIT AND Zlib | production |
 | parent-module | 1.0.1 | MIT | production |
-| parse-headers | 2.0.5 | MIT | production |
 | parse-json | 5.2.0 | MIT | production |
 | parse-png | 2.1.0 | MIT | production |
 | parse5 | 7.3.0 | MIT | development |
@@ -1322,10 +1166,8 @@ components only build, test or run it locally.
 | path-key | 3.1.1 | MIT | production |
 | path-parse | 1.0.7 | MIT | production |
 | path-scurry | 3.0.0 | BlueOak-1.0.0 | production |
-| path-to-regexp | 0.1.7 | MIT | production |
 | path-type | 4.0.0 | MIT | production |
 | pbkdf2 | 3.1.2 | MIT | production |
-| performance-now | 2.1.0 | MIT | production |
 | picocolors | 1.0.0 | ISC | production |
 | picocolors | 1.1.1 | ISC | production |
 | picomatch | 2.3.1 | MIT | production |
@@ -1354,33 +1196,23 @@ components only build, test or run it locally.
 | promise | 7.3.1 | MIT | production |
 | promise | 8.3.0 | MIT | production |
 | prompts | 2.4.2 | MIT | production |
-| proxy-addr | 2.0.7 | MIT | production |
 | proxy-from-env | 1.1.0 | MIT | production |
 | pseudomap | 1.0.2 | ISC | production |
 | psl | 1.15.0 | MIT | development |
-| psl | 1.9.0 | MIT | production |
-| pump | 3.0.0 | MIT | production |
 | punycode | 1.3.2 | MIT | production |
 | punycode | 1.4.1 | MIT | production |
-| punycode | 2.1.0 | MIT | production |
 | punycode | 2.3.0 | MIT | production |
 | punycode | 2.3.1 | MIT | development |
 | pure-rand | 6.0.2 | MIT | development |
 | qrcode-generator | 2.0.4 | MIT | production |
-| qs | 6.11.0 | BSD-3-Clause | production |
 | qs | 6.11.2 | BSD-3-Clause | production |
-| qs | 6.5.3 | BSD-3-Clause | production |
-| query-string | 5.1.1 | MIT | production |
 | querystring | 0.2.0 | MIT | production |
 | querystring-es3 | 0.2.1 | MIT | production |
 | querystringify | 2.2.0 | MIT | development |
 | queue-microtask | 1.2.3 | MIT | production |
 | quick-lru | 4.0.1 | MIT | production |
-| quick-lru | 5.1.1 | MIT | production |
 | randombytes | 2.1.0 | MIT | production |
 | range-parser | 1.2.1 | MIT | production |
-| raw-body | 2.5.1 | MIT | production |
-| raw-body | 2.5.2 | MIT | production |
 | react | 19.2.3 | MIT | production |
 | react-devtools-core | 6.1.5 | MIT | production |
 | react-dom | 19.2.3 | MIT | production |
@@ -1429,7 +1261,6 @@ components only build, test or run it locally.
 | regexpu-core | 6.5.2 | MIT | production |
 | regjsgen | 0.8.0 | MIT | production |
 | regjsparser | 0.13.3 | BSD-2-Clause | production |
-| request | 2.88.2 | Apache-2.0 | production |
 | require-directory | 2.1.1 | MIT | production |
 | require-from-string | 2.0.2 | MIT | production |
 | require-main-filename | 2.0.0 | ISC | production |
@@ -1438,13 +1269,11 @@ components only build, test or run it locally.
 | resolve | 1.22.12 | MIT | production |
 | resolve | 1.22.2 | MIT | production |
 | resolve | 1.22.4 | MIT | development |
-| resolve-alpn | 1.2.1 | MIT | production |
 | resolve-cwd | 3.0.0 | MIT | development |
 | resolve-from | 4.0.0 | MIT | production |
 | resolve-from | 5.0.0 | MIT | production |
 | resolve-workspace-root | 2.0.1 | MIT | production |
 | resolve.exports | 2.0.2 | MIT | development |
-| responselike | 2.0.1 | MIT | production |
 | restore-cursor | 2.0.0 | MIT | production |
 | reusify | 1.0.4 | MIT | production |
 | rimraf | 3.0.2 | ISC | production |
@@ -1453,7 +1282,6 @@ components only build, test or run it locally.
 | rollup | 3.28.1 | MIT | production |
 | run-parallel | 1.2.0 | MIT | production |
 | safe-array-concat | 1.0.0 | MIT | production |
-| safe-buffer | 5.1.2 | MIT | production |
 | safe-buffer | 5.2.1 | MIT | production |
 | safe-regex-test | 1.0.0 | MIT | production |
 | safer-buffer | 2.1.2 | MIT | production |
@@ -1468,13 +1296,10 @@ components only build, test or run it locally.
 | semver | 6.3.1 | ISC | production |
 | semver | 7.5.4 | ISC | production |
 | semver | 7.8.5 | ISC | production |
-| send | 0.18.0 | MIT | production |
 | send | 0.19.2 | MIT | production |
 | serialize-error | 2.1.0 | MIT | production |
-| serve-static | 1.15.0 | MIT | production |
 | serve-static | 1.16.3 | MIT | production |
 | server-only | 0.0.1 | MIT | development |
-| servify | 0.1.12 | MIT | production |
 | set-blocking | 2.0.0 | ISC | production |
 | set-function-length | 1.2.2 | MIT | development |
 | setimmediate | 1.0.5 | MIT | production |
@@ -1488,8 +1313,6 @@ components only build, test or run it locally.
 | shell-quote | 1.8.1 | MIT | production |
 | side-channel | 1.0.4 | MIT | production |
 | signal-exit | 3.0.7 | ISC | production |
-| simple-concat | 1.0.1 | MIT | production |
-| simple-get | 2.8.2 | MIT | production |
 | simple-plist | 1.3.1 | MIT | production |
 | simple-swizzle | 0.2.2 | MIT | production |
 | sisteransi | 1.0.5 | MIT | production |
@@ -1513,7 +1336,6 @@ components only build, test or run it locally.
 | spdx-expression-parse | 3.0.1 | MIT | production |
 | spdx-license-ids | 3.0.13 | CC0-1.0 | production |
 | sprintf-js | 1.0.3 | BSD-3-Clause | production |
-| sshpk | 1.17.0 | MIT | production |
 | stack-generator | 2.0.10 | MIT | development |
 | stack-utils | 2.0.6 | MIT | development |
 | stackframe | 1.3.4 | MIT | production |
@@ -1523,12 +1345,10 @@ components only build, test or run it locally.
 | standard-navigation | 0.0.8 | MIT | production |
 | static-eval | 2.0.2 | MIT | production |
 | statuses | 1.5.0 | MIT | production |
-| statuses | 2.0.1 | MIT | production |
 | statuses | 2.0.2 | MIT | production |
 | stream-browserify | 1.0.0 | MIT | production |
 | stream-buffers | 2.2.0 | Unlicense | production |
 | stream-transform | 2.1.3 | MIT | production |
-| strict-uri-encode | 1.1.0 | MIT | production |
 | string-length | 4.0.2 | MIT | development |
 | string-length | 5.0.1 | MIT | development |
 | string-width | 4.2.3 | MIT | production |
@@ -1556,11 +1376,9 @@ components only build, test or run it locally.
 | supports-color | 8.1.1 | MIT | production |
 | supports-hyperlinks | 2.3.0 | MIT | production |
 | supports-preserve-symlinks-flag | 1.0.0 | MIT | production |
-| swarm-js | 0.1.42 | MIT | production |
 | symbol-tree | 3.2.4 | MIT | development |
 | table | 6.8.1 | BSD-3-Clause | production |
 | tagged-tag | 1.0.0 | MIT | production |
-| tar | 4.4.19 | ISC | production |
 | term-size | 2.2.1 | MIT | production |
 | terminal-link | 2.1.1 | MIT | production |
 | terser | 5.19.2 | BSD-2-Clause | production |
@@ -1570,7 +1388,6 @@ components only build, test or run it locally.
 | thenify | 3.3.1 | MIT | production |
 | thenify-all | 1.6.0 | MIT | production |
 | throat | 5.0.0 | MIT | production |
-| timed-out | 4.0.1 | MIT | production |
 | tinyglobby | 0.2.17 | MIT | production |
 | tmp | 0.0.33 | MIT | production |
 | tmp | 0.2.7 | MIT | development |
@@ -1579,7 +1396,6 @@ components only build, test or run it locally.
 | to-regex-range | 5.0.1 | MIT | production |
 | toidentifier | 1.0.1 | MIT | production |
 | toqr | 0.1.1 | MIT | production |
-| tough-cookie | 2.5.0 | BSD-3-Clause | production |
 | tough-cookie | 4.1.4 | BSD-3-Clause | development |
 | tr46 | 0.0.3 | MIT | production |
 | tr46 | 1.0.1 | MIT | production |
@@ -1590,11 +1406,7 @@ components only build, test or run it locally.
 | ts-interface-checker | 0.1.13 | Apache-2.0 | production |
 | tsup | 6.7.0 | MIT | production |
 | tty-table | 4.2.1 | MIT | production |
-| tunnel-agent | 0.6.0 | Apache-2.0 | production |
-| tweetnacl | 0.14.5 | Unlicense | production |
 | tweetnacl | 1.0.3 | Unlicense | production |
-| type | 1.2.0 | ISC | production |
-| type | 2.7.2 | ISC | production |
 | type-check | 0.3.2 | MIT | production |
 | type-check | 0.4.0 | MIT | production |
 | type-detect | 4.0.8 | MIT | development |
@@ -1605,7 +1417,6 @@ components only build, test or run it locally.
 | type-fest | 0.7.1 | MIT OR CC0-1.0 | production |
 | type-fest | 0.8.1 | MIT OR CC0-1.0 | production |
 | type-fest | 5.10.0 | MIT OR CC0-1.0 | production |
-| type-is | 1.6.18 | MIT | production |
 | typechain-types | 0.0.1 | MIT | production |
 | typed-array-buffer | 1.0.0 | MIT | production |
 | typed-array-byte-length | 1.0.0 | MIT | production |
@@ -1616,8 +1427,6 @@ components only build, test or run it locally.
 | typescript | 6.0.3 | Apache-2.0 | development |
 | typescript-eslint | 8.72.1 | MIT | development |
 | ua-parser-js | 1.0.35 | MIT | production |
-| uint8arrays | 3.1.1 | MIT | production |
-| ultron | 1.1.1 | MIT | production |
 | unbox-primitive | 1.0.2 | MIT | production |
 | underscore | 1.12.1 | MIT | production |
 | unicode-canonical-property-names-ecmascript | 2.0.0 | MIT | production |
@@ -1634,59 +1443,31 @@ components only build, test or run it locally.
 | uri-js | 4.4.1 | BSD-2-Clause | production |
 | url | 0.10.3 | MIT | production |
 | url-parse | 1.5.10 | MIT | development |
-| url-set-query | 1.0.0 | MIT | production |
 | use-latest-callback | 0.1.6 | MIT | production |
 | use-latest-callback | 0.2.6 | MIT | production |
 | use-sync-external-store | 1.7.0 | MIT | production |
-| utf-8-validate | 5.0.10 | MIT | production |
 | utf8 | 3.0.0 | MIT | production |
 | util | 0.10.3 | MIT | production |
 | util | 0.10.4 | MIT | production |
 | util | 0.12.5 | MIT | production |
 | util-deprecate | 1.0.2 | MIT | production |
 | utils-merge | 1.0.1 | MIT | production |
-| uuid | 3.4.0 | MIT | production |
 | uuid | 8.3.2 | MIT | production |
 | uuid | 9.0.0 | MIT | production |
 | v8-compile-cache | 2.4.0 | MIT | production |
 | v8-to-istanbul | 9.1.0 | ISC | development |
 | validate-npm-package-license | 3.0.4 | Apache-2.0 | production |
 | validate-npm-package-name | 5.0.1 | ISC | production |
-| varint | 5.0.2 | MIT | production |
 | vary | 1.1.2 | MIT | production |
-| verror | 1.10.0 | MIT | production |
 | vlq | 1.0.1 | MIT | production |
 | void-elements | 3.1.0 | MIT | production |
 | w3c-xmlserializer | 4.0.0 | MIT | development |
 | walker | 1.0.8 | Apache-2.0 | production |
 | warn-once | 0.1.1 | MIT | production |
 | wcwidth | 1.0.1 | MIT | production |
-| web-encoding | 1.1.5 | MIT | production |
-| web3 | 1.10.0 | LGPL-3.0-only | production |
-| web3-bzz | 1.10.0 | LGPL-3.0-only | production |
-| web3-core | 1.10.0 | LGPL-3.0-only | production |
-| web3-core-helpers | 1.10.0 | LGPL-3.0-only | production |
-| web3-core-method | 1.10.0 | LGPL-3.0-only | production |
-| web3-core-promievent | 1.10.0 | LGPL-3.0-only | production |
-| web3-core-requestmanager | 1.10.0 | LGPL-3.0-only | production |
-| web3-core-subscriptions | 1.10.0 | LGPL-3.0-only | production |
-| web3-eth | 1.10.0 | LGPL-3.0-only | production |
-| web3-eth-abi | 1.10.0 | LGPL-3.0-only | production |
-| web3-eth-accounts | 1.10.0 | LGPL-3.0-only | production |
-| web3-eth-contract | 1.10.0 | LGPL-3.0-only | production |
-| web3-eth-ens | 1.10.0 | LGPL-3.0-only | production |
-| web3-eth-iban | 1.10.0 | LGPL-3.0-only | production |
-| web3-eth-personal | 1.10.0 | LGPL-3.0-only | production |
-| web3-net | 1.10.0 | LGPL-3.0-only | production |
-| web3-providers-http | 1.10.0 | LGPL-3.0-only | production |
-| web3-providers-ipc | 1.10.0 | LGPL-3.0-only | production |
-| web3-providers-ws | 1.10.0 | LGPL-3.0-only | production |
-| web3-shh | 1.10.0 | LGPL-3.0-only | production |
-| web3-utils | 1.10.0 | LGPL-3.0-only | production |
 | webidl-conversions | 3.0.1 | BSD-2-Clause | production |
 | webidl-conversions | 4.0.2 | BSD-2-Clause | production |
 | webidl-conversions | 7.0.0 | BSD-2-Clause | development |
-| websocket | 1.0.34 | Apache-2.0 | production |
 | whatwg-encoding | 2.0.0 | MIT | development |
 | whatwg-fetch | 3.6.17 | MIT | production |
 | whatwg-mimetype | 3.0.0 | MIT | development |
@@ -1705,25 +1486,19 @@ components only build, test or run it locally.
 | wrap-ansi | 7.0.0 | MIT | production |
 | wrappy | 1.0.2 | ISC | production |
 | write-file-atomic | 4.0.2 | ISC | development |
-| ws | 3.3.3 | MIT | production |
 | ws | 7.4.6 | MIT | production |
 | ws | 7.5.13 | MIT | production |
 | ws | 7.5.9 | MIT | production |
 | ws | 8.13.0 | MIT | production |
 | ws | 8.22.0 | MIT | development |
 | xcode | 4.0.0 | Apache-2.0 | production |
-| xhr | 2.6.0 | MIT | production |
-| xhr-request | 1.1.0 | MIT | production |
-| xhr-request-promise | 0.1.3 | MIT | production |
 | xml-name-validator | 4.0.0 | Apache-2.0 | development |
 | xml2js | 0.6.0 | MIT | production |
 | xmlbuilder | 11.0.1 | MIT | production |
 | xmlbuilder | 15.1.1 | MIT | production |
 | xmlchars | 2.2.0 | MIT | development |
-| xtend | 4.0.2 | MIT | production |
 | y18n | 4.0.3 | ISC | production |
 | y18n | 5.0.8 | ISC | production |
-| yaeti | 0.0.6 | MIT | production |
 | yallist | 2.1.2 | ISC | production |
 | yallist | 3.1.1 | ISC | production |
 | yallist | 4.0.0 | ISC | production |

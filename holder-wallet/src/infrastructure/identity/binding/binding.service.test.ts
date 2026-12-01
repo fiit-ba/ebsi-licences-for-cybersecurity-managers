@@ -3,7 +3,7 @@
 import { SignJWT, importJWK } from 'jose'
 import { ec as EC } from 'elliptic'
 import { Resolver } from 'did-resolver'
-import { getResolver, util as keyDid } from '@cef-ebsi/key-did-resolver'
+import { createKeyDid, getKeyDidResolver } from '@infrastructure/identity/keyDid/keyDid'
 import { binding, bindingKey, bindingOfCredentials } from './binding.service'
 import { publicJwk } from './bindingKey.adapter'
 
@@ -17,7 +17,7 @@ jest.mock('@infrastructure/persistence/keychain', () => ({
   getCredentialsList: async () => mockStored,
 }))
 
-const walletDid = () => keyDid.createDid(publicJwk(new EC('p256').keyFromPrivate(IDENTITY.slice(2), 'hex')) as any)
+const walletDid = () => createKeyDid(publicJwk(new EC('p256').keyFromPrivate(IDENTITY.slice(2), 'hex')))
 
 /** A certificate bound to `subject`, as an issuer signs it. */
 const certificate = async (subject: string) => {
@@ -42,7 +42,7 @@ describe('what a certificate is bound to', () => {
 
   it("is EBSI's did:key for natural persons, of the key the wallet signs with", async () => {
     const { did } = binding(IDENTITY, REGISTRY)
-    const { didDocument } = await new Resolver(getResolver()).resolve(did)
+    const { didDocument } = await new Resolver(getKeyDidResolver()).resolve(did)
     expect(didDocument?.verificationMethod?.[0]?.publicKeyJwk).toEqual(publicJwk(bindingKey(IDENTITY, REGISTRY)))
   })
 

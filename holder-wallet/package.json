@@ -54,8 +54,6 @@
   },
   "dependencies": {
     "@babel/runtime": "^7.29.0",
-    "@cef-ebsi/key-did-resolver": "1.1.0",
-    "@cef-ebsi/wallet-lib": "^4.2.0",
     "@craftzdog/react-native-buffer": "^6.1.2",
     "@dreson4/react-native-quick-bip39": "^0.0.5",
     "@ethersproject/shims": "^5.7.0",
@@ -138,14 +136,14 @@
     "typechain-types": "^0.0.1",
     "url": "^0.10.3",
     "util": "^0.10.4",
-    "uuid": "^9.0.0",
-    "web3": "^1.8.2"
+    "uuid": "^9.0.0"
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
     "@eslint/js": "^9.39.1",
     "@react-native/jest-preset": "0.86.3",
     "@testing-library/react-native": "13.3.3",
+    "@types/elliptic": "6.4.14",
     "@types/emscripten": "^1.41.5",
     "@types/jest": "29.5.14",
     "@types/jsonpath": "^0.2.4",

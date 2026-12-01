@@ -52,7 +52,7 @@ describe("the registry's schemas", () => {
     expect(valid(statusEntry, { ...example, credentialStatus: [ledgerEntry, ledgerEntry] })).toBe(false)
   })
 
-  it("require the licence's expiry and its PlrLedgerStatusEntry", () => {
+  it("require the licence's expiry and its PlrLedgerStatusEntry, in an array even when alone", () => {
     const { expirationDate: _expiry, ...withoutExpiry } = example
     const { credentialStatus: _status, ...withoutStatus } = example
     const other = { id: 'https://status.example/1#5', type: 'StatusList2021Entry' }
@@ -60,6 +60,8 @@ describe("the registry's schemas", () => {
     expect(valid(licence, withoutStatus)).toBe(false)
     expect(valid(licence, { ...example, credentialStatus: [] })).toBe(false)
     expect(valid(licence, { ...example, credentialStatus: [other] })).toBe(false)
+    expect(valid(licence, { ...example, credentialStatus: ledgerEntry })).toBe(false)
+    expect(valid(statusEntry, { ...example, credentialStatus: ledgerEntry })).toBe(false)
   })
 
   it('accept the status entry the development ledger names', () => {
