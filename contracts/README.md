@@ -557,7 +557,9 @@ one, and the veto belongs to every role either policy gives it. A rule change
 approved earlier, applied while a decision waits, can make the decision
 stricter but never weaker: it cannot cut short the delay a veto holder was
 given, or take the veto away. A quorum regained later keeps what was stored
-and adds the policy then in force. A decision whose quorum comes after the
+and adds the policy then in force: a rule change whose quorum a signature
+regains after the `admin` timelock dropped to 0 waits out the held timelock
+too, rather than applying with that signature. A decision whose quorum comes after the
 change follows the new policy, even one opened before; a veto holder that
 objects vetoes the rule change during its own timelock.
 
@@ -647,7 +649,8 @@ that completes its quorum, before C could veto.
 
 When the `admin` policy has no timelock, which it may only when no other
 policy has one or requires a role, a change applies with the signature that completes its
-quorum. When it has one, the change waits, and a signer of a
+quorum, unless it still holds a timelock from an earlier quorum (above); it
+then waits that out and is executed as any other. When it has one, the change waits, and a signer of a
 role the `admin` policy gives the veto may veto it in the meantime; its
 proposer may withdraw it. The exception is the key a change removes or
 replaces (`CannotVetoOwnRemoval`): a compromised key must not be able to block

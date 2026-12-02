@@ -266,9 +266,9 @@ sequenceDiagram
     C->>G: signAdminProposal(id)
     G-->>C: AdminProposalSigned, AdminQuorumReached(id, executableAt)
 
-    alt ADMIN timelock = 0 (only when no other policy has one or requires a role)
+    alt executableAt <= now (ADMIN timelock = 0, only when no other policy<br/>has one or requires a role, and none held from an earlier quorum)
         Note over G: applied within C's call
-    else timelock > 0
+    else a timelock, current or held
         Note over A,G: wait, a veto role may cancelAdminProposal,<br/>but not the key being removed (CannotVetoOwnRemoval)
         A->>G: executeAdminProposal(id)
         Note over G: quorum met again, now >= executableAt

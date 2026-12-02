@@ -1143,3 +1143,28 @@ its licence's only slot, a revocation's included, until it expired (up to 365 da
 - [ ] **Close stranded orphans.** In the orphan sweep (§16), also offer to close an orphan that
       reads `PROPOSED` even if its `rolesSignedMask` meets the current policy, and re-propose
       it with a live key if it should go on.
+
+## 30. A regained rule change waits out its held timelock
+
+Follow-up to §22, from the auditor's second review. A rule change applied within the signature
+that completed its quorum whenever the current `admin` timelock was 0, ignoring a timelock held
+from an earlier quorum. So a change approved under a 24 h `admin` timelock that lost a
+signature (its key replaced) after `admin` dropped to 0 applied at once when a new key
+regained its quorum, and a veto holder lost the 24 h it was given.
+
+### What changed in the contracts
+
+- A rule change applies with the signature that completes its quorum only when its
+  `executableAt` has come: neither the current `admin` timelock nor a held one delays it.
+  Otherwise it stays `APPROVED` and is executed with `executeAdminProposal` after
+  `executableAt`, and a veto role may cancel it meanwhile.
+- A first quorum under a zero `admin` timelock still applies at once, as before.
+- `AdminQuorumReached(id, executableAt)` already named the held time; it is unchanged.
+- No ABI change. CertificateGovernance is now 24,304 B.
+
+### To do
+
+- [ ] **Don't assume a zero `admin` timelock applies at once.** After a signature that reaches
+      a rule change's quorum, read its state or the `executableAt` of `AdminQuorumReached`; if
+      it is still `APPROVED`, show when it can be executed and offer `executeAdminProposal`
+      then.

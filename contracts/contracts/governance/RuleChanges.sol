@@ -161,9 +161,10 @@ abstract contract RuleChanges is IRuleChanges, Ballots {
         (RoleSet signed, bool reached) = _sign(p.ballot, policy);
         emit AdminProposalSigned(adminProposalId, msg.sender, roleOf(p.ballot.tiId, msg.sender), signed);
         if (reached) {
-            emit AdminQuorumReached(adminProposalId, _executableAt(p.ballot, PolicyKind.ADMIN));
-            // No delay: apply now. Only when no status policy has one or requires a role.
-            if (policy.timelock == 0) _executeAdmin(adminProposalId, p);
+            uint64 executableAt = _executableAt(p.ballot, PolicyKind.ADMIN);
+            emit AdminQuorumReached(adminProposalId, executableAt);
+            // No delay, neither ADMIN's nor one held from an earlier quorum: apply now.
+            if (executableAt <= block.timestamp) _executeAdmin(adminProposalId, p);
         }
     }
 
