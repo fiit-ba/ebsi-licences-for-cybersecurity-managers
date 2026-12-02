@@ -374,10 +374,17 @@ applied:
   (`CosignerSharesSignerKey`). A key resolves to one role, its TI role first,
   so otherwise the TI could list the supervisor's key in its own DID, adopt
   it, and keep role C counted as present with nobody able to sign or veto as
-  C. Asked again when a key change executes, since the DID Registry may
-  change meanwhile. Only the cosigner can still list a TI key in its own DID
-  later; that costs it only that key's voice as C, so a cosigner adding a key
-  first checks with `roleOf` that it is no TI key.
+  C. For a key change it is asked when the change is proposed, not again when
+  it executes: a cosigner can list any key in its own DID, or name the TI's
+  DID its controller, so asking again would let a cosigner without the veto
+  block a rotation the TI's quorum approved. A cosigner that lists a TI key
+  later costs only itself that key's voice as C (the key keeps its TI role),
+  so a cosigner adding a key first checks with `roleOf` that it is no TI key.
+  If a cosigner lists a key before the TI proposes it, the proposal is
+  refused; the listing made the TI's key a controller of the cosigner's DID,
+  so the TI removes it there (`revokeVerificationMethod`, or
+  `revokeController` for its DID) and proposes again. So does the TAO, whose
+  `setCosigners` refuses such a cosigner while the listing stands.
 
 A quorum therefore always needs a key of the TI. And a cosigner only signs
 and vetoes: what the TI starts or does alone takes one of its own keys.
@@ -642,7 +649,8 @@ proposer may withdraw it. The exception is the key a change removes or
 replaces (`CannotVetoOwnRemoval`): a compromised key must not be able to block
 its own rotation. The contract re-validates a change when it applies it,
 against the configuration at that time, and only while the TI is still
-accredited.
+accredited; a new key's apartness from the cosigners only when it is proposed
+(above).
 
 **A later change of the same rule overtakes an earlier one.** A policy change
 or a lifetime change opened before another change set the same policy, or the

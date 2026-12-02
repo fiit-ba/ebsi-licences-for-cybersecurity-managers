@@ -324,8 +324,6 @@ abstract contract TiConfiguration is ITiConfiguration, TiAccreditation {
     // Signers
     // -----------------------------------------------------------------------
 
-    /// @dev Nor a key of a cosigner's DID, which the DID Registry may change, so
-    ///      it is asked again when a rule change executes.
     function _requireNewSigner(bytes32 tiId, address signer, Role role) internal view {
         TiConfigurationStorage storage $ = _configurationStorage();
         if (signer == address(0)) revert InvalidSigner();
@@ -333,7 +331,13 @@ abstract contract TiConfiguration is ITiConfiguration, TiAccreditation {
         if ($.retired[tiId][signer]) revert SignerRetired();
         if (Role.unwrap(role) == 0 || Role.unwrap(role) > MAX_ROLE) revert InvalidRole();
         if (!_controls($.tis[tiId].did, signer)) revert NotDidController();
-        Cosigner[] storage cosigners = $.tis[tiId].cosigners;
+    }
+
+    /// @dev Nor a key of a cosigner's DID. Asked when a key is proposed, not
+    ///      when the change executes: a cosigner that lists the key later would
+    ///      block what the TI's quorum approved. `addTi` asks `_storeCosigners`.
+    function _requireApart(bytes32 tiId, address signer) internal view {
+        Cosigner[] storage cosigners = _configurationStorage().tis[tiId].cosigners;
         for (uint256 i = 0; i < cosigners.length; i++) {
             if (_controls(cosigners[i].did, signer)) revert CosignerSharesSignerKey();
         }

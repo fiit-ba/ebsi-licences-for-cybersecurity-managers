@@ -144,6 +144,9 @@ abstract contract RuleChanges is IRuleChanges, Ballots {
     function _proposeAdmin(bytes32 tiId, AdminChange memory change) private returns (uint256 adminProposalId) {
         requireActiveOwnSigner(tiId, msg.sender);
         _requireValid(tiId, change);
+        // A new key apart from the cosigners: asked here only (`_requireApart`).
+        if (change.action == AdminAction.ADD_SIGNER) _requireApart(tiId, change.subject);
+        else if (change.action == AdminAction.REPLACE_SIGNER) _requireApart(tiId, change.replacement);
         RuleChangesStorage storage $ = _ruleChangesStorage();
         adminProposalId = ++$.adminProposalCount;
         AdminProposal storage p = $.adminProposals[adminProposalId];
@@ -202,7 +205,8 @@ abstract contract RuleChanges is IRuleChanges, Ballots {
         return _policy(tiId, PolicyKind.ADMIN);
     }
 
-    /// @dev Checked at proposal and again at execution.
+    /// @dev Checked at proposal and again at execution; a new key's apartness
+    ///      from the cosigners at proposal only (`_proposeAdmin`).
     function _requireValid(bytes32 tiId, AdminChange memory change) private view {
         AdminAction action = change.action;
         if (action == AdminAction.ADD_SIGNER) {

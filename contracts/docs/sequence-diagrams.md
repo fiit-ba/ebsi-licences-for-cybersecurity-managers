@@ -260,7 +260,7 @@ sequenceDiagram
     A->>G: proposeReplaceSigner(tiId, oldKey, newKey)
     Note over G: requireActiveOwnSigner (diagram 1, own keys only)
     G->>D: checkController(tiDid, newKey)
-    Note over G: oldKey is a signer, newKey is new, not retired
+    Note over G: oldKey is a signer, newKey is new, not retired,<br/>and no cosigner's DID lists it (asked here only)
     G-->>A: AdminProposalCreated(id, tiId, REPLACE_SIGNER, A), AdminProposalSigned
 
     C->>G: signAdminProposal(id)
@@ -273,7 +273,7 @@ sequenceDiagram
         A->>G: executeAdminProposal(id)
         Note over G: quorum met again, now >= executableAt
     end
-    Note over G: TI still accredited, the change is still valid,<br/>oldKey retired, newKey takes its role<br/>(a policy or lifetime change: not overtaken by a later change of its rule)
+    Note over G: TI still accredited, the change is still valid<br/>(a cosigner listing newKey since blocks nothing),<br/>oldKey retired, newKey takes its role<br/>(a policy or lifetime change: not overtaken by a later change of its rule)
     G-->>A: SignerReplaced(tiId, oldKey, newKey, role), AdminProposalExecuted(id, REPLACE_SIGNER)
 ```
 

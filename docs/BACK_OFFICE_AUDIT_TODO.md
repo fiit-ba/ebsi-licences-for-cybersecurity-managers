@@ -1050,3 +1050,35 @@ signatures stopped counting, and a revocation could execute past it.
       matters most (the supervisory authority).
 - [ ] **Monitoring.** Alert a cosigner when another cosigner's DID document starts listing one
       of its keys (DID Registry `VerificationMethodAdded` with a known public key).
+
+## 27. A cosigner cannot block an approved key change
+
+Covers the finding (Valid, Low) that a cosigner whose role holds no ADMIN veto could block a
+TI's key addition or rotation. A new key is refused if a cosigner's DID lists it
+(`CosignerSharesSignerKey`), and that was asked again when the approved change executed. A
+cosigner controls its own DID document, so it could list the new key, or name the TI's DID as
+its controller, and make the approved change revert.
+
+### What changed in the contracts
+
+- `proposeAddSigner` / `proposeReplaceSigner` still refuse a new key that a cosigner's DID
+  lists, so the TI cannot adopt the supervisory authority's key.
+- `executeAdminProposal` (and the signature that applies a change at once) no longer asks it.
+  A cosigner that lists the key after the proposal blocks nothing; the key takes its TI role,
+  and the cosigner loses only that key's voice as its role.
+- Every other check still runs at execution (the TI's DID lists the new key, it is new, not
+  retired, and so on).
+- No ABI change. CertificateGovernance is now 24,228 B.
+
+### To do
+
+- [ ] **Explain `CosignerSharesSignerKey` at proposal.** The cosigner's DID lists the new key,
+      or names the TI's DID as its controller. Either way the TI's key can now write the
+      cosigner's DID document. Tell the operator to remove the entry there with the TI's key
+      (`revokeVerificationMethod` on the cosigner's DID, or `revokeController(cosignerDid,
+      tiDid)`), then propose again. Name the cosigner whose DID lists the key.
+- [ ] **TAO console.** `setCosigners` refuses a cosigner whose DID lists a TI key. Show which
+      cosigner and key, and that the TI (or the cosigner) must remove the listing first.
+- [ ] **Monitoring.** Alert the TI when a cosigner's DID starts listing one of the TI's keys or
+      names the TI's DID as a controller (DID Registry `VerificationMethodAdded`,
+      `ControllerAdded`).
