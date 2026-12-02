@@ -662,13 +662,26 @@ and undo it, without a new quorum, timelock or veto window; a tightening
 supervisory authority. Changes to other rules, and signer changes, are not
 overtaken, so keys rotated in parallel all apply; a removed key never returns,
 so a stale signer change cannot undo one. A change opened in the same second
-in which its rule was set counts as later. A removal that would leave a policy unmet, or with no role that may
-veto under it, is refused (`Unsatisfiable`); so is a replacement of the
-cosigners by the TAO that would.
+in which its rule was set counts as later.
+
+**A change never leaves a policy unmet.** A removal that would leave a policy
+unmet, or with no role that may veto under it, is refused (`Unsatisfiable`);
+so is a policy no roles present could meet (`InvalidPolicy`), and a
+replacement of the cosigners by the TAO that would. Asked when proposed and
+again when applied. A TI key's role counts as present only while the DID
+Registry lists the key, as for a signature: a backup key that lapsed or was
+revoked during a removal's timelock props up nothing, and the removal of the
+role's last live key is refused when it would apply. A cosigner's role counts
+from the list, its keys being beyond the contract's reach. A key the DID
+Registry no longer lists holds no role, so removing it is never refused this
+way: a dead key can always be cleared, and a lapsed key renewed in the DID
+Registry (to the same public key) counts again. The roles a cosigner may not
+take are still the stored roles of the TI's keys, lapsed or not, so a role
+whose key only lapsed is not handed to a cosigner.
 
 `getTi(tiId)` returns everything in one read: the TI's DID and accreditation
 attribute, its signers with their roles, its cosigners, the four policies, the
-proposal TTL, the roles that hold a key or a cosigner, and a version that
+proposal TTL, the roles that hold a live key or a cosigner, and a version that
 counts applied rule changes and the TAO's changes to the attribute or the
 cosigners.
 

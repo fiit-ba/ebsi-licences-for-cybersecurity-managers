@@ -214,7 +214,10 @@ abstract contract RuleChanges is IRuleChanges, Ballots {
             _requireRoleNotCosigned(tiId, change.role);
         } else if (action == AdminAction.REMOVE_SIGNER) {
             if (Role.unwrap(_signerRole(tiId, change.subject)) == 0) revert InvalidSigner();
-            _requireReachable(tiId, _rolesPresentExcluding(tiId, change.subject));
+            // A key the DID Registry no longer lists holds no role: its removal changes none.
+            if (Role.unwrap(roleOf(tiId, change.subject)) != 0) {
+                _requireReachable(tiId, _rolesPresentExcluding(tiId, change.subject));
+            }
         } else if (action == AdminAction.REPLACE_SIGNER) {
             if (Role.unwrap(_signerRole(tiId, change.subject)) == 0) revert InvalidSigner();
             _requireNewSigner(tiId, change.replacement, _signerRole(tiId, change.subject));

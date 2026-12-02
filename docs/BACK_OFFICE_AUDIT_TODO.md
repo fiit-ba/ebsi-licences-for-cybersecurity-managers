@@ -1082,3 +1082,39 @@ its controller, and make the approved change revert.
 - [ ] **Monitoring.** Alert the TI when a cosigner's DID starts listing one of the TI's keys or
       names the TI's DID as a controller (DID Registry `VerificationMethodAdded`,
       `ControllerAdded`).
+
+## 28. Only live keys keep a role present
+
+Covers the finding (Valid, Low) that the check keeping every policy reachable counted the
+stored role of every TI key, whether or not the DID Registry still listed it. A backup key
+that lapsed during a removal's 24 h timelock still counted, so the removal of the role's last
+live key applied, and with rule changes requiring that role the TI could no longer change
+any rule.
+
+### What changed in the contracts
+
+- The roles present (for `REMOVE_SIGNER`, `SET_POLICY`, `setCosigners` and
+  `getTi(..).rolesPresentMask`) count a TI key's role only while the DID Registry lists the
+  key, as `roleOf` does. Cosigners' roles count from the list, as before.
+- The check runs when a change is proposed and again when it applies, so a backup that lapses
+  or is revoked in between makes the removal revert (`Unsatisfiable`) or the policy change
+  revert (`InvalidPolicy`). Renewing the backup in the DID Registry to the same public key lets
+  the same change apply.
+- Removing a key the DID Registry no longer lists skips the check: it changes no live role, so
+  a dead key can always be cleared.
+- `setCosigners` still refuses a cosigner in a role a stored TI key holds, lapsed or not.
+- No ABI change. `rolesPresentMask` now means the roles with a live key or a cosigner.
+  CertificateGovernance is now 24,291 B.
+
+### To do
+
+- [ ] **Read `rolesPresentMask` as live.** A role can drop out of it without any transaction,
+      when its keys lapse in the DID Registry. Show a role that has stored keys but is not
+      present as "keys expired" and prompt the TI to renew or replace them.
+- [ ] **Key expiry warnings.** Warn the TI before a signer key's `capabilityInvocation` window
+      ends, especially the last live key of a role a policy requires or that holds a veto.
+- [ ] **Explain the refusals.** A removal or policy change that reverts `Unsatisfiable` /
+      `InvalidPolicy` at execution may mean a key lapsed during the timelock; check the keys,
+      renew the lapsed one, then execute again (the proposal stays open until it expires).
+- [ ] **Clearing dead keys.** Offer to remove a stored key the DID Registry no longer lists; the
+      contract never refuses that removal for reachability.

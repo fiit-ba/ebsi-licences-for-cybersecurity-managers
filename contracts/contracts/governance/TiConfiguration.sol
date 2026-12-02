@@ -383,12 +383,15 @@ abstract contract TiConfiguration is ITiConfiguration, TiAccreditation {
         return _rolesPresentExcluding(tiId, address(0));
     }
 
-    /// @dev The roles that would remain if `excluded` were removed.
+    /// @dev The roles that would remain if `excluded` were removed: a TI key's
+    ///      only while the DID Registry lists it, as in `roleOf`; a cosigner's
+    ///      from the list, its keys being beyond reach.
     function _rolesPresentExcluding(bytes32 tiId, address excluded) internal view returns (RoleSet roles) {
         TiConfigurationStorage storage $ = _configurationStorage();
         TiConfig storage ti = $.tis[tiId];
         for (uint256 i = 0; i < ti.signers.length; i++) {
-            if (ti.signers[i] != excluded) roles = roles.with($.signerRole[tiId][ti.signers[i]]);
+            address signer = ti.signers[i];
+            if (signer != excluded && _controls(ti.did, signer)) roles = roles.with($.signerRole[tiId][signer]);
         }
         for (uint256 i = 0; i < ti.cosigners.length; i++) {
             roles = roles.with(ti.cosigners[i].role);

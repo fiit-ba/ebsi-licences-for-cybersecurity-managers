@@ -113,7 +113,7 @@ sequenceDiagram
     loop each signer
         G->>D: checkController(did, signer)
     end
-    Note over G: each cosigner a DID other than the TI's, once, with a role<br/>every policy well formed and reachable with the roles present
+    Note over G: each cosigner a DID other than the TI's, once, with a role<br/>every policy well formed and reachable with the roles present<br/>(a TI key's role while the DID Registry lists the key)
     G-->>TAO: SignerAdded..., PolicyChanged..., ProposalTtlChanged, TiConfigured(tiId, did, attributeId, accreditedUntil)
 
     opt later
