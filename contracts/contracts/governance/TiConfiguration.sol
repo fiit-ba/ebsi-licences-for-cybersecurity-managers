@@ -151,6 +151,8 @@ abstract contract TiConfiguration is ITiConfiguration, TiAccreditation {
 
     function setCosigners(bytes32 tiId, Cosigner[] calldata cosigners) external onlyTao {
         TiConfig storage ti = _ti(tiId);
+        // It ends the open proposals: never those of a TI, or under a TAO, winding down.
+        _requireActive(tiId);
         bool changed = !_sameCosigners(ti.cosigners, cosigners);
         delete ti.cosigners;
         _storeCosigners(ti, cosigners);

@@ -118,7 +118,7 @@ sequenceDiagram
 
     opt later
         TAO->>G: setCosigners(tiId, cosigners)
-        Note over G: every policy still reachable
+        Note over G: the TI accredited (TIR chain up to the RootTAO, and the date)<br/>every policy still reachable
         G-->>TAO: CosignersChanged
         TAO->>G: setTiAttribute(tiId, attributeId, accreditedUntil)
         Note over G: a renewal; the date in the future and the attribute live.<br/>Not accredited before (TIR or date): restorations + 1

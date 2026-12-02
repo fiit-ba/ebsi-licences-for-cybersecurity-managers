@@ -287,6 +287,35 @@ network deploys its own implementation with its own registries; should EBSI
 ever move one, a new implementation version carries the change. A TI's signer keys, policies and proposal lifetime
 change only through the TI's own quorum.
 
+**A pair winds down with its TAO.** `taoDid` is set once, by `initialize`,
+and no transaction changes it, so the TAO of a pair cannot be replaced. A TAO
+whose accreditation is revoked in the TIR breaks the chain of every TI below
+it, and from then on its pair only lowers trust:
+
+- Its TIs' keys still suspend at once (`suspendNow`), and suspend or revoke
+  through their quorum, timelock and veto, so every revocation case
+  completes. Verifiers already read the TIs' licences as not valid.
+- Nothing raises trust or changes rules: no `addTi`, `setTiAttribute` or
+  `setCosigners`, no certificate record, reinstatement or rule change. The
+  TIs' signer keys no longer rotate through their quorum (a compromised key
+  is cut off only by dropping it from the TI's DID document), and their
+  cosigners stay as they are. Should a cosigner's DID itself have to change
+  while a policy requires its role, those decisions wait for a restored
+  accreditation; its keys rotate in its own DID document as usual.
+
+The ways out:
+
+- **The RootTAO restores the TAO's accreditation.** Under the same attribute,
+  every chain comes back at once, with no call to this contract, and the TIs'
+  open proposals go on (below). Under a new attribute, the TAO accredits its
+  TIs again under it in the TIR and moves each one with `setTiAttribute`.
+- **Another TAO takes over.** It gets a pair of its own, deployed through the
+  Proxy Factory as for any TAO, and accredits the TIs under itself; new
+  licences go to its registry. The old pair stays the record of the licences
+  it holds, and their revocation cases complete there.
+- **A new implementation version** through the beacon, which EBSI approves,
+  could add a hand-over to another TAO. This version has none.
+
 ### Roles and policies
 
 Every signer key holds one of the organisational roles of component 10.2:
@@ -368,7 +397,12 @@ from a decision already under way (remove it during a 24 h timelock, execute,
 name it again), or add a DID of its own to complete a decision one TI key
 opened. The consequences are deliberate: by changing cosigners the TAO can end
 any pending decision of the TI, an approved revocation included, and the TAO is
-trusted to change cosigners only when no decision should be cut short.
+trusted to change cosigners only when no decision should be cut short. It can
+only while the TI is accredited (`TiNotActive` otherwise): a TAO that lost its
+own accreditation in the TIR, which breaks every chain below it, or a TI
+withdrawn or past its date, ends no revocation case this way. Those run to
+completion; changing the cosigners of such a TI takes a renewed accreditation
+first (`setTiAttribute`).
 
 **A restored accreditation ends what would raise trust.** `setTiAttribute`
 counts each restoration of a TI that was not accredited under its previous
@@ -898,6 +932,9 @@ the scenarios in [`test/integration/`](test/integration).
   ([above](#going-to-production-on-ebsi)).
 - Who owns the proxies in production, and so opts them into a new
   implementation version, and how long an upgrade waits, are not decided yet.
+- A pair's TAO cannot be replaced. A pair whose TAO loses its accreditation
+  only winds down, and another TAO takes the TIs over with a pair of its own
+  ([above](#one-contract-per-tao)).
 
 ## Licence
 

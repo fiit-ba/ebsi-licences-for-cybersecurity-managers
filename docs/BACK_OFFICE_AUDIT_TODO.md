@@ -966,3 +966,57 @@ sign, drop K2, and so on, one entry each time.
       `getAdminProposal(..).state`; `getPolicy` → `getTi(..).policies[kind]`; `hasSigned` →
       `signatures` of the view; the limits → `LIMITS` from the generated ABI module. The
       back-office calls none of the removed functions today; keep it that way in new code.
+
+## 24. Cosigners change only for an accredited TI
+
+Follow-up to §15, from the review of its fix. A cosigner change ends every open proposal of
+the TI, revocations included, and `setCosigners` did not check any accreditation. A TAO whose
+own accreditation was revoked in the TIR could therefore still end the revocation cases of its
+TIs, which §15 lets run to completion.
+
+### What changed in the contracts
+
+- `setCosigners` reverts with **`TiNotActive()`** unless the TI is accredited: a live TIR chain
+  from the TI through its TAO to the RootTAO, and before `accreditedUntil`. Every TAO power
+  (`addTi`, `setTiAttribute`, `setCosigners`) now needs that chain.
+- A TAO that lost its accreditation breaks the chain of every TI below it, so it changes no
+  cosigners. Neither can a TAO change the cosigners of a TI withdrawn in the TIR or past its
+  date. Their revocation cases run to completion.
+- To change the cosigners of such a TI, the TAO first renews its accreditation
+  (`setTiAttribute`), which ends its open reinstatements and rule changes as before.
+- The same list again is refused too. No ABI change.
+
+### To do
+
+- [ ] **TAO console.** Disable "change cosigners" for a TI that `isAccredited` reports `false`,
+      and explain why: renew the accreditation first. Map `TiNotActive` on `setCosigners` to
+      that message instead of a generic error.
+- [ ] **Order of TAO actions.** When the TAO both renews a TI and changes its cosigners, send
+      `setTiAttribute` first; the reverse order reverts.
+
+## 25. A pair winds down with its TAO
+
+Documentation only, no contract change. A pair's TAO is set once and cannot be replaced. When a
+TAO's accreditation is revoked in the TIR, its pair only lowers trust: its TIs still suspend
+and revoke, so every revocation case completes, but no TI is added or moved, no cosigner
+changes, and no certificate is recorded, reinstated or put through a rule change. The TIs'
+signer keys therefore no longer rotate through their quorum. The ways out are a restored
+accreditation, or another TAO taking the TIs over with a pair of its own
+(`contracts/README.md`, "A pair winds down with its TAO").
+
+### To do
+
+- [ ] **Show the wind-down.** When `isAccredited` is `false` for every TI of a pair because its
+      TAO lost its accreditation, show the pair as winding down. Offer only suspension and
+      revocation, and hide registration, reinstatement, rule changes, signer rotation and
+      cosigner changes.
+- [ ] **Key compromise in wind-down.** A TI key cannot be rotated out through the quorum then.
+      Tell the operator to drop the key from the TI's DID document in the DID Registry, which
+      takes its role at once.
+- [ ] **Take-over by another TAO.** Support the RootTAO's flow: deploy the new TAO's pair
+      through the Proxy Factory, have the new TAO accredit the TIs and `addTi` them, and issue
+      new licences into the new registry. Keep reading the old registry for the licences it
+      holds; verifiers already recognise both through the Proxy Factory.
+- [ ] **Restored accreditation.** Under a new TAO attribute, the TAO moves each TI with
+      `setTiAttribute` (after accrediting it again in the TIR) before anything else, including
+      cosigner changes.
