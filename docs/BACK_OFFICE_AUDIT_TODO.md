@@ -1020,3 +1020,33 @@ accreditation, or another TAO taking the TIs over with a pair of its own
 - [ ] **Restored accreditation.** Under a new TAO attribute, the TAO moves each TI with
       `setTiAttribute` (after accrediting it again in the TIR) before anything else, including
       cosigner changes.
+
+## 26. A cosigner cannot take another cosigner's role
+
+Covers the finding (Valid, Low) that a cosigner listed first could list another cosigner's
+public key in its own DID document. `roleOf` names the first cosigner DID that shows a key, so
+the other cosigner's key then resolved to the first one's role: its veto reverted and its
+signatures stopped counting, and a revocation could execute past it.
+
+### What changed in the contracts
+
+- A signature counts while the DID of the role it was given in still lists its key, not only
+  while `roleOf` returns that role. A signature is never reread as another role.
+- `cancelProposal` / `cancelAdminProposal` accept a key that holds any veto role (current or
+  held at the quorum) through any cosigner DID listing it, not only the first.
+- A TI key still acts in its own role only, even if a cosigner's DID lists it.
+- What is left: `roleOf` still names the first DID, and a new signature is given in that role.
+  A copied key that signs afterwards signs as the cosigner listed first, and
+  `ProposalSigned` names that role.
+- No ABI change. CertificateGovernance is now 24,124 B.
+
+### To do
+
+- [ ] **Check the role of a cosigner's signature.** After a cosigner signs, compare the role in
+      `ProposalSigned` / `AdminProposalSigned` with the role its DID has in `getTi(..).cosigners`.
+      If they differ, its key is listed by another cosigner's DID: warn the cosigner to sign
+      with a key only its own DID lists.
+- [ ] **Order of cosigners.** In the TAO console, list first the cosigner whose signature
+      matters most (the supervisory authority).
+- [ ] **Monitoring.** Alert a cosigner when another cosigner's DID document starts listing one
+      of its keys (DID Registry `VerificationMethodAdded` with a known public key).

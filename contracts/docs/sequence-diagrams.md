@@ -235,7 +235,7 @@ sequenceDiagram
     participant G as CertificateGovernance
 
     V->>G: cancelProposal(id, reasonHash)
-    Note over G: open, within TTL, caller holds a role,<br/>caller is the proposer or its role is in vetoRoleMask<br/>or was at the quorum
+    Note over G: open, within TTL, caller holds a role,<br/>caller is the proposer or holds a veto role (now or at the quorum)<br/>through any cosigner DID that lists its key
     G-->>V: ProposalCancelled(id, statusKey, V, reasonHash)
 
     Note over Any,G: a proposal past its TTL

@@ -85,10 +85,9 @@ abstract contract Ballots is TiConfiguration {
     ///      close. The caller holds a role either way (`_requireOpenToSigner`).
     function _cancel(Ballot storage ballot, Policy memory policy) internal {
         bytes32 tiId = ballot.tiId;
+        RoleSet veto = RoleSet.wrap(RoleSet.unwrap(policy.vetoRoleMask) | RoleSet.unwrap(ballot.heldVeto));
         if (
-            msg.sender != ballot.proposer
-                && !RoleSet.wrap(RoleSet.unwrap(policy.vetoRoleMask) | RoleSet.unwrap(ballot.heldVeto))
-                    .contains(roleOf(tiId, msg.sender))
+            msg.sender != ballot.proposer && !_holdsAny(tiId, msg.sender, veto)
                 && (Role.unwrap(roleOf(tiId, ballot.proposer)) != 0 || policy.meets(_rolesSigned(ballot)))
         ) revert VetoNotAllowed();
         ballot.state = ProposalState.CANCELLED;
@@ -178,9 +177,9 @@ abstract contract Ballots is TiConfiguration {
     function _rolesSigned(Ballot storage ballot) internal view returns (RoleSet roles) {
         address[] storage signatures = ballot.signatures;
         for (uint256 i = 0; i < signatures.length; i++) {
-            Role current = roleOf(ballot.tiId, signatures[i]);
             Role given = ballot.signedAs[signatures[i]];
-            if (Role.unwrap(given) == 0 || Role.unwrap(given) == Role.unwrap(current)) roles = roles.with(current);
+            if (Role.unwrap(given) == 0) roles = roles.with(roleOf(ballot.tiId, signatures[i]));
+            else if (_holdsAny(ballot.tiId, signatures[i], given.toSet())) roles = roles.with(given);
         }
     }
 }

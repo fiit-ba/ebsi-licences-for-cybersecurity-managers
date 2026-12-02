@@ -293,6 +293,20 @@ abstract contract TiConfiguration is ITiConfiguration, TiAccreditation {
         if (!_accredited(_ti(tiId))) revert TiNotActive();
     }
 
+    /// @dev Whether `account` holds one of `roles` now: a TI key its stored role;
+    ///      any other key the role of every cosigner DID listing it, not only
+    ///      the first, so a cosigner that lists another's key takes no role from it.
+    function _holdsAny(bytes32 tiId, address account, RoleSet roles) internal view returns (bool) {
+        TiConfigurationStorage storage $ = _configurationStorage();
+        TiConfig storage ti = $.tis[tiId];
+        Role own = $.signerRole[tiId][account];
+        if (Role.unwrap(own) != 0) return roles.contains(own) && _controls(ti.did, account);
+        for (uint256 i = 0; i < ti.cosigners.length; i++) {
+            if (roles.contains(ti.cosigners[i].role) && _controls(ti.cosigners[i].did, account)) return true;
+        }
+        return false;
+    }
+
     /// @dev One of the TI's signer keys, still listed for its DID, as in `roleOf`.
     function requireOwnSigner(bytes32 tiId, address account) public view {
         TiConfigurationStorage storage $ = _configurationStorage();

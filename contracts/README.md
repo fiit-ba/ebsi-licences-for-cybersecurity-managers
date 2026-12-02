@@ -345,6 +345,18 @@ role C is one, the supervisory authority's DID. A cosigner is never the TI's
 own DID, and a DID is a cosigner once. A key that is one of the TI's own
 signers signs with that role only.
 
+**A cosigner cannot take another's role.** EBSI lets a DID's controller list
+any public key, another cosigner's included. `roleOf` names the first
+cosigner DID in the list that shows a key, and a new signature is given in
+that role. Counting and the veto do not stop at the first DID: a signature
+counts while the DID of the role it was given in still lists its key, and a
+key may veto for every veto role whose DID lists it. So a cosigner that lists
+another cosigner's key takes neither its veto nor the signatures it gave, and
+lends that key its own role instead. What is left: a copied key that signs
+afterwards signs in the role of the DID listed first (`ProposalSigned` names
+it), so a cosigner signs with a key only its own DID lists, and the TAO lists
+first the cosigner whose signature matters most.
+
 **Cosigners stand beside the TI, never in its place.** The TAO names them
 alone, at once (`setCosigners`), so a TAO key, compromised or not, could
 otherwise name DIDs it controls in the TI's roles and decide for the TI. Two
