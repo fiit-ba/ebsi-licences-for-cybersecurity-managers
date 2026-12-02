@@ -11,6 +11,8 @@ import {Role, RoleSet} from "../contracts/libraries/Roles.sol";
 contract LapsedKeysAreNotPresentTest is GovernanceFixture {
     uint64 internal constant DAY = 1 days;
     Vm.Wallet internal b2;
+    /// The last second the DID Registry lists b2.
+    uint256 internal backupUntil;
 
     function setUp() public override {
         super.setUp();
@@ -108,16 +110,7 @@ contract LapsedKeysAreNotPresentTest is GovernanceFixture {
     /// reachability is not asked, even while its role has no live key.
     function test_ADeadKeyIsRemovedEvenWhileItsRoleHasNoLiveKey() public {
         _relaxAdmin();
-        // And a suspension that needs B, so with no live B key the policy is unreachable.
-        vm.prank(tiKey.addr);
-        uint256 needB = governance.proposePolicy(
-            tiId, IGovernanceTypes.PolicyKind.SUSPEND, 2, RoleSet.wrap(0x02), RoleSet.wrap(0x07), DAY
-        );
-        vm.prank(secondKey.addr);
-        governance.signAdminProposal(needB);
-        vm.warp(governance.getAdminProposal(needB).executableAt);
-        vm.prank(tiKey.addr);
-        governance.executeAdminProposal(needB);
+        _needBForSuspensions();
 
         _addBackup(365 days);
         _revoke("#b2");
@@ -133,6 +126,45 @@ contract LapsedKeysAreNotPresentTest is GovernanceFixture {
         assertTrue(governance.retired(tiId, b2.addr), "retired for good");
     }
 
+    /// The backup counts up to the last second of its window, inclusive.
+    function test_TheBackupCountsUpToTheLastSecondOfItsWindow() public {
+        _addBackup(3 days);
+        uint256 removal = _approvedRemoval(secondKey.addr);
+        vm.warp(backupUntil);
+        vm.prank(tiKey.addr);
+        governance.executeAdminProposal(removal);
+        assertFalse(governance.isSigner(tiId, secondKey.addr));
+    }
+
+    /// A second later it counts for nothing.
+    function test_RevertWhen_TheRemovalAppliesASecondAfterTheBackupsWindow() public {
+        _addBackup(3 days);
+        uint256 removal = _approvedRemoval(secondKey.addr);
+        vm.warp(backupUntil + 1);
+        vm.prank(tiKey.addr);
+        vm.expectRevert(IGovernanceTypes.Unsatisfiable.selector);
+        governance.executeAdminProposal(removal);
+    }
+
+    /// The key being removed lapses during the timelock: at execution it
+    /// holds no role, so its removal is not asked, even with no live B key left.
+    function test_AKeyThatLapsedDuringItsRemovalIsRemovedUnasked() public {
+        _relaxAdmin();
+        _needBForSuspensions();
+        _addBackup(365 days);
+        vm.prank(tiKey.addr);
+        uint256 removal = governance.proposeRemoveSigner(tiId, secondKey.addr);
+        vm.prank(nbuKey.addr);
+        governance.signAdminProposal(removal);
+        _revoke("#key-2");
+        _revoke("#b2");
+
+        vm.warp(governance.getAdminProposal(removal).executableAt);
+        vm.prank(tiKey.addr);
+        governance.executeAdminProposal(removal);
+        assertTrue(governance.retired(tiId, secondKey.addr));
+    }
+
     /// A live key's removal is still asked: the last live B key stays.
     function test_RevertWhen_TheLastLiveKeyOfARequiredRoleIsRemoved() public {
         vm.prank(tiKey.addr);
@@ -145,6 +177,7 @@ contract LapsedKeysAreNotPresentTest is GovernanceFixture {
     /// Adds b2 as a second key of role B, listed for `window`.
     function _addBackup(uint256 window) private {
         string memory id = string.concat(TI, "#b2");
+        backupUntil = block.timestamp + window;
         vm.startPrank(tiKey.addr);
         didr.addVerificationMethod(TI, id, abi.encodePacked(bytes1(0x04), b2.publicKeyX, b2.publicKeyY), true);
         didr.addVerificationRelationship(TI, "capabilityInvocation", id, block.timestamp, block.timestamp + window);
@@ -170,6 +203,19 @@ contract LapsedKeysAreNotPresentTest is GovernanceFixture {
         vm.warp(governance.getAdminProposal(relax).executableAt);
         vm.prank(tiKey.addr);
         governance.executeAdminProposal(relax);
+    }
+
+    /// A suspension needs B, so with no live B key that policy is unreachable.
+    function _needBForSuspensions() private {
+        vm.prank(tiKey.addr);
+        uint256 needB = governance.proposePolicy(
+            tiId, IGovernanceTypes.PolicyKind.SUSPEND, 2, RoleSet.wrap(0x02), RoleSet.wrap(0x07), DAY
+        );
+        vm.prank(secondKey.addr);
+        governance.signAdminProposal(needB);
+        vm.warp(governance.getAdminProposal(needB).executableAt);
+        vm.prank(tiKey.addr);
+        governance.executeAdminProposal(needB);
     }
 
     /// A proposes removing `key`, B signs.
