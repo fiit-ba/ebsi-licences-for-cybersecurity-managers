@@ -576,9 +576,13 @@ rejected.
 proposer no longer holds a role (removed, replaced, or no longer listed by the
 DID Registry) would block its licence until it expires: only one proposal is
 open per licence, the proposer cannot withdraw it and the other signers may not
-veto it. So any signer of the TI may close such a proposal as long as no quorum
-of live keys backs it; one that a quorum still backs stands, and only the veto
-stops it. Removing a key closes nothing by itself: its proposals stay open until
+veto it. So any signer of the TI may close such a proposal unless it is an
+approval a quorum of live keys still backs; such an approval stands, and only
+the veto stops it. A proposal never approved is closed even when its live
+signatures meet a looser policy: only a signature approves it, and nobody may
+be left to give one (its signers cannot sign twice, and the missing role's key
+may be gone), so it would otherwise hold its licence's slot, a revocation's
+included, until it expires. Removing a key closes nothing by itself: its proposals stay open until
 someone closes them or they expire. Before its removal, the rule does not
 apply: under a narrowed veto, a compromised key that still holds its role can
 hold a licence's only open proposal, for example a reinstatement of a suspended

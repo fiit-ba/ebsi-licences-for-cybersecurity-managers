@@ -81,14 +81,17 @@ abstract contract Ballots is TiConfiguration {
 
     /// @dev Who may stop an open proposal: a veto-role key; the proposer,
     ///      withdrawing its own; or any signer, once the proposer holds no role
-    ///      and no quorum of live keys backs it - an orphan nobody else could
-    ///      close. The caller holds a role either way (`_requireOpenToSigner`).
+    ///      and it is no approval a quorum of live keys still backs - an orphan
+    ///      nobody else could close. One never approved stays an orphan even if
+    ///      a looser policy is met: only a signature approves, and nobody may be
+    ///      left to give it. The caller holds a role either way (`_requireOpenToSigner`).
     function _cancel(Ballot storage ballot, Policy memory policy) internal {
         bytes32 tiId = ballot.tiId;
         RoleSet veto = RoleSet.wrap(RoleSet.unwrap(policy.vetoRoleMask) | RoleSet.unwrap(ballot.heldVeto));
         if (
             msg.sender != ballot.proposer && !_holdsAny(tiId, msg.sender, veto)
-                && (Role.unwrap(roleOf(tiId, ballot.proposer)) != 0 || policy.meets(_rolesSigned(ballot)))
+                && (Role.unwrap(roleOf(tiId, ballot.proposer)) != 0
+                    || (ballot.state == ProposalState.APPROVED && policy.meets(_rolesSigned(ballot))))
         ) revert VetoNotAllowed();
         ballot.state = ProposalState.CANCELLED;
     }

@@ -1118,3 +1118,28 @@ any rule.
       renew the lapsed one, then execute again (the proposal stays open until it expires).
 - [ ] **Clearing dead keys.** Offer to remove a stored key the DID Registry no longer lists; the
       contract never refuses that removal for reachability.
+
+## 29. An orphan never approved is always closable
+
+Follow-up to §16, from a competition finding (Medium). An orphan (its proposer holds no role)
+could be closed by any signer only while the signatures of live keys did not meet its policy.
+A proposal never approved, whose live signatures met a policy loosened later, was therefore
+protected although only a new signature could approve it, and there may be nobody left to
+give one: its signers cannot sign twice, and the missing role's key may be gone. It then held
+its licence's only slot, a revocation's included, until it expired (up to 365 days).
+
+### What changed in the contracts
+
+- `cancelProposal` / `cancelAdminProposal` accept any signer of the TI for an orphan unless it
+  is **APPROVED** and the signatures of live keys still meet its policy. An orphan never
+  approved can always be closed, whatever its live signatures meet.
+- An approval a live quorum backs stands, as before: only the veto stops it.
+- A loosened policy still approves nothing without a new signature. A signature that completes
+  the quorum before someone closes the orphan approves it as usual.
+- No ABI change. CertificateGovernance is now 24,334 B.
+
+### To do
+
+- [ ] **Close stranded orphans.** In the orphan sweep (§16), also offer to close an orphan that
+      reads `PROPOSED` even if its `rolesSignedMask` meets the current policy, and re-propose
+      it with a live key if it should go on.
