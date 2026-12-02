@@ -486,7 +486,7 @@ it is at least `MIN_SIGNING_WINDOW` (a day) longer than the TI's longest
 timelock, and at most `MAX_PROPOSAL_TTL`. A proposal keeps the lifetime it
 opened with, and a later change of the TI's lifetime does not touch it.
 
-**An approval can always be carried out.** The bound above does not ensure a
+**An approval stays executable.** The bound above does not ensure a
 quorum comes early enough: a revocation approved on day 29.5 of 30 would be
 executable on day 30.5. So once approved, a proposal stays open at least
 `MIN_SIGNING_WINDOW` (a day) past its `executableAt`, however that moved: a
