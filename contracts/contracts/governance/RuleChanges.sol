@@ -144,6 +144,9 @@ abstract contract RuleChanges is IRuleChanges, Ballots {
     function _proposeAdmin(bytes32 tiId, AdminChange memory change) private returns (uint256 adminProposalId) {
         requireActiveOwnSigner(tiId, msg.sender);
         _requireValid(tiId, change);
+        // A new key apart from the cosigners: asked here only (`_requireApart`).
+        if (change.action == AdminAction.ADD_SIGNER) _requireApart(tiId, change.subject);
+        else if (change.action == AdminAction.REPLACE_SIGNER) _requireApart(tiId, change.replacement);
         RuleChangesStorage storage $ = _ruleChangesStorage();
         adminProposalId = ++$.adminProposalCount;
         AdminProposal storage p = $.adminProposals[adminProposalId];
@@ -158,9 +161,10 @@ abstract contract RuleChanges is IRuleChanges, Ballots {
         (RoleSet signed, bool reached) = _sign(p.ballot, policy);
         emit AdminProposalSigned(adminProposalId, msg.sender, roleOf(p.ballot.tiId, msg.sender), signed);
         if (reached) {
-            emit AdminQuorumReached(adminProposalId, _executableAt(p.ballot, PolicyKind.ADMIN));
-            // No delay: apply now. Only when no status policy has one or requires a role.
-            if (policy.timelock == 0) _executeAdmin(adminProposalId, p);
+            uint64 executableAt = _executableAt(p.ballot, PolicyKind.ADMIN);
+            emit AdminQuorumReached(adminProposalId, executableAt);
+            // No delay, neither ADMIN's nor one held from an earlier quorum: apply now.
+            if (executableAt <= block.timestamp) _executeAdmin(adminProposalId, p);
         }
     }
 
@@ -202,7 +206,8 @@ abstract contract RuleChanges is IRuleChanges, Ballots {
         return _policy(tiId, PolicyKind.ADMIN);
     }
 
-    /// @dev Checked at proposal and again at execution.
+    /// @dev Checked at proposal and again at execution; a new key's apartness
+    ///      from the cosigners at proposal only (`_proposeAdmin`).
     function _requireValid(bytes32 tiId, AdminChange memory change) private view {
         AdminAction action = change.action;
         if (action == AdminAction.ADD_SIGNER) {
@@ -210,7 +215,10 @@ abstract contract RuleChanges is IRuleChanges, Ballots {
             _requireRoleNotCosigned(tiId, change.role);
         } else if (action == AdminAction.REMOVE_SIGNER) {
             if (Role.unwrap(_signerRole(tiId, change.subject)) == 0) revert InvalidSigner();
-            _requireReachable(tiId, _rolesPresentExcluding(tiId, change.subject));
+            // A key the DID Registry no longer lists holds no role: its removal changes none.
+            if (Role.unwrap(roleOf(tiId, change.subject)) != 0) {
+                _requireReachable(tiId, _rolesPresentExcluding(tiId, change.subject));
+            }
         } else if (action == AdminAction.REPLACE_SIGNER) {
             if (Role.unwrap(_signerRole(tiId, change.subject)) == 0) revert InvalidSigner();
             _requireNewSigner(tiId, change.replacement, _signerRole(tiId, change.subject));

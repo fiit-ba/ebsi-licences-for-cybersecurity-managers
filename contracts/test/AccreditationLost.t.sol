@@ -81,16 +81,19 @@ contract AccreditationLostTest is GovernanceTest {
         assertEq(uint8(registry.certificateStatus(CERTIFICATE).standing), uint8(IGovernanceTypes.Standing.VALID));
     }
 
-    /// A cosigner change still ends everything, a revocation opened during the
-    /// loss included.
-    function test_ACosignerChangeStillEndsARevocationOpenedDuringTheLoss() public {
+    /// No cosigner change ends a revocation opened during the loss: the TAO
+    /// changes cosigners only of an accredited TI.
+    function test_RevertWhen_TheTaoChangesCosignersDuringTheLoss() public {
         _revokeTheTi();
         uint256 id = propose(A, CERTIFICATE, IGovernanceTypes.ActionType.REVOKE, REASON_GIVEN);
+        sign(id, B);
         IGovernanceTypes.Cosigner[] memory list = new IGovernanceTypes.Cosigner[](1);
         list[0] = IGovernanceTypes.Cosigner("did:ebsi:zCosignerD", Role.wrap(4));
         vm.prank(tao);
+        vm.expectRevert(IGovernanceTypes.TiNotActive.selector);
         governance.setCosigners(TI_ID, list);
-        assertState(id, IGovernanceTypes.ProposalState.EXPIRED);
+        skip(DAY);
+        execute(id, A);
     }
 
     /// Unknown TIs stay unknown.

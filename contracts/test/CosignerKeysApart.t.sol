@@ -39,12 +39,14 @@ contract CosignerKeysApartTest is GovernanceTest {
         governance.proposeReplaceSigner(TI_ID, B, supervisor);
     }
 
-    function test_RevertWhen_AKeyApprovedBeforeTheSupervisorListedItApplies() public {
+    /// Apartness is asked at proposal only: a key the supervisor lists after the
+    /// TI's quorum approved it still applies, in its TI role.
+    function test_AKeyApprovedBeforeTheSupervisorListedItStillApplies() public {
         uint256 id = addSigner(A, B, spare, ROLE_B);
         StubDidRegistry(didRegistry).setController(SUPERVISOR, spare, true);
         vm.warp(governance.getAdminProposal(id).executableAt);
-        vm.expectRevert(IGovernanceTypes.CosignerSharesSignerKey.selector);
         executeAdmin(id, A);
+        assertEq(Role.unwrap(governance.roleOf(TI_ID, spare)), Role.unwrap(ROLE_B));
     }
 
     function test_RevertWhen_AReplacementApprovedBeforeTheTaoNamedItsCosignerApplies() public {

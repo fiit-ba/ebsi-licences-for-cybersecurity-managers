@@ -151,6 +151,8 @@ abstract contract TiConfiguration is ITiConfiguration, TiAccreditation {
 
     function setCosigners(bytes32 tiId, Cosigner[] calldata cosigners) external onlyTao {
         TiConfig storage ti = _ti(tiId);
+        // It ends the open proposals: never those of a TI, or under a TAO, winding down.
+        _requireActive(tiId);
         bool changed = !_sameCosigners(ti.cosigners, cosigners);
         delete ti.cosigners;
         _storeCosigners(ti, cosigners);
@@ -291,6 +293,20 @@ abstract contract TiConfiguration is ITiConfiguration, TiAccreditation {
         if (!_accredited(_ti(tiId))) revert TiNotActive();
     }
 
+    /// @dev Whether `account` holds one of `roles` now: a TI key its stored role;
+    ///      any other key the role of every cosigner DID listing it, not only
+    ///      the first, so a cosigner that lists another's key takes no role from it.
+    function _holdsAny(bytes32 tiId, address account, RoleSet roles) internal view returns (bool) {
+        TiConfigurationStorage storage $ = _configurationStorage();
+        TiConfig storage ti = $.tis[tiId];
+        Role own = $.signerRole[tiId][account];
+        if (Role.unwrap(own) != 0) return roles.contains(own) && _controls(ti.did, account);
+        for (uint256 i = 0; i < ti.cosigners.length; i++) {
+            if (roles.contains(ti.cosigners[i].role) && _controls(ti.cosigners[i].did, account)) return true;
+        }
+        return false;
+    }
+
     /// @dev One of the TI's signer keys, still listed for its DID, as in `roleOf`.
     function requireOwnSigner(bytes32 tiId, address account) public view {
         TiConfigurationStorage storage $ = _configurationStorage();
@@ -308,8 +324,6 @@ abstract contract TiConfiguration is ITiConfiguration, TiAccreditation {
     // Signers
     // -----------------------------------------------------------------------
 
-    /// @dev Nor a key of a cosigner's DID, which the DID Registry may change, so
-    ///      it is asked again when a rule change executes.
     function _requireNewSigner(bytes32 tiId, address signer, Role role) internal view {
         TiConfigurationStorage storage $ = _configurationStorage();
         if (signer == address(0)) revert InvalidSigner();
@@ -317,7 +331,13 @@ abstract contract TiConfiguration is ITiConfiguration, TiAccreditation {
         if ($.retired[tiId][signer]) revert SignerRetired();
         if (Role.unwrap(role) == 0 || Role.unwrap(role) > MAX_ROLE) revert InvalidRole();
         if (!_controls($.tis[tiId].did, signer)) revert NotDidController();
-        Cosigner[] storage cosigners = $.tis[tiId].cosigners;
+    }
+
+    /// @dev Nor a key of a cosigner's DID. Asked when a key is proposed, not
+    ///      when the change executes: a cosigner that lists the key later would
+    ///      block what the TI's quorum approved. `addTi` asks `_storeCosigners`.
+    function _requireApart(bytes32 tiId, address signer) internal view {
+        Cosigner[] storage cosigners = _configurationStorage().tis[tiId].cosigners;
         for (uint256 i = 0; i < cosigners.length; i++) {
             if (_controls(cosigners[i].did, signer)) revert CosignerSharesSignerKey();
         }
@@ -363,12 +383,15 @@ abstract contract TiConfiguration is ITiConfiguration, TiAccreditation {
         return _rolesPresentExcluding(tiId, address(0));
     }
 
-    /// @dev The roles that would remain if `excluded` were removed.
+    /// @dev The roles that would remain if `excluded` were removed: a TI key's
+    ///      only while the DID Registry lists it, as in `roleOf`; a cosigner's
+    ///      from the list, its keys being beyond reach.
     function _rolesPresentExcluding(bytes32 tiId, address excluded) internal view returns (RoleSet roles) {
         TiConfigurationStorage storage $ = _configurationStorage();
         TiConfig storage ti = $.tis[tiId];
         for (uint256 i = 0; i < ti.signers.length; i++) {
-            if (ti.signers[i] != excluded) roles = roles.with($.signerRole[tiId][ti.signers[i]]);
+            address signer = ti.signers[i];
+            if (signer != excluded && _controls(ti.did, signer)) roles = roles.with($.signerRole[tiId][signer]);
         }
         for (uint256 i = 0; i < ti.cosigners.length; i++) {
             roles = roles.with(ti.cosigners[i].role);

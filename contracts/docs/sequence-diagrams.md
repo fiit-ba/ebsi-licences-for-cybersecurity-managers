@@ -113,12 +113,12 @@ sequenceDiagram
     loop each signer
         G->>D: checkController(did, signer)
     end
-    Note over G: each cosigner a DID other than the TI's, once, with a role<br/>every policy well formed and reachable with the roles present
+    Note over G: each cosigner a DID other than the TI's, once, with a role<br/>every policy well formed and reachable with the roles present<br/>(a TI key's role while the DID Registry lists the key)
     G-->>TAO: SignerAdded..., PolicyChanged..., ProposalTtlChanged, TiConfigured(tiId, did, attributeId, accreditedUntil)
 
     opt later
         TAO->>G: setCosigners(tiId, cosigners)
-        Note over G: every policy still reachable
+        Note over G: the TI accredited (TIR chain up to the RootTAO, and the date)<br/>every policy still reachable
         G-->>TAO: CosignersChanged
         TAO->>G: setTiAttribute(tiId, attributeId, accreditedUntil)
         Note over G: a renewal; the date in the future and the attribute live.<br/>Not accredited before (TIR or date): restorations + 1
@@ -235,7 +235,7 @@ sequenceDiagram
     participant G as CertificateGovernance
 
     V->>G: cancelProposal(id, reasonHash)
-    Note over G: open, within TTL, caller holds a role,<br/>caller is the proposer or its role is in vetoRoleMask<br/>or was at the quorum
+    Note over G: open, within TTL, caller holds a role,<br/>caller is the proposer or holds a veto role (now or at the quorum)<br/>through any cosigner DID that lists its key
     G-->>V: ProposalCancelled(id, statusKey, V, reasonHash)
 
     Note over Any,G: a proposal past its TTL
@@ -260,20 +260,20 @@ sequenceDiagram
     A->>G: proposeReplaceSigner(tiId, oldKey, newKey)
     Note over G: requireActiveOwnSigner (diagram 1, own keys only)
     G->>D: checkController(tiDid, newKey)
-    Note over G: oldKey is a signer, newKey is new, not retired
+    Note over G: oldKey is a signer, newKey is new, not retired,<br/>and no cosigner's DID lists it (asked here only)
     G-->>A: AdminProposalCreated(id, tiId, REPLACE_SIGNER, A), AdminProposalSigned
 
     C->>G: signAdminProposal(id)
     G-->>C: AdminProposalSigned, AdminQuorumReached(id, executableAt)
 
-    alt ADMIN timelock = 0 (only when no other policy has one or requires a role)
+    alt executableAt <= now (ADMIN timelock = 0, only when no other policy<br/>has one or requires a role, and none held from an earlier quorum)
         Note over G: applied within C's call
-    else timelock > 0
+    else a timelock, current or held
         Note over A,G: wait, a veto role may cancelAdminProposal,<br/>but not the key being removed (CannotVetoOwnRemoval)
         A->>G: executeAdminProposal(id)
         Note over G: quorum met again, now >= executableAt
     end
-    Note over G: TI still accredited, the change is still valid,<br/>oldKey retired, newKey takes its role<br/>(a policy or lifetime change: not overtaken by a later change of its rule)
+    Note over G: TI still accredited, the change is still valid<br/>(a cosigner listing newKey since blocks nothing),<br/>oldKey retired, newKey takes its role<br/>(a policy or lifetime change: not overtaken by a later change of its rule)
     G-->>A: SignerReplaced(tiId, oldKey, newKey, role), AdminProposalExecuted(id, REPLACE_SIGNER)
 ```
 

@@ -287,6 +287,35 @@ network deploys its own implementation with its own registries; should EBSI
 ever move one, a new implementation version carries the change. A TI's signer keys, policies and proposal lifetime
 change only through the TI's own quorum.
 
+**A pair winds down with its TAO.** `taoDid` is set once, by `initialize`,
+and no transaction changes it, so the TAO of a pair cannot be replaced. A TAO
+whose accreditation is revoked in the TIR breaks the chain of every TI below
+it, and from then on its pair only lowers trust:
+
+- Its TIs' keys still suspend at once (`suspendNow`), and suspend or revoke
+  through their quorum, timelock and veto, so every revocation case
+  completes. Verifiers already read the TIs' licences as not valid.
+- Nothing raises trust or changes rules: no `addTi`, `setTiAttribute` or
+  `setCosigners`, no certificate record, reinstatement or rule change. The
+  TIs' signer keys no longer rotate through their quorum (a compromised key
+  is cut off only by dropping it from the TI's DID document), and their
+  cosigners stay as they are. Should a cosigner's DID itself have to change
+  while a policy requires its role, those decisions wait for a restored
+  accreditation; its keys rotate in its own DID document as usual.
+
+The ways out:
+
+- **The RootTAO restores the TAO's accreditation.** Under the same attribute,
+  every chain comes back at once, with no call to this contract, and the TIs'
+  open proposals go on (below). Under a new attribute, the TAO accredits its
+  TIs again under it in the TIR and moves each one with `setTiAttribute`.
+- **Another TAO takes over.** It gets a pair of its own, deployed through the
+  Proxy Factory as for any TAO, and accredits the TIs under itself; new
+  licences go to its registry. The old pair stays the record of the licences
+  it holds, and their revocation cases complete there.
+- **A new implementation version** through the beacon, which EBSI approves,
+  could add a hand-over to another TAO. This version has none.
+
 ### Roles and policies
 
 Every signer key holds one of the organisational roles of component 10.2:
@@ -316,6 +345,18 @@ role C is one, the supervisory authority's DID. A cosigner is never the TI's
 own DID, and a DID is a cosigner once. A key that is one of the TI's own
 signers signs with that role only.
 
+**A cosigner cannot take another's role.** EBSI lets a DID's controller list
+any public key, another cosigner's included. `roleOf` names the first
+cosigner DID in the list that shows a key, and a new signature is given in
+that role. Counting and the veto do not stop at the first DID: a signature
+counts while the DID of the role it was given in still lists its key, and a
+key may veto for every veto role whose DID lists it. So a cosigner that lists
+another cosigner's key takes neither its veto nor the signatures it gave, and
+lends that key its own role instead. What is left: a copied key that signs
+afterwards signs in the role of the DID listed first (`ProposalSigned` names
+it), so a cosigner signs with a key only its own DID lists, and the TAO lists
+first the cosigner whose signature matters most.
+
 **Cosigners stand beside the TI, never in its place.** The TAO names them
 alone, at once (`setCosigners`), so a TAO key, compromised or not, could
 otherwise name DIDs it controls in the TI's roles and decide for the TI. Two
@@ -333,10 +374,17 @@ applied:
   (`CosignerSharesSignerKey`). A key resolves to one role, its TI role first,
   so otherwise the TI could list the supervisor's key in its own DID, adopt
   it, and keep role C counted as present with nobody able to sign or veto as
-  C. Asked again when a key change executes, since the DID Registry may
-  change meanwhile. Only the cosigner can still list a TI key in its own DID
-  later; that costs it only that key's voice as C, so a cosigner adding a key
-  first checks with `roleOf` that it is no TI key.
+  C. For a key change it is asked when the change is proposed, not again when
+  it executes: a cosigner can list any key in its own DID, or name the TI's
+  DID its controller, so asking again would let a cosigner without the veto
+  block a rotation the TI's quorum approved. A cosigner that lists a TI key
+  later costs only itself that key's voice as C (the key keeps its TI role),
+  so a cosigner adding a key first checks with `roleOf` that it is no TI key.
+  If a cosigner lists a key before the TI proposes it, the proposal is
+  refused; the listing made the TI's key a controller of the cosigner's DID,
+  so the TI removes it there (`revokeVerificationMethod`, or
+  `revokeController` for its DID) and proposes again. So does the TAO, whose
+  `setCosigners` refuses such a cosigner while the listing stands.
 
 A quorum therefore always needs a key of the TI. And a cosigner only signs
 and vetoes: what the TI starts or does alone takes one of its own keys.
@@ -368,7 +416,12 @@ from a decision already under way (remove it during a 24 h timelock, execute,
 name it again), or add a DID of its own to complete a decision one TI key
 opened. The consequences are deliberate: by changing cosigners the TAO can end
 any pending decision of the TI, an approved revocation included, and the TAO is
-trusted to change cosigners only when no decision should be cut short.
+trusted to change cosigners only when no decision should be cut short. It can
+only while the TI is accredited (`TiNotActive` otherwise): a TAO that lost its
+own accreditation in the TIR, which breaks every chain below it, or a TI
+withdrawn or past its date, ends no revocation case this way. Those run to
+completion; changing the cosigners of such a TI takes a renewed accreditation
+first (`setTiAttribute`).
 
 **A restored accreditation ends what would raise trust.** `setTiAttribute`
 counts each restoration of a TI that was not accredited under its previous
@@ -433,7 +486,7 @@ it is at least `MIN_SIGNING_WINDOW` (a day) longer than the TI's longest
 timelock, and at most `MAX_PROPOSAL_TTL`. A proposal keeps the lifetime it
 opened with, and a later change of the TI's lifetime does not touch it.
 
-**An approval can always be carried out.** The bound above does not ensure a
+**An approval stays executable.** The bound above does not ensure a
 quorum comes early enough: a revocation approved on day 29.5 of 30 would be
 executable on day 30.5. So once approved, a proposal stays open at least
 `MIN_SIGNING_WINDOW` (a day) past its `executableAt`, however that moved: a
@@ -504,7 +557,9 @@ one, and the veto belongs to every role either policy gives it. A rule change
 approved earlier, applied while a decision waits, can make the decision
 stricter but never weaker: it cannot cut short the delay a veto holder was
 given, or take the veto away. A quorum regained later keeps what was stored
-and adds the policy then in force. A decision whose quorum comes after the
+and adds the policy then in force: a rule change whose quorum a signature
+regains after the `admin` timelock dropped to 0 waits out the held timelock
+too, rather than applying with that signature. A decision whose quorum comes after the
 change follows the new policy, even one opened before; a veto holder that
 objects vetoes the rule change during its own timelock.
 
@@ -523,9 +578,13 @@ rejected.
 proposer no longer holds a role (removed, replaced, or no longer listed by the
 DID Registry) would block its licence until it expires: only one proposal is
 open per licence, the proposer cannot withdraw it and the other signers may not
-veto it. So any signer of the TI may close such a proposal as long as no quorum
-of live keys backs it; one that a quorum still backs stands, and only the veto
-stops it. Removing a key closes nothing by itself: its proposals stay open until
+veto it. So any signer of the TI may close such a proposal unless it is an
+approval a quorum of live keys still backs; such an approval stands, and only
+the veto stops it. A proposal never approved is closed even when its live
+signatures meet a looser policy: only a signature approves it, and nobody may
+be left to give one (its signers cannot sign twice, and the missing role's key
+may be gone), so it would otherwise hold its licence's slot, a revocation's
+included, until it expires. Removing a key closes nothing by itself: its proposals stay open until
 someone closes them or they expire. Before its removal, the rule does not
 apply: under a narrowed veto, a compromised key that still holds its role can
 hold a licence's only open proposal, for example a reinstatement of a suspended
@@ -590,13 +649,15 @@ that completes its quorum, before C could veto.
 
 When the `admin` policy has no timelock, which it may only when no other
 policy has one or requires a role, a change applies with the signature that completes its
-quorum. When it has one, the change waits, and a signer of a
+quorum, unless it still holds a timelock from an earlier quorum (above); it
+then waits that out and is executed as any other. When it has one, the change waits, and a signer of a
 role the `admin` policy gives the veto may veto it in the meantime; its
 proposer may withdraw it. The exception is the key a change removes or
 replaces (`CannotVetoOwnRemoval`): a compromised key must not be able to block
 its own rotation. The contract re-validates a change when it applies it,
 against the configuration at that time, and only while the TI is still
-accredited.
+accredited; a new key's apartness from the cosigners only when it is proposed
+(above).
 
 **A later change of the same rule overtakes an earlier one.** A policy change
 or a lifetime change opened before another change set the same policy, or the
@@ -608,13 +669,26 @@ and undo it, without a new quorum, timelock or veto window; a tightening
 supervisory authority. Changes to other rules, and signer changes, are not
 overtaken, so keys rotated in parallel all apply; a removed key never returns,
 so a stale signer change cannot undo one. A change opened in the same second
-in which its rule was set counts as later. A removal that would leave a policy unmet, or with no role that may
-veto under it, is refused (`Unsatisfiable`); so is a replacement of the
-cosigners by the TAO that would.
+in which its rule was set counts as later.
+
+**A change never leaves a policy unmet.** A removal that would leave a policy
+unmet, or with no role that may veto under it, is refused (`Unsatisfiable`);
+so is a policy no roles present could meet (`InvalidPolicy`), and a
+replacement of the cosigners by the TAO that would. Asked when proposed and
+again when applied. A TI key's role counts as present only while the DID
+Registry lists the key, as for a signature: a backup key that lapsed or was
+revoked during a removal's timelock props up nothing, and the removal of the
+role's last live key is refused when it would apply. A cosigner's role counts
+from the list, its keys being beyond the contract's reach. A key the DID
+Registry no longer lists holds no role, so removing it is never refused this
+way: a dead key can always be cleared, and a lapsed key renewed in the DID
+Registry (to the same public key) counts again. The roles a cosigner may not
+take are still the stored roles of the TI's keys, lapsed or not, so a role
+whose key only lapsed is not handed to a cosigner.
 
 `getTi(tiId)` returns everything in one read: the TI's DID and accreditation
 attribute, its signers with their roles, its cosigners, the four policies, the
-proposal TTL, the roles that hold a key or a cosigner, and a version that
+proposal TTL, the roles that hold a live key or a cosigner, and a version that
 counts applied rule changes and the TAO's changes to the attribute or the
 cosigners.
 
@@ -898,6 +972,9 @@ the scenarios in [`test/integration/`](test/integration).
   ([above](#going-to-production-on-ebsi)).
 - Who owns the proxies in production, and so opts them into a new
   implementation version, and how long an upgrade waits, are not decided yet.
+- A pair's TAO cannot be replaced. A pair whose TAO loses its accreditation
+  only winds down, and another TAO takes the TIs over with a pair of its own
+  ([above](#one-contract-per-tao)).
 
 ## Licence
 
