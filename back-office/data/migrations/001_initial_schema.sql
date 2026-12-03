@@ -484,6 +484,7 @@ CREATE TABLE licence_status_proposals (
     onchain_proposal_id numeric(78,0) CHECK (onchain_proposal_id > 0),
     onchain_contract text,
     onchain_chain_id bigint CHECK (onchain_chain_id > 0),
+    blocked_by_proposal numeric(78,0) CHECK (blocked_by_proposal > 0),
     onchain_state text NOT NULL DEFAULT 'none'
         CHECK (onchain_state IN ('none', 'proposed', 'approved', 'executed', 'cancelled', 'expired')),
     closed_at timestamptz,
@@ -517,6 +518,8 @@ COMMENT ON COLUMN licence_status_proposals.reason_note IS 'private reason note; 
 COMMENT ON COLUMN licence_status_proposals.reason_salt IS 'private reason salt; AES-GCM envelope authenticated to the public reason commitment when protected.';
 COMMENT ON COLUMN licence_status_proposals.requires_governance IS
     'Execution policy captured when the request is proposed; a later runtime change cannot bypass its required governance decision.';
+COMMENT ON COLUMN licence_status_proposals.blocked_by_proposal IS
+    'Another proposal open on the same certificate when the case was last delivered: the contract takes one at a time, so the case waits until it is gone.';
 COMMENT ON COLUMN licence_status_proposals.delivery_uncertain IS
     'Durable reconciliation guard set before a delivery attempt; an exactly observed result clears it. Uncertain delivery prevents finalization from using a stale local standing.';
 COMMENT ON COLUMN licence_status_proposals.rejected_at IS
@@ -564,8 +567,9 @@ CREATE TABLE governance_alerts (
     kind text NOT NULL CHECK (kind IN (
         'cosigners_changed', 'supervisor_not_cosigner', 'signature_lapsed', 'signature_restored',
         'approval_lapsing', 'loosening_proposed', 'case_vetoed', 'case_expired', 'orphan_closed',
-        'accreditation_ending', 'supervisor_request', 'supervisor_request_answered',
-        'gas_above_budget')),
+        'accreditation_ending', 'accreditation_lost', 'signer_key_expiring', 'signer_key_lapsed',
+        'cosigner_key_shared', 'signature_role_mismatch', 'proposal_blocked',
+        'supervisor_request', 'supervisor_request_answered', 'gas_above_budget')),
     subject text NOT NULL CHECK (length(subject) BETWEEN 1 AND 400),
     organization_id uuid REFERENCES accredited_organizations(id) ON DELETE CASCADE,
     audience text[] NOT NULL CHECK (
@@ -591,11 +595,16 @@ CREATE TABLE governance_watch_cursors (
 
 -- The TIs the watcher has seen on each contract, with the cosigners it last read for them, so a
 -- `CosignersChanged` that repeats the same list (which ends nothing) is told from a change.
+-- standing: what the last look at the TI's keys and accreditation found amiss (accredited, the keys
+-- the DID Registry dropped, the keys a cosigner's DID shares), so only a change raises an alert: a
+-- key lapses and a DID document changes without any event on the contract.
 CREATE TABLE governance_tis (
     contract text NOT NULL CHECK (contract ~ '^0x[0-9a-fA-F]{40}$'),
     ti_id text NOT NULL CHECK (ti_id ~ '^0x[0-9a-f]{64}$'),
     did text NOT NULL,
     cosigners jsonb,
+    standing jsonb,
+    standing_checked_at timestamptz,
     PRIMARY KEY (contract, ti_id)
 );
 

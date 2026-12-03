@@ -7,6 +7,8 @@ export interface EmergencyRecord {
   statusKey: string;
   credentialId: string;
   issuerDid: string;
+  /** The issuing organization: the pair of its TAO recorded the certificate. */
+  organizationId?: string;
   credentialHash: string;
   reasonHash: string;
 }
@@ -17,9 +19,10 @@ export interface EmergencyLedger {
   /**
    * The certificate registry a TI's certificates are in: its TAO's.
    * @param issuerDid - The TI.
+   * @param organizationId - The organization the certificate was issued by.
    * @returns The registry's address.
    */
-  contractFor(issuerDid: string): Promise<string>;
+  contractFor(issuerDid: string, organizationId?: string): Promise<string>;
   suspend(record: EmergencyRecord): Promise<void>;
 }
 

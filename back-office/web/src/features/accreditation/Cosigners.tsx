@@ -6,10 +6,16 @@
 // of them. A changed list ends every open proposal and rule change of the TI,
 // approved revocations included (audit §7): the TAO sees which before it
 // confirms, and the back-office sends the change only for the counts confirmed.
+// The contract changes cosigners only for a TI accredited now, and no cosigner
+// whose DID lists one of the TI's keys.
 
 import { useCallback, useEffect, useState } from 'react';
 import { changeCosigners, cosignerPreview } from '../../shared/api/oversight.ts';
-import { explainVoteError, proposalStateLabel } from '../../blockchain/governance.ts';
+import {
+  explainVoteError,
+  proposalStateLabel,
+  sharedKeyText,
+} from '../../blockchain/governance.ts';
 import { formatDateTime, t } from '../../shared/i18n/index.ts';
 import Button from '../../shared/ui/Button.tsx';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.tsx';
@@ -84,6 +90,9 @@ export default function Cosigners(options) {
     );
   const supervisor = preview.supervisor_did;
   const cHolder = list.find((c) => c.role === 'C');
+  // A key more than one cosigner's DID lists signs in the role of the first: the one whose signature
+  // matters most comes first.
+  const supervisorAt = list.findIndex((c) => c.did === supervisor);
   const withoutSupervisor = supervisor && (!cHolder || cHolder.did !== supervisor);
 
   /**
@@ -197,7 +206,10 @@ export default function Cosigners(options) {
         </Button>
         <Button
           size="sm"
-          disabled={same || busy || list.some((c) => !c.did.trim())}
+          disabled={!preview.accredited || same || busy || list.some((c) => !c.did.trim())}
+          title={
+            preview.accredited ? '' : t('TI nie je na kontrakte akreditovaná; najprv ju predĺžte.')
+          }
           onClick={() => {
             setDone('');
             setConfirming(true);
@@ -206,6 +218,38 @@ export default function Cosigners(options) {
           {t('Zmeniť spolupodpisovateľov')}
         </Button>
       </div>
+      {!preview.accredited && (
+        <Notice tone="warn">
+          {preview.accreditation_loss === 'tao'
+            ? t(
+                'Vaša organizácia (TAO) nie je akreditovaná: kontrakt spolupodpisovateľov zmeniť nedovolí, kým RootTAO akreditáciu neobnoví.',
+              )
+            : t(
+                'Kontrakt TI teraz nepovažuje za akreditovanú, takže jej spolupodpisovateľov zmeniť nedovolí. Najprv predĺžte alebo obnovte jej akreditáciu.',
+              )}
+        </Notice>
+      )}
+      {(preview.shared_keys ?? []).map((shared) => (
+        <Notice key={shared.key + shared.cosigner} tone="warn">
+          {sharedKeyText(shared)}
+        </Notice>
+      ))}
+      {supervisorAt > 0 && (
+        <Notice tone="warn">
+          {t(
+            'Uveďte dozorný orgán ako prvého: kľúč, ktorý uvádzajú DID viacerých spolupodpisovateľov, podpisuje v role prvého z nich.',
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              setList([list[supervisorAt], ...list.filter((_, i) => i !== supervisorAt)])
+            }
+          >
+            {t('Dať dozorný orgán na prvé miesto')}
+          </Button>
+        </Notice>
+      )}
       {withoutSupervisor && (
         <Notice tone="warn">
           {t(

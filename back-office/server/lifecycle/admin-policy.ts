@@ -15,10 +15,15 @@ export interface GovernancePolicy {
 }
 /** Configuration observed on the actual governance deployment. */
 export interface GovernanceConfiguration {
-  signers: { address: string; role: string }[];
+  /**
+   * The TI's stored keys. `live`: whether the DID Registry still lists the key, so it still holds
+   * its role; a key lapses there without a transaction on this contract.
+   */
+  signers: { address: string; role: string; live?: boolean }[];
   /** Roles signed for from outside the TI, by any valid key of a cosigner's DID (C). */
   cosignerRoles?: string[];
   policies: Record<PolicyKind, GovernancePolicy>;
+  /** Roles with a live key or a cosigner. */
   rolesPresent: string[];
   proposalTtl: number;
   version: number;
@@ -207,9 +212,9 @@ export function assessAdminChange(
         'The cosigners alone would meet this threshold; it must be higher than the number of their roles.',
       );
     if (change.threshold > present.size)
-      refuse('InvalidThreshold', `Only ${present.size} roles hold a key.`);
+      refuse('InvalidThreshold', `Only ${present.size} roles hold a live key.`);
     if ([...required].some((role) => !present.has(role)))
-      refuse('RoleWithoutKey', 'A required role holds no key.');
+      refuse('RoleWithoutKey', 'A required role holds no live key.');
     if (required.size > change.threshold)
       refuse('InvalidPolicy', 'More roles are required than the threshold counts.');
     if (![...veto].some((role) => present.has(role)))
@@ -300,9 +305,15 @@ export function assessAdminChange(
       ? [{ code: 'SupervisorKey', detail: 'The supervisory authority rotates its own key.' }]
       : reasons;
   }
-  // As the contract counts them: the TI's other keys and its cosigners' roles.
+  // A key the DID Registry no longer lists holds no role: its removal changes none, and the
+  // contract never refuses it for a policy that could not be met.
+  if (config.signers.some((s) => s.address.toLowerCase() === subject && s.live === false))
+    return reasons;
+  // As the contract counts them: the TI's other live keys and its cosigners' roles.
   const remaining = new Set([
-    ...[...signers].filter(([address]) => address !== subject).map(([, value]) => value),
+    ...config.signers
+      .filter((signer) => signer.live !== false && signer.address.toLowerCase() !== subject)
+      .map((signer) => signer.role),
     ...(config.cosignerRoles ?? []),
   ]);
   if (role === 'C' && !remaining.has('C'))
@@ -313,7 +324,7 @@ export function assessAdminChange(
       policy.requiredRoles.some((required) => !remaining.has(required)) ||
       !policy.vetoRoles.some((veto) => remaining.has(veto))
     )
-      refuse('Unsatisfiable', 'Without this key a policy could not be met or vetoed.');
+      refuse('Unsatisfiable', 'Without this key no live key could meet or veto a policy.');
   return [
     {
       code: 'RemovedSigner',

@@ -3,7 +3,13 @@
 // the MIT License (see LICENSE).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { contractInfo, listProposals, signerRole, tiIdOf } from '../../blockchain/governance.ts';
+import {
+  contractInfo,
+  cosignersListing,
+  listProposals,
+  signerRole,
+  tiIdOf,
+} from '../../blockchain/governance.ts';
 import { t } from '../../shared/i18n/index.ts';
 
 // Generous: a slow connection must not look like a ledger outage.
@@ -107,7 +113,9 @@ export default function useGovernanceData(contract, ti = '', account = '') {
         : nextProposals;
       // A cosigner's keys (the supervisory authority's, role C) are keys of its DID, not among
       // the TI's signers; the contract tells their role. A removed or replaced key has none.
-      const known = new Set(nextInfo.signers.map((s) => s.address.toLowerCase()));
+      const known = new Set(
+        nextInfo.signers.filter((s) => s.live !== false).map((s) => s.address.toLowerCase()),
+      );
       const others = [
         ...new Set(
           [...own.flatMap((p) => p.signatures), account]
@@ -120,7 +128,15 @@ export default function useGovernanceData(contract, ti = '', account = '') {
             Promise.all(others.map((a) => signerRole(contract, ti, a).catch(() => ''))),
           )
         : [];
+      // The cosigners whose DIDs list the wallet's key: more than one, and it signs for the first.
+      const accountCosigners =
+        ti && account && !known.has(account.toLowerCase())
+          ? await withTimeout(
+              cosignersListing(contract, nextInfo.cosigners, account).catch(() => []),
+            )
+          : [];
       if (!fresh()) return;
+      nextInfo.accountCosigners = accountCosigners;
       nextInfo.cosignerKeys = others
         .map((address, i) => ({ address, role: roles[i] }))
         .filter((key) => key.role);
