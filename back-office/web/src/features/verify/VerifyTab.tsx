@@ -24,6 +24,9 @@ import {
 } from '../../shared/certificates/fields.ts';
 import ScanHolder from './ScanHolder.tsx';
 
+/** How often a result is read again while it shows what the holder disclosed. */
+const DISCLOSED_POLL_MS = 10000;
+
 /**
  * Ask a holder to present a certificate (component 6).
  *
@@ -37,6 +40,9 @@ import ScanHolder from './ScanHolder.tsx';
  * attributes as presented, validity, the issuer and the key that signed, the
  * accreditation chain in the TIR, the TSR schemas and its record on the
  * governance contract, the only status it has (D34, D36).
+ *
+ * What the holder disclosed leaves this page when the service erases it: at its
+ * deadline, or as soon as the holder withdraws the presentation in the wallet.
  *
  * Or the other way round: the holder shows a QR code from the wallet, and the
  * console connects to the wallet behind it (ScanHolder, D35).
@@ -73,6 +79,34 @@ export default function VerifyTab() {
       .then((data) => learnLabels(data.schemas))
       .catch(() => {});
   }, []);
+
+  // Read the result again while it shows disclosed data. When the service cannot be asked, the
+  // data still go at the deadline it gave.
+  useEffect(() => {
+    if (!result?.attributes_until) return undefined;
+    let live = true;
+    const left = () => Date.parse(result.attributes_until) - Date.now();
+    const again = setTimeout(
+      async () => {
+        const next = await presentationResult(result.state).catch(() => null);
+        if (!live) return;
+        if (next?.status === 'done') setResult({ ...next, state: result.state });
+        else if (left() > 0) setResult({ ...result });
+        else
+          setResult({
+            ...result,
+            attributes_until: null,
+            credentials: result.credentials.map((item) => ({ ...item, attributes: null })),
+          });
+      },
+      // At the deadline itself when it is near. Past it by this computer's clock: not at once again.
+      left() > 0 ? Math.min(DISCLOSED_POLL_MS, left()) : DISCLOSED_POLL_MS,
+    );
+    return () => {
+      live = false;
+      clearTimeout(again);
+    };
+  }, [result]);
 
   /**
    * Bound an existing asynchronous operation and always clear its timeout timer.
@@ -132,7 +166,7 @@ export default function VerifyTab() {
           const outcome = await presentationResult(data.state);
           if (!fresh()) return;
           if (outcome.status === 'done') {
-            setResult(outcome);
+            setResult({ ...outcome, state: data.state });
             setPhase('done');
             return;
           }
@@ -240,6 +274,7 @@ export default function VerifyTab() {
             index={i}
             count={result.credentials.length}
             attributesUntil={result.attributes_until}
+            withdrawnAt={result.withdrawn_at}
           />
         ))}
 
@@ -247,7 +282,7 @@ export default function VerifyTab() {
         <p className="hint mb-0">
           {t('V peňaženke')} <b>{t('nestačí')}</b>{' '}
           {t(
-            'otvoriť kartu „Prezentácie" — tá je len zoznamom už vykonaných predložení a pri našom toku ostáva prázdna. Predkladá sa naskenovaním tejto žiadosti tlačidlom',
+            'otvoriť kartu „Prezentácie" — tá je len zoznamom už vykonaných predložení, kde ich držiteľ môže odvolať. Predkladá sa naskenovaním tejto žiadosti tlačidlom',
           )}{' '}
           <b>{t('Skenovať')}</b> {t('na karte „Licencie".')}
         </p>
@@ -498,11 +533,11 @@ function CertificationBody(options) {
 
 /**
  * Render the existing per-credential verification evidence and time-limited disclosed attributes.
- * @param options - Existing component inputs: {credential, index, count, attributesUntil}.
+ * @param options - Component inputs: {credential, index, count, attributesUntil, withdrawnAt}.
  * @returns The rendered React content.
  */
 export function CredentialEvidence(options) {
-  const { credential, index, count, attributesUntil } = options;
+  const { credential, index, count, attributesUntil, withdrawnAt } = options;
 
   const states = outcomeStates();
   const state = states[credential.state] ?? states.INDETERMINATE;
@@ -536,6 +571,13 @@ export function CredentialEvidence(options) {
             </p>
           )}
         </>
+      ) : withdrawnAt ? (
+        <Notice tone="warn">
+          {t(
+            'Držiteľ {0} odvolal sprístupnenie údajov a tie sa vymazali. Výsledok a dôkazy k nemu zostávajú.',
+            [when(withdrawnAt)],
+          )}
+        </Notice>
       ) : (
         <p className="hint">
           {credential.checks?.signature_valid === false

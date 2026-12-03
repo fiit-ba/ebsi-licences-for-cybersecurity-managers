@@ -87,8 +87,14 @@ test('governance alerts tell what changed in the registries, in both languages',
         blocking_proposal: 9,
         proposer: key,
       }),
+      alert(7, 'case_executed', {
+        action: 'suspend',
+        credential_id: credentialId,
+        onchain_proposal_id: 11,
+        stopped: false,
+      }),
     ],
-    open: 6,
+    open: 7,
   };
   await page.goto('/lifecycle');
   const text = (kind: string) => page.locator(`.alert-item[data-kind="${kind}"]`);
@@ -98,7 +104,9 @@ test('governance alerts tell what changed in the registries, in both languages',
   await expect(text('cosigner_key_shared')).toContainText('podpisuje v role D, nie C');
   await expect(text('signature_role_mismatch')).toContainText('na návrhu #7');
   await expect(text('proposal_blocked')).toContainText('drží na kontrakte návrh #9');
+  await expect(text('case_executed')).toContainText('bez schválenia druhým správcom statusov');
   await page.goto('/lifecycle?lang=en');
+  await expect(text('case_executed')).toContainText('without the approval of a second status');
   await expect(text('accreditation_lost')).not.toContainText('dobieha');
   await expect(text('proposal_blocked')).not.toContainText('drží');
   // No fact is left out of a sentence.

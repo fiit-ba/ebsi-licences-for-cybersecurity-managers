@@ -18,6 +18,8 @@ export type PresentationRequest = {
   iss?: string
   exp?: number
   iat?: number
+  /** Not in OpenID4VP: where the holder may later withdraw what was presented (withdrawPresentations.ts). */
+  presentation_withdrawal_uri?: string
 }
 
 /** One presented credential, for the credential query it answers. */

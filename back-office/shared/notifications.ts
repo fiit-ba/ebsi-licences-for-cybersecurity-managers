@@ -32,6 +32,7 @@ export type GovernanceAlertKind =
   | 'loosening_proposed'
   | 'case_vetoed'
   | 'case_expired'
+  | 'case_executed'
   | 'orphan_closed'
   | 'accreditation_ending'
   | 'accreditation_lost'

@@ -54,6 +54,8 @@ const localeEN: typeof localeSK = {
   ATTRIBUTES_BAD_SIGNATURE: 'Not shown — the signature is invalid, so the data cannot be attributed to the issuer.',
   ATTRIBUTES_NOT_HOLDER: 'Not shown — the license was not presented by its holder.',
   ATTRIBUTES_GONE: 'No longer shown — they are kept only briefly after verification (component 1.2).',
+  ATTRIBUTES_WITHDRAWN:
+    'The holder withdrew access to the data on {{date}} and it was deleted. The result and its evidence remain.',
   ATTRIBUTES_NOT_REACHED: 'Not shown — the verification did not reach them.',
   VALID_FROM: 'Valid from',
   VALID_UNTIL: 'Valid until',

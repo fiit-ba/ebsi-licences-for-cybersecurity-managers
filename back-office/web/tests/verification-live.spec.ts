@@ -170,6 +170,11 @@ test('console QR, browser-signed presentation, result evidence and server retent
       { authorization: 'Bearer ' + bearer },
     );
     expect(result.body.credentials[0].attributes).toBeNull();
+    // They leave the page as well, not only the service.
+    await expect(page.getByText('Ada Lovelace', { exact: true })).toHaveCount(0, {
+      timeout: 15000,
+    });
+    await expect(page.getByText(/uchovávajú sa len krátko po overení/)).toBeVisible();
     await expect
       .poll(
         async () =>
@@ -184,6 +189,42 @@ test('console QR, browser-signed presentation, result evidence and server retent
   } finally {
     await database.end();
   }
+});
+
+test('what the holder withdraws in the wallet leaves the console, which says so', async ({
+  page,
+}) => {
+  await login(page);
+  const reply = page.waitForResponse((response) =>
+    response.url().includes('/registry/presentation-offer/'),
+  );
+  await page.getByRole('button', { name: 'Požiadať o predloženie', exact: true }).click();
+  const offer = await (await reply).json();
+  const shown = await present(page, offer.offer_uri, (await material()).token);
+  expect(shown.status).toBe(200);
+  await expect(page.getByText('Ada Lovelace', { exact: true })).toBeVisible();
+  // The wallet posts the nonce it answered to the address the signed request named.
+  const status = await page.evaluate(
+    async ({ uri, nonce }) =>
+      (
+        await fetch(uri, {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ nonce }),
+        })
+      ).status,
+    { uri: shown.request.presentation_withdrawal_uri, nonce: shown.request.nonce },
+  );
+  expect(status).toBe(200);
+  await expect(page.getByText('Ada Lovelace', { exact: true })).toHaveCount(0, { timeout: 15000 });
+  await expect(page.getByText(/odvolal sprístupnenie údajov a tie sa vymazali/)).toBeVisible();
+  // The verdict stays.
+  await expect(
+    page
+      .locator('b')
+      .filter({ hasText: /^VALID$/ })
+      .first(),
+  ).toBeVisible();
 });
 
 test('the console stops waiting and says so when the holder declines in the wallet', async ({

@@ -264,7 +264,8 @@ export function verificationRegistry(options: VerificationRegistryOptions) {
    * Resolve a TIR attribute under the configured trust boundary.
    * @param link - Absolute attribute URL, in either shape of EBSI's APIs.
    * @param fresh - Whether to bypass cached trust data.
-   * @returns Signed accreditation attribute with its subject DID.
+   * @returns The attribute with the DID whose record it is in. Its body is empty when it was revoked,
+   * or reserved by the accreditor and not filled in yet.
    * @throws VerificationStop for explicit missing/untrusted records; VerificationRegistryError on outage.
    */
   async function attribute(link: string, fresh: boolean) {
@@ -287,12 +288,6 @@ export function verificationRegistry(options: VerificationRegistryOptions) {
         );
       throw error;
     }
-    if (!record.attribute?.body)
-      throw new VerificationStop(
-        'UNTRUSTED_ISSUER',
-        'A TIR attribute carries no accreditation',
-        'issuer_accredited',
-      );
     return { did: record.did, ...record.attribute };
   }
 
@@ -342,8 +337,33 @@ export function verificationRegistry(options: VerificationRegistryOptions) {
   }
 
   /**
+   * The accreditations to judge an issuer by: the one its credential names, or all it has.
+   *
+   * An accreditation given again has a new attribute, and the revoked one stays in the registry:
+   * one a credential does not name says nothing about it. Only when the registry does not have the
+   * named one are the issuer's attributes looked through.
+   * @param did - Issuer DID.
+   * @param termsOfUse - The credential's signed terms of use.
+   * @param fresh - Whether to bypass cached trust data.
+   * @returns Ordered accreditation candidates.
+   * @throws VerificationStop on explicit distrust; VerificationRegistryError on outage.
+   */
+  async function accreditationsOf(did: string, termsOfUse: unknown, fresh: boolean) {
+    const named = [termsOfUse].flat().find((term: any) => typeof term?.id === 'string') as
+      { id: string } | undefined;
+    if (named)
+      try {
+        return [await attribute(named.id, fresh)];
+      } catch (error) {
+        if (!(error instanceof VerificationStop)) throw error;
+      }
+    return attributes(did, fresh);
+  }
+
+  /**
    * Walk TI/TAO/RootTAO accreditations and retain the public chain evidence.
    * @param issuer - Credential issuer DID.
+   * @param termsOfUse - The credential's signed terms of use, which name its issuer's accreditation.
    * @param schema - First credential schema reference.
    * @param types - All signed credential types.
    * @param now - Verification time in milliseconds.
@@ -354,6 +374,7 @@ export function verificationRegistry(options: VerificationRegistryOptions) {
    */
   async function trust(
     issuer: string,
+    termsOfUse: unknown,
     schema: string,
     types: string[],
     now: number,
@@ -362,7 +383,7 @@ export function verificationRegistry(options: VerificationRegistryOptions) {
   ) {
     let subject = issuer;
     let expected = 'VerifiableAccreditationToAttest';
-    let candidates = await attributes(subject, fresh);
+    let candidates = await accreditationsOf(subject, termsOfUse, fresh);
     const visited = new Set<string>();
     for (let depth = 0; depth < 5; depth++) {
       if (visited.has(subject)) break;
@@ -375,10 +396,17 @@ export function verificationRegistry(options: VerificationRegistryOptions) {
         );
       let chosen: Awaited<ReturnType<typeof signed>> | undefined;
       for (const candidate of candidates) {
+        // Another issuer's attribute says nothing about this one, whatever its holder filled in.
+        if (candidate.did !== subject || !candidate.body) continue;
         try {
           const result = await signed(candidate.body, fresh);
           const { start, end } = validityWindow(result.vc);
           if (
+            // Who the registry says accredited it is who signed the accreditation: an attribute's
+            // holder fills in its body.
+            (expected !== 'VerifiableAuthorisationForTrustChain' &&
+              candidate.tao &&
+              candidate.tao !== result.issuer) ||
             !result.vc.type?.includes(expected) ||
             result.vc.credentialSubject?.id !== subject ||
             (start !== null && start > now + 60_000) ||

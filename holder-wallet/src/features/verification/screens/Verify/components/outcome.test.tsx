@@ -82,3 +82,14 @@ describe('the certification body in the verifier', () => {
     expect(queryByText('CERTIFICATION_BODY')).toBeNull()
   })
 })
+
+describe('the disclosed data in the verifier', () => {
+  it('says that the holder withdrew them', () => {
+    const { getByText, queryByText } = render(
+      <Outcome result={{ ...result(null), withdrawn_at: '2026-10-13T12:05:00Z' }} />,
+    )
+    expect(getByText('ATTRIBUTES_WITHDRAWN')).toBeTruthy()
+    expect(queryByText('ATTRIBUTES_NOT_REACHED')).toBeNull()
+    expect(getByText('STATE_VALID')).toBeTruthy()
+  })
+})

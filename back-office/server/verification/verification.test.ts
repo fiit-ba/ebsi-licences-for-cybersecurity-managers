@@ -153,6 +153,88 @@ test('verification contracts with real HTTP, PostgreSQL, Redis and development D
   );
 
   await context.test(
+    'a holder withdraws a presentation: the disclosed data go at once, the verdict stays',
+    async () => {
+      const withdraw = (fields: Record<string, string> | [string, string][]) =>
+        fetch(origin + '/auth/withdraw_presentation', {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams(fields),
+        });
+      const stored = async (state: string) =>
+        (await database.query('SELECT * FROM presentation_results WHERE state=$1', [state]))
+          .rows[0];
+      const key = 'ApiKey ' + fixture.firstParty.key;
+      const created = await offer();
+      const nonce = created.jwt.nonce as string;
+      // The signed request says where; the address is this verifier's own.
+      assert.equal(
+        created.jwt.presentation_withdrawal_uri,
+        new URL(created.jwt.response_uri as string).origin + '/auth/withdraw_presentation',
+      );
+      // Before it is answered there is nothing to withdraw, and the request stays open.
+      assert.equal((await withdraw({ nonce })).status, 404);
+      // Read again by someone else who saw the QR code: their nonce is another one.
+      const uri = new URL(new URL(created.offer_uri).searchParams.get('request_uri')!);
+      const second = decodeJwt(await (await fetch(origin + uri.pathname + uri.search)).text());
+      const vp = await fixture.presentation(created.jwt, [credential.token]);
+      assert.equal((await submit(created, vp)).status, 200);
+      const before = (await poll(created.state)).body;
+      assert.equal(before.credentials[0].attributes.holderName, 'Ada Lovelace');
+      assert.equal(before.withdrawn_at, null);
+      assert.ok(!(await stored(created.state)).nonce_digest.includes(Buffer.from(nonce)));
+
+      // Neither the state in the QR code nor a nonce nobody answered takes anything back.
+      for (const wrong of [second.nonce as string, created.state, randomUUID()])
+        assert.equal((await withdraw({ nonce: wrong })).status, 404);
+      for (const malformed of [
+        {},
+        { nonce: '' },
+        [
+          ['nonce', nonce],
+          ['nonce', nonce],
+        ] as [string, string][],
+      ])
+        assert.equal((await withdraw(malformed)).status, 400);
+      assert.ok((await stored(created.state)).attributes_encrypted);
+
+      assert.equal((await withdraw({ nonce })).status, 200);
+      const after = (await poll(created.state)).body;
+      assert.equal(after.credentials[0].attributes, null);
+      assert.equal(after.attributes_until, null);
+      assert.ok(Date.parse(after.withdrawn_at) >= Date.parse(after.created_at));
+      assert.equal(after.outcome, 'VALID');
+      assert.deepEqual(after.checks, before.checks);
+      assert.equal((await stored(created.state)).attributes_encrypted, null);
+      // Asked again, for an answer that was lost on the way: the same, and the same time.
+      assert.equal((await withdraw({ nonce })).status, 200);
+      assert.equal((await poll(created.state)).body.withdrawn_at, after.withdrawn_at);
+      // It is no second chance to present.
+      assert.equal((await submit(created, vp)).status, 400);
+
+      // A relying party reads it through its API as well.
+      const asked = await request('/verifier/v1/presentation-requests/', 'POST', {}, key);
+      const object = new URL(new URL(asked.body.request_uri).searchParams.get('request_uri')!);
+      const jwt = decodeJwt(await (await fetch(origin + object.pathname + object.search)).text());
+      const answered = await submit(
+        { ...asked.body, queryId: created.queryId },
+        await fixture.presentation(jwt, [credential.token]),
+      );
+      assert.equal(answered.status, 200);
+      assert.equal((await withdraw({ nonce: jwt.nonce as string })).status, 200);
+      const read = await request(
+        '/verifier/v1/presentation-requests/' + asked.body.state + '/',
+        'GET',
+        undefined,
+        key,
+      );
+      assert.equal(read.body.result, 'VALID');
+      assert.equal(read.body.credentials[0].attributes, null);
+      assert.ok(read.body.withdrawn_at);
+    },
+  );
+
+  await context.test(
     'foreign operator requests/results, live verifier roles and foreign nonce/state',
     async () => {
       const created = await offer();

@@ -126,7 +126,7 @@ export default function ScanHolder(options) {
         if (!live()) return;
         if (outcome.status === 'done') {
           setPhase('idle');
-          onResult(outcome);
+          onResult({ ...outcome, state });
         } else if (outcome.status === 'pending') {
           setPhase('pending');
           timer.current = setTimeout(poll, POLL_MS);
