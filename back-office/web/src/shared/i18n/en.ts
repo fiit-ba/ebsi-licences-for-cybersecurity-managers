@@ -347,8 +347,8 @@ export default {
   'Ako to skúsiť': 'How to try it',
   'V peňaženke': 'In the wallet',
   nestačí: 'it is not enough to',
-  'otvoriť kartu „Prezentácie" — tá je len zoznamom už vykonaných predložení a pri našom toku ostáva prázdna. Predkladá sa naskenovaním tejto žiadosti tlačidlom':
-    'open the “Presentations” tab — it only lists presentations already made and stays empty in this flow. You present by scanning this request with the button',
+  'otvoriť kartu „Prezentácie" — tá je len zoznamom už vykonaných predložení, kde ich držiteľ môže odvolať. Predkladá sa naskenovaním tejto žiadosti tlačidlom':
+    'open the “Presentations” tab — it only lists presentations already made, where the holder can withdraw them. You present by scanning this request with the button',
   Skenovať: 'Scan',
   'na karte „Licencie".': 'on the “Licenses” tab.',
   'Certifikát je platný: všetky podmienky 6.3 sú splnené.':
@@ -389,6 +389,8 @@ export default {
     'For the certificate that decided the outcome. The result is VALID only if all of them hold; “—” means the verification did not reach the condition.',
   'Z prezentácie sa nikdy neukladá samotná prezentácia ani DID držiteľa (komponent 1.2). Údaje certifikátu sa ukážu len na krátky čas a potom sa zmažú; výsledok a dôkazy k nemu zostávajú.':
     "Neither the presentation itself nor the holder's DID is ever stored (component 1.2). The certificate's data is shown only briefly and then deleted; the result and its evidence remain.",
+  'Držiteľ {0} odvolal sprístupnenie údajov a tie sa vymazali. Výsledok a dôkazy k nemu zostávajú.':
+    'On {0} the holder withdrew access to the data, and they were deleted. The result and its evidence remain.',
   'Predložené údaje': 'Presented data',
   'Zobrazené do': 'Shown until',
   ', potom sa zmažú (komponent 1.2).': ', then deleted (component 1.2).',
@@ -1112,6 +1114,10 @@ export default {
     'The ledger revocation of certificate {0}, revoked before it was collected, lapsed (proposal #{1}). It has been proposed again.',
   'Rozhodnutie #{0} ({1}) o certifikáte {2} na ledgeri vypršalo; rozhodnúť treba znova.':
     'Decision #{0} ({1}) on certificate {2} lapsed on the ledger; it must be decided again.',
+  'Rozhodnutie #{0} ({1}) o certifikáte {2} sa na ledgeri vykonalo skôr, než ho zastavilo zamietnutie alebo stiahnutie v back-office. Platí; zmení ho len nové rozhodnutie.':
+    'Decision #{0} ({1}) on certificate {2} was executed on the ledger before its rejection or withdrawal in the back office could stop it. It is in force; only a new decision changes it.',
+  'Rozhodnutie #{0} ({1}) o certifikáte {2} sa na ledgeri vykonalo podpismi kvóra bez schválenia druhým správcom statusov v back-office. Platí; zmení ho len nové rozhodnutie.':
+    'Decision #{0} ({1}) on certificate {2} was executed on the ledger by the signatures of its quorum, without the approval of a second status manager in the back office. It is in force; only a new decision changes it.',
   'Rozhodnutie sa navrhlo znova súčasnými kľúčmi TI.':
     "The decision was proposed again with the TI's current keys.",
   'Akreditácia TI {0} končí {1}. Potom ju kontrakt riadenia nepovažuje za akreditovanú.':

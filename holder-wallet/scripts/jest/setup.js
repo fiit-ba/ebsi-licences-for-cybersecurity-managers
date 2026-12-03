@@ -166,3 +166,7 @@ jest.mock('@react-navigation/native', () => {
 // in Jest (design decisions D33); the exchange itself is tested without a socket.
 jest.mock('react-native-tcp-socket', () => ({ __esModule: true, default: { createServer: jest.fn() } }))
 jest.mock('expo-network', () => ({ getIpAddressAsync: jest.fn(async () => '192.168.1.50') }))
+jest.mock('expo-screen-capture', () => ({
+  preventScreenCaptureAsync: jest.fn(async () => {}),
+  allowScreenCaptureAsync: jest.fn(async () => {}),
+}))

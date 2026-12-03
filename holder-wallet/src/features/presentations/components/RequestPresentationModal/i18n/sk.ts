@@ -1,7 +1,11 @@
 const localeSK = {
   TITLE: 'Predložiť licencie',
   DESCRIPTION:
-    'Bolo vyžiadané povolenie predložiť overiteľné údaje z vašich licencií. Nižšie si vyberiete, ktoré licencie chcete predložiť; overovateľ získa prístup len k údajom, ktoré mu poskytnete. Prístup k predloženým údajom môžete kedykoľvek odvolať v zozname prezentácií.',
+    'Bolo vyžiadané povolenie predložiť overiteľné údaje z vašich licencií. Nižšie si vyberiete, ktoré licencie chcete predložiť; overovateľ získa prístup len k údajom, ktoré mu poskytnete.',
+  // Added to DESCRIPTION, by what the verifier's request says (app/openid/withdrawPresentations.ts)
+  WITHDRAWABLE:
+    'Prístup k predloženým údajom môžete neskôr odvolať v zozname prezentácií; čo si overovateľ dovtedy zapíše, už vziať späť nemožno.',
+  NOT_WITHDRAWABLE: 'Tento overovateľ neprijíma odvolanie prístupu z aplikácie.',
   SELECT_CREDENTIAL_DESCRIPTION:
     'Vyberte požadovaný počet licencií. Počítadlo ukazuje, koľko z nich ešte treba vybrať:',
   SELECTED_COUNT: 'Vybrané: {{selected}} z {{required}}',

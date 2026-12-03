@@ -65,10 +65,12 @@ export const OutcomeCertificate = ({
   credential,
   heading,
   attributesUntil,
+  withdrawnAt,
 }: {
   credential: CredentialEvidence
   heading: string
   attributesUntil: string | null
+  withdrawnAt?: string | null
 }) => {
   const { t } = useTranslation(SCREEN.Verify)
   const attributes = inClaimOrder(Object.entries(credential.attributes ?? {})).filter(([key]) => key !== 'id')
@@ -101,7 +103,9 @@ export const OutcomeCertificate = ({
           )}
         </>
       ) : (
-        <Text style={styles.muted}>{t(hidden)}</Text>
+        <Text style={styles.muted}>
+          {withdrawnAt ? t(VerifyI18nKeys.ATTRIBUTES_WITHDRAWN, { date: when(withdrawnAt) }) : t(hidden)}
+        </Text>
       )}
       <View style={styles.divider} />
       <Row label={t(VerifyI18nKeys.VALID_FROM)} value={when(credential.valid_from)} />

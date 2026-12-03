@@ -433,6 +433,31 @@
     },
     {
       "type": "library",
+      "bom-ref": "pkg:cocoapods/ExpoScreenCapture@57.0.4",
+      "name": "ExpoScreenCapture",
+      "version": "57.0.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:cocoapods/ExpoScreenCapture@57.0.4",
+      "properties": [
+        {
+          "name": "atest:use",
+          "value": "production"
+        },
+        {
+          "name": "atest:provided-by",
+          "value": "expo-screen-capture"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "pkg:cocoapods/ExpoSplashScreen@57.0.10",
       "name": "ExpoSplashScreen",
       "version": "57.0.10",
@@ -28780,6 +28805,39 @@
         {
           "type": "distribution",
           "url": "https://registry.yarnpkg.com/expo-network/-/expo-network-57.0.3.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "atest:use",
+          "value": "production"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/expo-screen-capture@57.0.4",
+      "name": "expo-screen-capture",
+      "version": "57.0.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d3cf9b1e136710a00108d07af3b2cc6103e154bdb4d1ec600aa35d1e7124028d14c92f9237c93e961f70f5b27eb40998a466bbea8fa145832ac29bfba013c438"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/expo-screen-capture@57.0.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.yarnpkg.com/expo-screen-capture/-/expo-screen-capture-57.0.4.tgz"
         }
       ],
       "properties": [
