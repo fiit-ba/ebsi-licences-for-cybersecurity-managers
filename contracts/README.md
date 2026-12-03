@@ -106,10 +106,10 @@ A deployed contract knows no TI. Each TI is set up afterwards with `addTi`
 
 In the Professional License Registry repository, to start the chain again, run
 `docker compose down`, empty `data/validator1` to `data/validator4`, run
-`docker compose up -d`, deploy, and run `infra/bootstrap.sh`. Bootstrap hands
-both contracts from the development TAO key to the TAO's KMS key, and the
-back-office then sets each TI up on the new contract with its KMS keys for
-roles A and B.
+`docker compose up -d`, deploy, and run `infra/bootstrap.sh`. Bootstrap lists the
+TAO's KMS key in the TAO's DID, so it acts as the TAO on the new governance
+contract with nothing handed over, and the back-office then sets each TI up there
+with its KMS keys for roles A and B.
 
 ## Going to production on EBSI
 
@@ -880,8 +880,9 @@ back-office signs only the exact call recorded beforehand: this contract, that
 function with those arguments, this chain, no value, and only once
 (`back-office/server/keys/ledger-signing.ts`).
 Role C belongs to the supervisory authority: any valid key of its DID signs, from
-its own wallet; no part of this stack holds one (component 10.2). The TAO's key,
-which owns both contracts, sets each TI up with `addTi`.
+its own wallet; no part of this stack holds one (component 10.2). The TAO sets each
+TI up with `addTi`, with any key the DID Registry lists for its DID; neither contract
+has an owner once the two are linked.
 
 Collection records a certificate on the registry
 (`back-office/server/issuance/governance-ledger.ts`); status decisions travel

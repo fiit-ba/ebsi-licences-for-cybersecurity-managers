@@ -4,20 +4,23 @@
 
 import { t } from '../../../shared/i18n/index.ts';
 import Button from '../../../shared/ui/Button.tsx';
-import { OPEN, same, when } from '../governanceFormat.ts';
+import { OPEN, quorumHolds, same, when } from '../governanceFormat.ts';
 
 /**
  * Only the votes the contract would accept from this voter right now - for a
  * status proposal and a rule change alike. `signBlocked` and `vetoBlocked`
  * say why the back-office or the contract would refuse one.
  * A role signs a ballot once (`RoleAlreadySigned`): a key whose role already has a signature that
- * counts is not offered the signature, whichever key of the role gave it.
- * @param options - Existing component inputs: {p, voter, voterRole, canAct, isSigner, busy, onVote, signBlocked = '', vetoBlocked = ''}.
+ * counts is not offered the signature, whichever key of the role gave it. An approved one whose
+ * quorum no longer holds is offered for signature again. `stopped` says why it cannot go on at all
+ * for now (the TI is not accredited): then it can only be vetoed.
+ * @param options - Existing component inputs: {p, policy, voter, voterRole, canAct, isSigner, busy, onVote, signBlocked = '', vetoBlocked = '', stopped = ''}.
  * @returns The rendered React content.
  */
 export default function VoteButtons(options) {
   const {
     p,
+    policy,
     voter,
     voterRole = '',
     canAct,
@@ -26,6 +29,7 @@ export default function VoteButtons(options) {
     onVote,
     signBlocked = '',
     vetoBlocked = '',
+    stopped = '',
   } = options;
 
   const now = Date.now() / 1000;
@@ -33,18 +37,27 @@ export default function VoteButtons(options) {
   const roleSigned = !signed && Boolean(voterRole) && (p.rolesSigned ?? []).includes(voterRole);
   const running = (kind) => busy === `${p.id}:${kind}`;
   const locked = Boolean(busy) || !canAct;
+  const lost = p.state === 'APPROVED' && !quorumHolds(p, policy);
   const buttons = [];
 
-  if (p.state === 'PROPOSED') {
+  if (p.state === 'PROPOSED' || lost) {
     buttons.push(
       <Button
         key="sign"
         size="sm"
-        disabled={locked || !isSigner || signed || roleSigned || Boolean(signBlocked)}
+        disabled={
+          locked || !isSigner || signed || roleSigned || Boolean(signBlocked) || Boolean(stopped)
+        }
         title={
-          roleSigned
+          stopped ||
+          (roleSigned
             ? t('Za rolu {0} už návrh podpísal iný kľúč; rola podpisuje raz.', [voterRole])
-            : signBlocked
+            : signBlocked ||
+              (lost
+                ? t(
+                    'Návrh bol schválený, no kvórum už nedrží: niektorý kľúč bol vymenený alebo ho register DID už neuvádza. Nový podpis kvórum obnoví a časový zámok beží odznova.',
+                  )
+                : ''))
         }
         onClick={() => onVote(p, 'sign')}
       >
@@ -60,14 +73,14 @@ export default function VoteButtons(options) {
       </Button>,
     );
   }
-  if (p.state === 'APPROVED') {
+  if (p.state === 'APPROVED' && !lost) {
     const waiting = p.executableAt > now;
     buttons.push(
       <Button
         key="execute"
         size="sm"
-        disabled={locked || !isSigner || waiting}
-        title={waiting ? t('Časový zámok platí do {0}', [when(p.executableAt)]) : ''}
+        disabled={locked || !isSigner || waiting || Boolean(stopped)}
+        title={stopped || (waiting ? t('Časový zámok platí do {0}', [when(p.executableAt)]) : '')}
         onClick={() => onVote(p, 'execute')}
       >
         {running('execute')

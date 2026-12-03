@@ -751,6 +751,16 @@ export default function LifecycleTab(options) {
                       : item.onchain_proposal_id
                         ? t('na chaine #{0}', [item.onchain_proposal_id])
                         : t('čaká na schválenie')}
+                    {item.blocked_by_proposal && (
+                      <div
+                        className="muted"
+                        title={t(
+                          'Kontrakt drží pre certifikát vždy len jeden návrh a tento otvoril niekto mimo back-office. Rozhodnutie sa na chain dostane, keď sa tamten vykoná, vetuje alebo vyprší; ak ho otvoril kompromitovaný kľúč, požiadajte rolu s právom veta, aby ho zrušila.',
+                        )}
+                      >
+                        ⚠ {t('blokuje ho iný návrh na chaine #{0}', [item.blocked_by_proposal])}
+                      </div>
+                    )}
                   </td>
                   <td>
                     {managesStatus && !item.approved ? (

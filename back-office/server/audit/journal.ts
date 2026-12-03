@@ -136,7 +136,7 @@ const fields: Record<string, readonly string[]> = {
   'group.created': ['group_id', 'permissions'],
   'group.updated': ['group_id', 'permissions', 'version'],
   'group.deleted': ['group_id'],
-  'organization.selected': ['schemas', 'did'],
+  'organization.selected': ['schemas', 'did', 'former_organization_id'],
   'organization.invited': [],
   'organization.lifespan': ['accredited_until'],
   'organization.grants_removed': ['schema_ids'],

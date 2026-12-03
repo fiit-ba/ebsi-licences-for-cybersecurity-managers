@@ -14,6 +14,7 @@ interface StandingRow {
   id: string;
   credential_id: string;
   issuer_did: string;
+  issuer_id: string;
   status_key: Buffer;
   credential_hash: Buffer;
   valid_from: Date | null;
@@ -46,7 +47,8 @@ function standing(record: LedgerRecord, row: StandingRow) {
  * Create a bounded background refresh for collected certificate standing.
  *
  * @param database - PostgreSQL pool.
- * @param ledger - Ledger status reader.
+ * @param ledger - Ledger status reader; the issuing organization tells which registry holds the
+ * record when another TAO has taken the TI over since.
  * @returns A job refreshing at most 48 stale rows with eight concurrent reads.
  * @throws Database errors from the returned job.
  * @remarks Ledger failures become unknown. Conditional updates cannot overwrite newer observations
@@ -54,7 +56,9 @@ function standing(record: LedgerRecord, row: StandingRow) {
  */
 export function postgresStandingRefresh(
   database: Pool,
-  ledger: { status(key: string, issuerDid: string): Promise<LedgerRecord> },
+  ledger: {
+    status(key: string, issuerDid: string, organizationId?: string): Promise<LedgerRecord>;
+  },
 ) {
   /**
    * Refresh a bounded batch while retaining concurrent invalidation ordering.
@@ -64,7 +68,7 @@ export function postgresStandingRefresh(
    */
   async function refreshStanding() {
     const { rows } = await database.query<StandingRow>(`
-      SELECT c.id, c.credential_id, c.issuer_did, c.status_key, c.credential_hash,
+      SELECT c.id, c.credential_id, c.issuer_did, c.issuer_id, c.status_key, c.credential_hash,
         c.valid_from, c.valid_until, statement_timestamp() AS started_at
       FROM registered_licences c
       JOIN credential_tokens token ON token.licence_id = c.id AND token.redeemed_at IS NOT NULL
@@ -77,7 +81,11 @@ export function postgresStandingRefresh(
           let state: ReturnType<typeof standing> = 'unknown';
           try {
             state = standing(
-              await ledger.status('0x' + row.status_key.toString('hex'), row.issuer_did),
+              await ledger.status(
+                '0x' + row.status_key.toString('hex'),
+                row.issuer_did,
+                row.issuer_id,
+              ),
               row,
             );
           } catch {

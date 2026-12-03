@@ -11,6 +11,7 @@ import {
   type GovernanceConfiguration,
   type GovernancePolicy,
 } from './admin-policy.ts';
+import { didControl, sharedKeysOf, type SharedKey } from '../../shared/ti-standing.ts';
 import { tiIdOf } from './ti-governance.ts';
 
 /** A rule change as read from the contract, with its TI and the rules it would change. */
@@ -25,6 +26,11 @@ export interface AdminProposalView {
 export interface GovernanceTransaction {
   transactionHash: string;
   id?: string;
+  /**
+   * The quorum a signature completed: when its decision can be carried out (Unix seconds), and
+   * whether it applied at once. Absent when the transaction completed none.
+   */
+  quorum?: { executableAt: number; executed: boolean };
 }
 /** Per-TI governance reads and the TIs' body-key writes the console may request. */
 export interface ConsoleLedger {
@@ -33,6 +39,8 @@ export interface ConsoleLedger {
   chainId: number;
   addresses(issuerDid: string): Promise<Record<string, string>>;
   configuration(issuerDid: string): Promise<GovernanceConfiguration>;
+  /** The cosigners whose DID lists a key about to become the TI's (`CosignerSharesSignerKey`). */
+  sharedWithCosigners(issuerDid: string, address: string): Promise<SharedKey[]>;
   adminProposal(id: string): Promise<AdminProposalView>;
   proposalIssuer(id: string): Promise<string>;
   confirmedTransaction(
@@ -146,15 +154,21 @@ export function consoleLedger(options: {
   /**
    * Read one TI's rules in one call.
    * @param issuerDid - The TI.
-   * @returns Signers with roles, policies, roles present, TTL and version.
+   * @returns Signers with roles and whether their keys are live, policies, roles present, TTL and
+   * version.
    * @throws RPC errors; UnknownTi for a TI not set up.
    */
   async function configuration(issuerDid: string): Promise<GovernanceConfiguration> {
-    const value = await reader.getTi(tiIdOf(issuerDid));
+    const tiId = tiIdOf(issuerDid);
+    const value = await reader.getTi(tiId);
+    const held = await Promise.all(
+      [...value.signers].map((address: string) => reader.roleOf(tiId, address)),
+    );
     return {
       signers: [...value.signers].map((address: string, index: number) => ({
         address,
         role: governanceRoles[Number(value.roles[index]) - 1],
+        live: Number(held[index]) !== 0,
       })),
       cosignerRoles: [...value.cosigners].map(
         (cosigner: { role: bigint }) => governanceRoles[Number(cosigner.role) - 1],
@@ -183,6 +197,26 @@ export function consoleLedger(options: {
     registry,
     chainId,
     configuration,
+    /**
+     * The cosigners whose DID lists a key, itself or through a controller.
+     * @param issuerDid - The TI.
+     * @param address - The key about to become the TI's.
+     * @returns Each such cosigner and how it lists the key.
+     */
+    async sharedWithCosigners(issuerDid, address) {
+      const value = await reader.getTi(tiIdOf(issuerDid));
+      const cosigners = [...value.cosigners].map((cosigner: { did: string; role: bigint }) => ({
+        did: String(cosigner.did),
+        role: governanceRoles[Number(cosigner.role) - 1],
+      }));
+      const shared = await sharedKeysOf(
+        didControl(provider, await reader.didRegistry()),
+        issuerDid,
+        [{ address, role: '' }],
+        cosigners,
+      );
+      return shared.filter((key) => key.owner === 'ti');
+    },
     /**
      * The TI a status proposal belongs to.
      * @param id - On-chain proposal id.
@@ -291,7 +325,7 @@ export function consoleLedger(options: {
      * @param role - A or B.
      * @param functionName - Contract function.
      * @param args - Its arguments.
-     * @returns The transaction hash and any created proposal id.
+     * @returns The transaction hash, any created proposal id and any quorum it completed.
      */
     async transact(issuerDid, role, functionName, args) {
       if (!['A', 'B'].includes(role)) throw new Error('The role key is not held here.');
@@ -311,13 +345,24 @@ export function consoleLedger(options: {
       if (!receipt || receipt.status !== 1)
         throw new Error('Governance transaction is unconfirmed.');
       let id: string | undefined;
+      let executableAt: number | undefined;
+      let executed = false;
       for (const log of receipt.logs) {
         if (getAddress(log.address) !== contract) continue;
         const event = writer.interface.parseLog(log);
         if (event?.name === 'AdminProposalCreated') id = event.args.adminProposalId.toString();
         if (event?.name === 'ProposalCreated') id = event.args.proposalId.toString();
+        // A reached quorum need not apply at once, whatever the timelock is now: a timelock held
+        // from an earlier quorum still runs.
+        if (event?.name === 'AdminQuorumReached' || event?.name === 'QuorumReached')
+          executableAt = Number(event.args.executableAt);
+        if (event?.name === 'AdminProposalExecuted') executed = true;
       }
-      return { transactionHash: transaction.hash, id };
+      return {
+        transactionHash: transaction.hash,
+        id,
+        ...(executableAt === undefined ? {} : { quorum: { executableAt, executed } }),
+      };
     },
   };
 }

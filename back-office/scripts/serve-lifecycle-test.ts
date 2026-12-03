@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { testLedger } from '../server/lifecycle/fixtures/ledger.ts';
 import { lifecycleFixture } from '../server/lifecycle/fixtures/runtime.ts';
 import { backOfficeServer } from '../server/http/app.ts';
 import { loadConsoleAssets } from '../server/http/console.ts';
@@ -19,6 +20,8 @@ import { governanceWatch } from '../server/lifecycle/governance-watch.ts';
 import { postgresTrustChain } from '../server/accreditation/chain.ts';
 import pg from 'pg';
 
+// The watcher reads the shared test ledger from here on, not what earlier checks did there.
+const start = await (await testLedger()).provider.getBlockNumber();
 const fixture = await lifecycleFixture('browser.lifecycle');
 // Normal reads use live views. The negative browser case replaces these with
 // damaged fixture copies; immutable public history is never edited or erased.
@@ -34,7 +37,7 @@ const { network } = fixture;
 const watcher = governanceWatch(fixture.database, {
   chainId: network.chainId,
   provider: network.provider,
-  contracts: async () => [{ governance: network.governance, block: 0 }],
+  contracts: async () => [{ governance: network.governance, block: start }],
   ledgerFor: async () => fixture.ledger,
   supervisorDid: network.supervisorDid,
   protection: fixture.protection,
@@ -47,7 +50,7 @@ const cosigners = postgresCosigners(fixture.database, {
     taoDid: network.taoDid,
     governance: network.governance,
     registry: network.registry,
-    block: 0,
+    block: start,
   }),
   // The development TAO key, a key of the TAO DID the governance contract was deployed for.
   taoSigner: async () => network.tao,

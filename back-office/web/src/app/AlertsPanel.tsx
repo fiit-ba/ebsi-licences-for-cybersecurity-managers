@@ -93,13 +93,85 @@ export function alertText(alert) {
           );
     case 'orphan_closed':
       return (
-        t('Návrh #{0}, ktorý otvoril vymenený alebo odobratý kľúč, bol uzavretý.', [d.ballot_id]) +
-        (d.reopened_case ? ' ' + t('Rozhodnutie sa navrhlo znova súčasnými kľúčmi TI.') : '')
+        t(
+          'Návrh #{0}, ktorý otvoril kľúč bez roly (vymenený, odobratý alebo vypršaný), bol uzavretý.',
+          [d.ballot_id],
+        ) + (d.reopened_case ? ' ' + t('Rozhodnutie sa navrhlo znova súčasnými kľúčmi TI.') : '')
       );
     case 'accreditation_ending':
       return t(
         'Akreditácia TI {0} končí {1}. Potom ju kontrakt riadenia nepovažuje za akreditovanú.',
         [org, d.accredited_until ? formatDate(new Date(d.accredited_until)) : ''],
+      );
+    case 'accreditation_lost':
+      return d.cause === 'tao'
+        ? t(
+            'TAO ({1}) stratil akreditáciu: jeho kontrakt dobieha. Certifikáty TI {0} sa na ňom už len pozastavujú a odnímajú.',
+            [org, d.tao_did],
+          )
+        : d.cause === 'withdrawn'
+          ? t(
+              'TI {0} bola odňatá akreditácia v registri dôveryhodných vydavateľov: jej certifikáty neplatia, na kontrakte sa už len pozastavujú a odnímajú.',
+              [org],
+            )
+          : t(
+              'Akreditácia TI {0} na kontrakte skončila: kým ju TAO nepredĺži, jej certifikáty neplatia a na kontrakte sa len pozastavujú a odnímajú.',
+              [org],
+            );
+    case 'signer_key_expiring':
+      return (
+        t('Kľúču roly {0} TI {1} ({2}) končí platnosť v registri DID {3}. Potom stratí rolu.', [
+          d.role,
+          org,
+          d.signer,
+          date(d.expires_at),
+        ]) + (d.last_of_role ? ' ' + t('Je to posledný platný kľúč tejto roly.') : '')
+      );
+    case 'signer_key_lapsed':
+      return (
+        t('Kľúč roly {0} TI {1} ({2}) už register DID neuvádza: rolu nemá.', [
+          d.role,
+          org,
+          d.signer,
+        ]) +
+        ' ' +
+        (d.role_present
+          ? t('Rolu má ešte iný kľúč TI; tento možno odobrať.')
+          : t('Za rolu teraz nepodpíše nikto. Obnovte kľúč v DID dokumente TI alebo ho vymeňte.'))
+      );
+    case 'cosigner_key_shared':
+      return (
+        (d.owner === 'ti'
+          ? t('DID spolupodpisovateľa {0} (rola {1}) ovláda aj kľúč {2}, ktorý patrí TI {3}.', [
+              d.cosigner_did,
+              d.cosigner_role,
+              d.signer,
+              org,
+            ])
+          : t(
+              'DID spolupodpisovateľa {0} (rola {1}) uvádza aj kľúč {2}, ktorý patrí {3} (rola {4}): podpisuje v role {1}, nie {4}.',
+              [d.cosigner_did, d.cosigner_role, d.signer, d.owner_did, d.owner_role],
+            )) +
+        ' ' +
+        (d.through_controller
+          ? t('Je to cez správcu DID {0}; treba ho odstrániť.', [d.through_controller])
+          : t('Záznam treba z toho DID odstrániť, dovtedy podpisujte iným kľúčom.'))
+      );
+    case 'signature_role_mismatch':
+      return t(
+        'Podpis kľúča {0} na návrhu #{1} TI {2} sa počíta v role {3}, hoci kľúč uvádzajú DID viacerých spolupodpisovateľov ({4}). Podpisujte kľúčom, ktorý uvádza len vaše DID.',
+        [
+          d.signer,
+          d.ballot_id,
+          org,
+          d.role,
+          (d.listed_by ?? []).map((c) => `${c.role}: ${c.did}`).join(', '),
+        ],
+      );
+    case 'proposal_blocked':
+      return t(
+        'Rozhodnutie ({0}) o certifikáte {1} čaká: jediné miesto na návrh drží na kontrakte návrh #{2}, ktorý otvoril kľúč {3} mimo back-office. Ak nemá čo rozhodovať, nechajte ho vetovať.',
+        [action, d.credential_id, d.blocking_proposal, d.proposer],
       );
     case 'supervisor_request':
       return t('Dozorný orgán žiada {0} certifikátu {1}.', [action, d.credential_id]);

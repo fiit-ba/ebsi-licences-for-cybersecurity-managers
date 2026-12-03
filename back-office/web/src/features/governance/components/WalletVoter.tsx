@@ -13,14 +13,25 @@ import FormActions from '../../../shared/ui/FormActions.tsx';
 import KeyValue from '../../../shared/ui/KeyValue.tsx';
 import Notice from '../../../shared/ui/Notice.tsx';
 import { t } from '../../../shared/i18n/index.ts';
+import NewKeyCheck from './NewKeyCheck.tsx';
 
 /**
  * Render wallet connection, signer identity and the existing wrong-network guidance.
- * @param options - Existing component inputs: {wallet, wrongChain, isSigner, label, error, onConnect, onSwitch}.
+ * @param options - Existing component inputs: {wallet, wrongChain, isSigner, label, listedBy, tis, error, onConnect, onSwitch}.
  * @returns The rendered React content.
  */
 export default function WalletVoter(options) {
-  const { wallet, wrongChain, isSigner, label, error, onConnect, onSwitch } = options;
+  const {
+    wallet,
+    wrongChain,
+    isSigner,
+    label,
+    listedBy = [],
+    tis = [],
+    error,
+    onConnect,
+    onSwitch,
+  } = options;
 
   if (!isBrowserWalletAvailable()) {
     return (
@@ -84,7 +95,17 @@ export default function WalletVoter(options) {
           )}
         </Notice>
       )}
+      {listedBy.length > 1 && (
+        <Notice tone="warn">
+          {t(
+            'Tento kľúč uvádzajú DID viacerých spolupodpisovateľov: {0}. Podpíše v role {1}, nie v ostatných. Ak to nie je vaša rola, niekto uviedol váš kľúč vo svojom DID: podpíšte iným kľúčom, ktorý uvádza len vaše DID.',
+            [listedBy.map((c) => `${c.role} · ${c.did}`).join(', '), listedBy[0].role],
+          )}
+        </Notice>
+      )}
       {error && <Notice tone="err">{error}</Notice>}
+
+      <NewKeyCheck tis={tis} />
 
       <p className="footnote">
         {t(

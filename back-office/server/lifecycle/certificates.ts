@@ -137,6 +137,8 @@ export function postgresCertificateList(
             (${statusManagerAccess}) AS can_manage,
             (${emergencyAccess}) AS can_emergency,
             (${pendingEmergency}) AS emergency_pending,
+            COALESCE(LEAST(ti.revoked_at, tao.revoked_at, root.revoked_at, ti.accredited_until)
+              <= statement_timestamp(), false) AS issuer_unaccredited,
             EXISTS (
               SELECT 1 FROM operator_accounts a JOIN operator_roles role ON role.account_id = a.id
               WHERE a.id = $1 AND a.active AND role.role = 'plr_issuer' AND ti.account_id = a.id
@@ -202,7 +204,11 @@ export function postgresCertificateList(
             issued_at: row.created_at,
             valid_until: row.valid_until,
             collected: row.collected,
-            allowed_actions: statusActions(row.state),
+            // An issuer without accreditation lowers trust, never raises it: its certificates are
+            // still suspended and revoked, not reinstated.
+            allowed_actions: statusActions(row.state).filter(
+              (action) => action !== 'reinstate' || !row.issuer_unaccredited,
+            ),
             has_open_proposal: row.has_open_proposal,
             ledger_revocation_pending: row.ledger_revocation_pending,
             ledger_revocation_stopped: row.ledger_revocation_stopped,

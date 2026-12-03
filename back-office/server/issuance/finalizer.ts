@@ -63,7 +63,7 @@ export function certificateFinalizer(options: FinalizerOptions) {
   ): Promise<PreparedFinalization> {
     const issuer = certificate.issuer_did;
     // The certificate registry of the TI's TAO keeps the record.
-    const contract = (await ledger.contractFor(issuer)).toLowerCase();
+    const contract = (await ledger.contractFor(issuer, certificate.issuer_id)).toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(contract))
       throw new Error('The TI has no certificate registry to record its certificates in.');
     const schemaId = schemaAddress(certificate.tsr_id);
