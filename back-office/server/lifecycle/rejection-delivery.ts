@@ -5,13 +5,17 @@ import { transaction } from '../adapters/transaction.ts';
 import { appendAudit } from '../audit/journal.ts';
 import { reasonCommitment, type Protection } from '../issuance/protection.ts';
 import type { GovernanceActions } from './governance.ts';
+import type { StatusAction } from '../../shared/certificate-status.ts';
+import { adoptExecution, alertExecution, anchorExecution, standingAfter } from './in-force.ts';
+import { statusActions } from './proposals.ts';
 
 /**
  * Retry the veto of a locally rejected case independently of local approval.
  * @param database - PostgreSQL pool.
  * @param governance - Exact pinned proposal/cancellation adapter.
  * @param protection - Private reason decryption.
- * @returns A bounded worker preserving rejection even when external execution wins the race.
+ * @returns A bounded worker keeping the rejection on record even when execution on the ledger wins
+ * the race; the executed decision is in force all the same.
  */
 export function postgresRejectionDelivery(
   database: Pool,
@@ -53,7 +57,8 @@ export function postgresRejectionDelivery(
           return;
         const record = (
           await client.query(
-            `SELECT p.*,c.credential_id,c.issuer_did,c.issuer_id,c.licence_number,c.status_key,c.credential_hash
+            `SELECT p.*,c.credential_id,c.issuer_did,c.issuer_id,c.licence_number,c.status_key,c.credential_hash,
+        c.local_standing AS registry_state
         FROM licence_status_proposals p JOIN registered_licences c ON c.id=p.licence_id
         WHERE p.id=$1 AND p.rejected_at IS NOT NULL AND p.rejection_delivered_at IS NULL
         AND ($2::boolean OR p.delivery_attempted_at IS NULL OR p.delivery_attempted_at<clock_timestamp()-interval '15 seconds') FOR UPDATE OF p`,
@@ -67,6 +72,7 @@ export function postgresRejectionDelivery(
         );
         let result;
         let contract: string;
+        let note: string;
         try {
           // The case went to the governance contract of the TAO the licence was issued under.
           contract = await governance.contractFor(record.issuer_did, record.issuer_id);
@@ -76,6 +82,7 @@ export function postgresRejectionDelivery(
           )
             return;
           const privateReason = await openReason(record, protection);
+          note = privateReason.note;
           const hash = reasonCommitment(privateReason.code, privateReason.note, privateReason.salt);
           if (!hash.equals(record.reason_hash))
             throw new Error('The rejected reason no longer matches its commitment.');
@@ -107,19 +114,45 @@ export function postgresRejectionDelivery(
           failure = error;
           return;
         }
+        // The quorum can execute a decision before its rejection reaches the ledger. It is in force
+        // there, so it is here too: a licence the registry holds suspended must not read as valid.
+        const executed = result.state === 'executed';
+        const applied = executed && statusActions(record.registry_state).includes(record.action);
         await client.query(
           `UPDATE licence_status_proposals SET onchain_proposal_id=$2,onchain_state=$3,
         rejection_delivered_at=CASE WHEN $3 IN ('executed','cancelled','expired') THEN clock_timestamp() END,
+        applied_at=CASE WHEN $4::boolean THEN clock_timestamp() END,
         delivery_uncertain=false WHERE id=$1`,
-          [id, result.id, result.state],
+          [id, result.id, result.state, executed],
         );
-        if (record.onchain_state !== result.state)
+        if (applied) {
+          // Rejected: nobody here approved it, whoever decided it first.
+          const decided = { ...record, decision: 'rejected' as const };
+          await adoptExecution(client, decided);
+          await anchorExecution(client, protection, decided, { onchainId: result.id, note });
+        }
+        if (executed)
+          await alertExecution(client, {
+            organizationId: record.issuer_id,
+            contract,
+            onchainId: result.id,
+            action: record.action,
+            credentialId: record.credential_id,
+            stopped: true,
+          });
+        if (applied || record.onchain_state !== result.state)
           await appendAudit(client, {
-            event: 'governance.progress',
+            event: applied ? 'status.change_applied' : 'governance.progress',
             credentialId: record.credential_id,
             proposalId: id,
             detail: {
               action: record.action,
+              ...(applied
+                ? {
+                    from_state: record.registry_state,
+                    to_state: standingAfter[record.action as StatusAction],
+                  }
+                : {}),
               onchain_proposal_id: result.id,
               state: result.state,
               chain_id: governance.chainId,

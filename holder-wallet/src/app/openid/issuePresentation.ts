@@ -11,6 +11,7 @@ import { signJWT } from '@infrastructure/crypto/jwt'
 import { savePresentation } from '@infrastructure/persistence/keychain'
 import { bindingOfCredentials } from '@infrastructure/identity/binding/binding.service'
 import OpenIdService from '@infrastructure/openid/OpenIdService'
+import { withdrawalUriOf } from '@infrastructure/openid/openid.validator'
 import openIdI18nKeys from '@app/localization/i18n/keys'
 import { DcqlAnswer, ModalType, PresentationRequest } from '@infrastructure/openid/types'
 import { createVp, getTrustedFrameworkFromDid } from '@infrastructure/openid/utils'
@@ -35,16 +36,18 @@ const PRESENTATION_SECONDS = 600
 /**
  * Ask the holder what to present for a request, and sign it: one presentation per
  * certificate, keyed by the credential query it answers.
+ * @param withdrawable - Whether the verifier takes a later withdrawal, which the holder is told.
  */
 export const presentFor = async (
   request: Pick<PresentationRequest, 'client_id' | 'nonce' | 'dcql_query' | 'client_metadata'>,
   { t, showModal }: ModalType,
+  withdrawable = false,
 ): Promise<{ vpToken: Record<string, string[]>; presentations: string[] }> => {
   if (!t) throw new Error('Error translating')
   const answers = await new Promise<DcqlAnswer[]>((resolve, reject) =>
     showModal?.({
       Component: RequestPresentationModal,
-      modalProps: { dcqlQuery: request.dcql_query, verifier: request.client_metadata?.client_name },
+      modalProps: { dcqlQuery: request.dcql_query, verifier: request.client_metadata?.client_name, withdrawable },
       // It lists the holder's licences: closed when the wallet locks.
       closeOnLock: true,
       onAccept: resolve,
@@ -82,9 +85,10 @@ export const presentFor = async (
 export const issuePresentation = async (uri: string, { t, showModal }: ModalType) => {
   if (!t) throw new Error('Error translating')
   const request = await OpenIdService.getPresentationRequest(uri)
+  const withdrawalUri = withdrawalUriOf(request)
   let answer: Awaited<ReturnType<typeof presentFor>>
   try {
-    answer = await presentFor(request, { t, showModal })
+    answer = await presentFor(request, { t, showModal }, Boolean(withdrawalUri))
   } catch (error) {
     // Declined: the verifier is told at once (access_denied) instead of waiting for
     // the request to expire. Not when the wallet locked - the holder may come back.
@@ -97,6 +101,6 @@ export const issuePresentation = async (uri: string, { t, showModal }: ModalType
   if (!(await OpenIdService.sendPresentationResponse({ request, vpToken })))
     throw new Error(t(openIdI18nKeys.PRESENTATION_REFUSED))
   // Persist the unique signed VP events, not more copies of their source certificates.
-  for (const presentation of presentations) await savePresentation(presentation)
+  for (const presentation of presentations) await savePresentation(presentation, withdrawalUri)
   return t(openIdI18nKeys.SUCCESS_PRESENTATION)
 }

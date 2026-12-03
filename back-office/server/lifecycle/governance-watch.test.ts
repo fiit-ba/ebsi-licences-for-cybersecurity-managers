@@ -9,7 +9,7 @@ import { postgresStatusProposals } from './proposals.ts';
 import { postgresSupervisorRequests } from './supervisor-requests.ts';
 import { postgresLedgerRevocation } from './reopen.ts';
 import { storeReason } from './reason-storage.ts';
-import { gasAlertThreshold } from '../keys/ledger-signing.ts';
+import { gasAlertThreshold, lastSends } from '../keys/ledger-signing.ts';
 import { backOfficeServer } from '../http/app.ts';
 import { oversightRoutes } from '../http/oversight.ts';
 import { postgresAccounts } from '../identity/auth/accounts.ts';
@@ -390,6 +390,141 @@ test('the supervisory authority asks the TI to decide; the TI opens a case or de
   );
   assert.equal(mine?.declined, true);
   assert.equal(mine?.answer_note, 'already under review');
+});
+
+test("a case the contract's quorum executes is in force without the second approval here, and against a late rejection", async (context) => {
+  const { f, raised, tiId } = await watchedFixture();
+  context.after(() => f.close());
+  const proposals = postgresStatusProposals(f.database, {
+    protection: f.protection,
+    governanceEnabled: true,
+  });
+  const supervisor = f.contract.connect(f.supervisor) as typeof f.contract;
+  const standing = async () =>
+    (
+      await f.database.query('SELECT local_standing FROM registered_licences WHERE id=$1', [
+        f.certificate,
+      ])
+    ).rows[0].local_standing;
+  const caseOf = async (id: string) =>
+    (await f.database.query('SELECT * FROM licence_status_proposals WHERE id=$1', [id])).rows[0];
+  /**
+   * A case the TI's proposer opened, which the supervisory authority signs and executes on chain:
+   * roles A and C are two of three.
+   * @param action - The decision.
+   * @returns The case's id.
+   */
+  const executedByQuorum = async (action: 'suspend' | 'reinstate') => {
+    const { proposal_id: id } = await proposals.propose(f.accounts.proposer, {
+      credential_id: f.credential,
+      action,
+      reason_code: 'other',
+      reason_note: 'asked by the supervisory authority',
+    });
+    await f.deliver(id, 'propose');
+    const { onchain_proposal_id: onchain } = await caseOf(id);
+    await (await supervisor.signProposal(onchain)).wait();
+    await (await supervisor.execute(onchain)).wait();
+    return id;
+  };
+
+  // Nobody approved it here: the sweep that sees it executed takes its standing over.
+  const suspension = await executedByQuorum('suspend');
+  assert.equal(await standing(), 'active');
+  await f.retry();
+  await f.deliver(suspension);
+  assert.equal(await standing(), 'suspended');
+  const applied = await caseOf(suspension);
+  assert.equal(applied.onchain_state, 'executed');
+  assert.equal(applied.decision, null, 'no approval is made up');
+  assert.ok(applied.applied_at);
+  const [told] = await raised('case_executed');
+  assert.equal(told.detail.stopped, false);
+  assert.equal(told.detail.action, 'suspend');
+  const journal = await f.database.query(
+    "SELECT detail FROM audit_entries WHERE proposal_id=$1 AND event='status.change_applied'",
+    [suspension],
+  );
+  assert.equal(journal.rowCount, 1);
+  assert.equal(journal.rows[0].detail.to_state, 'suspended');
+  // It is over: there is nothing left to reject.
+  await assert.rejects(
+    proposals.decide(f.accounts.mixed, suspension, 'rejected'),
+    (error: { body: { reason: string } }) => error.body.reason === 'ProposalClosed',
+  );
+
+  // Rejected here, but executed there first: the rejection stays on record, the licence is valid.
+  const reinstatement = await executedByQuorum('reinstate');
+  await proposals.decide(f.accounts.mixed, reinstatement, 'rejected');
+  await f.deliver(reinstatement, 'withdraw');
+  assert.equal(await standing(), 'active');
+  const rejected = await caseOf(reinstatement);
+  assert.equal(rejected.decision, 'rejected');
+  assert.equal(rejected.onchain_state, 'executed');
+  assert.ok(rejected.applied_at && rejected.rejection_delivered_at);
+  assert.deepEqual(
+    (await raised('case_executed')).map((alert) => alert.detail.stopped),
+    [false, true],
+  );
+
+  // Suspended on the registry by a TI key outside the back-office: the next case finds it so.
+  const outside = f.contract.connect(f.keys[0]) as typeof f.contract;
+  await (await outside.proposeAction(tiId, f.statusKey, 0, '0x' + 'ef'.repeat(32))).wait();
+  const foreign = await f.contract.openProposalFor(f.statusKey);
+  await (await supervisor.signProposal(foreign)).wait();
+  await (await supervisor.execute(foreign)).wait();
+  const { proposal_id: late } = await proposals.propose(f.accounts.proposer, {
+    credential_id: f.credential,
+    action: 'suspend',
+    reason_code: 'other',
+    reason_note: 'late',
+  });
+  await f.deliver(late, 'propose');
+  assert.ok((await caseOf(late)).closed_at);
+  assert.equal(await standing(), 'suspended', 'so it can be reinstated from here');
+});
+
+test("a status decision's gas is compared with the same action's, since a reinstatement needs more", async (context) => {
+  const { f } = await watchedFixture();
+  context.after(() => f.close());
+  const proposals = postgresStatusProposals(f.database, {
+    protection: f.protection,
+    governanceEnabled: true,
+  });
+  for (const action of ['suspend', 'reinstate', 'suspend', 'reinstate']) {
+    const { proposal_id: id } = await proposals.propose(f.accounts.proposer, {
+      credential_id: f.credential,
+      action,
+      reason_code: 'other',
+      reason_note: 'gas',
+    });
+    await proposals.decide(f.accounts.mixed, id, 'approved');
+    let applied = false;
+    for (let round = 0; round < 6 && !applied; round++) {
+      await f.retry();
+      await f.deliver(id);
+      const { rows } = await f.database.query(
+        'SELECT applied_at FROM licence_status_proposals WHERE id=$1',
+        [id],
+      );
+      applied = rows[0].applied_at !== null;
+    }
+    assert.ok(applied, action);
+  }
+  const signers = await Promise.all([f.signers.A.getAddress(), f.signers.B.getAddress()]);
+  for (const name of ['proposeAction', 'execute']) {
+    const { rows: calls } = await f.database.query(
+      `SELECT id, transaction_hash FROM ledger_signing_intents
+       WHERE signer_address=ANY($1) AND contract_function=$2 ORDER BY consumed_at`,
+      [signers, name],
+    );
+    assert.equal(calls.length, 4, name);
+    const [, before, other, last] = calls;
+    const lately = (await lastSends(f.database, last.id)).map((sent) => sent.hash);
+    // The newest comparable send is the reinstatement before, not the suspension in between.
+    assert.equal(lately[0], before.transaction_hash, name);
+    assert.ok(!lately.includes(other.transaction_hash), name);
+  }
 });
 
 test("gas is compared with the call's own history; an accreditation ending soon is told to the TI and its TAO", async (context) => {

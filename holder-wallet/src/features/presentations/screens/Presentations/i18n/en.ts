@@ -6,13 +6,13 @@ const localeEN: typeof localeSK = {
   TITLE: 'Presentations',
   PLACEHOLDER_TITLE: 'Presentations',
   PLACEHOLDER_TEXT:
-    'Licenses you presented that are still valid appear here. You can revoke access to them, so you decide who sees your data and for how long.',
+    'Licenses you presented appear here. When you revoke access to the data, the verification service deletes it and the verifier is told.',
   SCAN_QR: 'Scan QR code',
   CREDENTIAL_DETAILS_ISSUER: 'Organisation',
   INFORMATION: 'Shared data',
   DATE: 'Date',
   ORGANIZATIONS: 'Organisations',
-  SUCCESS_MESSAGE: 'The presentation has been revoked',
+  SUCCESS_MESSAGE: 'Access is revoked. The verification service no longer has the data you presented.',
   CREDENTIAL: 'License: ',
   PRESENTED: 'Presented',
   ACTIVE_PRESENTATIONS: 'Active presentations',
@@ -24,7 +24,10 @@ const localeEN: typeof localeSK = {
   SELECT_ALL: 'Select all',
   ALL_SELECTED: 'All selected',
   NO_ACTIVE_PRESENTATIONS: 'There are no active presentations.',
-  ERROR_MESSAGE: 'Some presentations could not be revoked. Please try again.',
+  ERROR_MESSAGE:
+    'The selected presentations could not be revoked and the verifier was not told. Check your connection and try again.',
+  UNSUPPORTED_MESSAGE:
+    'The verifier of the selected presentations does not accept revocation from the app. Ask it directly to delete your data.',
   PRESENTED_AT: 'Presented {{date}}',
   VERIFIER: 'Verifier',
   PRESENTATION_ID: 'Presentation ID',

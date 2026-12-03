@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SCREEN } from '@shared/constants/screens'
 import { getAppColorScheme } from '@shared/constants/Colors'
+import { useSecretScreen } from '@shared/hooks/useSecretScreen'
 import LocalStorageService, { STORAGE_KEYS } from '@infrastructure/storage'
 import SecurityPhraseI18nKeys from './i18n/keys'
 import { SecurityPhraseScreenProps, SecurityPhraseScreenViewProps } from './screen.types'
 
 const useSecurityPhraseScreen = ({ route, navigation }: SecurityPhraseScreenProps): SecurityPhraseScreenViewProps => {
   const { t } = useTranslation(SCREEN.SecurityPhrase)
+  useSecretScreen(SCREEN.SecurityPhrase)
   const { mneumonic = '', derivationPath = '' } = route.params || {}
   const [seedPhrase, setSeedPhrase] = useState('')
   const [isSeedBlur, setIsSeedBlur] = useState(true)
