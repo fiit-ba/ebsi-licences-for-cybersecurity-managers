@@ -378,8 +378,10 @@ applied:
   it executes: a cosigner can list any key in its own DID, or name the TI's
   DID its controller, so asking again would let a cosigner without the veto
   block a rotation the TI's quorum approved. A cosigner that lists a TI key
-  later costs only itself that key's voice as C (the key keeps its TI role),
-  so a cosigner adding a key first checks with `roleOf` that it is no TI key.
+  later, or listed it before with a `notBefore` still ahead (the DID Registry
+  counts a key only from then), costs only itself that key's voice as C (the
+  key keeps its TI role), so a cosigner adding a key first checks with
+  `roleOf` that it is no TI key.
   If a cosigner lists a key before the TI proposes it, the proposal is
   refused; the listing made the TI's key a controller of the cosigner's DID,
   so the TI removes it there (`revokeVerificationMethod`, or
