@@ -53,7 +53,7 @@ export function postgresRejectionDelivery(
           return;
         const record = (
           await client.query(
-            `SELECT p.*,c.credential_id,c.issuer_did,c.licence_number,c.status_key,c.credential_hash
+            `SELECT p.*,c.credential_id,c.issuer_did,c.issuer_id,c.licence_number,c.status_key,c.credential_hash
         FROM licence_status_proposals p JOIN registered_licences c ON c.id=p.licence_id
         WHERE p.id=$1 AND p.rejected_at IS NOT NULL AND p.rejection_delivered_at IS NULL
         AND ($2::boolean OR p.delivery_attempted_at IS NULL OR p.delivery_attempted_at<clock_timestamp()-interval '15 seconds') FOR UPDATE OF p`,
@@ -68,8 +68,8 @@ export function postgresRejectionDelivery(
         let result;
         let contract: string;
         try {
-          // The case went to the governance contract of its TI's TAO.
-          contract = await governance.contractFor(record.issuer_did);
+          // The case went to the governance contract of the TAO the licence was issued under.
+          contract = await governance.contractFor(record.issuer_did, record.issuer_id);
           if (
             record.onchain_contract !== contract ||
             Number(record.onchain_chain_id) !== governance.chainId
@@ -95,6 +95,7 @@ export function postgresRejectionDelivery(
                 statusKey: '0x' + record.status_key.toString('hex'),
                 credentialId: record.credential_id,
                 issuerDid: record.issuer_did,
+                organizationId: record.issuer_id,
                 credentialHash: '0x' + record.credential_hash.toString('hex'),
               },
               '0x' + rejection.entry_hash.toString('hex'),

@@ -34,6 +34,12 @@ export type GovernanceAlertKind =
   | 'case_expired'
   | 'orphan_closed'
   | 'accreditation_ending'
+  | 'accreditation_lost'
+  | 'signer_key_expiring'
+  | 'signer_key_lapsed'
+  | 'cosigner_key_shared'
+  | 'signature_role_mismatch'
+  | 'proposal_blocked'
   | 'supervisor_request'
   | 'supervisor_request_answered'
   | 'gas_above_budget';

@@ -147,7 +147,7 @@ export function postgresStatusProposals(
             p.action, p.reason_code, p.reason_note, p.reason_salt, p.reason_hash,
             (SELECT username FROM operator_accounts WHERE id = p.proposed_by) AS proposed_by,
             p.proposed_at, COALESCE(p.decision = 'approved', false) AS approved,
-            p.onchain_proposal_id::text, p.onchain_state,
+            p.onchain_proposal_id::text, p.onchain_state, p.blocked_by_proposal::text,
             p.withdrawal_requested_at IS NOT NULL AS withdrawal_pending,
             (${statusManagerAccess}) AS can_reject,
             COALESCE(p.decision = 'approved', false) AND p.withdrawal_requested_at IS NULL
@@ -451,7 +451,9 @@ export function postgresStatusProposals(
         } = await client.query(
           `
           SELECT p.*, c.credential_id, (SELECT username FROM operator_accounts WHERE id=p.proposed_by) AS proposed_name, ${standing} AS state, ${statusManagerAccess} AS can_manage,
-            EXISTS(SELECT 1 FROM credential_tokens t WHERE t.licence_id=c.id AND t.redeemed_at IS NOT NULL) AS collected
+            EXISTS(SELECT 1 FROM credential_tokens t WHERE t.licence_id=c.id AND t.redeemed_at IS NOT NULL) AS collected,
+            c.ledger_registered_at IS NOT NULL AS recorded,
+            COALESCE(LEAST(ti.revoked_at, tao.revoked_at, root.revoked_at) <= statement_timestamp(), false) AS issuer_revoked
           FROM licence_status_proposals p
           JOIN registered_licences c ON c.id = p.licence_id ${certificateOrganizations}
           WHERE p.id = $2 FOR UPDATE OF p
@@ -467,8 +469,13 @@ export function postgresStatusProposals(
             detail: 'This proposal is already closed.',
           });
         // A local decision becomes a governance case when the holder collected meanwhile:
-        // its record exists now, and only the contract may change it.
-        const governed = governanceEnabled && (proposal.requires_governance || proposal.collected);
+        // its record exists now, and only the contract may change it. Not when the issuer lost its
+        // accreditation before the licence was recorded: it records nothing any more, so a case
+        // would wait for that record for ever.
+        const governed =
+          governanceEnabled &&
+          (proposal.requires_governance ||
+            (proposal.collected && (proposal.recorded || !proposal.issuer_revoked)));
         if (decision === 'approved') {
           if (proposal.requires_governance && !governanceEnabled)
             fail(

@@ -383,7 +383,11 @@ export function postgresOrganizationOnboarding(
     const {
       rows: [organization],
     } = await database.query(
-      `SELECT o.*, COALESCE(o.revoked_at,parent.revoked_at,root.revoked_at) AS chain_revoked
+      `SELECT o.*, COALESCE(o.revoked_at,parent.revoked_at,root.revoked_at) AS chain_revoked,
+         (SELECT count(*)::integer FROM accredited_organizations earlier
+          JOIN accredited_organizations accreditor ON accreditor.id=earlier.parent_id
+          WHERE earlier.did=o.did AND earlier.id<>o.id AND earlier.selected_at<o.selected_at
+            AND accreditor.did=parent.did) AS earlier_accreditations
        FROM accredited_organizations o JOIN accredited_organizations parent ON parent.id=o.parent_id
        LEFT JOIN accredited_organizations root ON root.id=parent.parent_id WHERE o.id=$1`,
       [id],
@@ -402,6 +406,7 @@ export function postgresOrganizationOnboarding(
       accreditor,
       organization.did,
       type,
+      1 + organization.earlier_accreditations,
     );
     // A TAO may accredit its TIs for any schema in use; each TI's own coverage narrows it.
     const scopes =

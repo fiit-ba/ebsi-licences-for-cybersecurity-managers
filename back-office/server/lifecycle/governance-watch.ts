@@ -9,12 +9,15 @@ import {
 import type { Pool, PoolClient } from 'pg';
 import { GOVERNANCE_ABI, PROPOSAL_STATES } from '../../shared/governance-contract.ts';
 import type { GovernanceAlertAudience } from '../../shared/notifications.ts';
+import { didControl, readTiStanding } from '../../shared/ti-standing.ts';
 import { transaction } from '../adapters/transaction.ts';
 import { appendAudit } from '../audit/journal.ts';
 import type { Protection } from '../issuance/protection.ts';
 import {
   assessAdminChange,
   governanceBounds,
+  governanceRoles,
+  policyKinds,
   type GovernanceConfiguration,
 } from './admin-policy.ts';
 import { organizationOfDid, raiseAlert } from './alerts.ts';
@@ -43,6 +46,7 @@ interface BallotRow {
 }
 
 const zeroHash = '0x' + '00'.repeat(32);
+const ROLE_A = 1;
 const ROLE_C = 3;
 
 /**
@@ -67,14 +71,18 @@ function vetoAudience(vetoRoles: string[]): GovernanceAlertAudience[] {
 /**
  * Watch every governance contract of the installation: read its events into the ballots it
  * follows, and its views into alerts, and do what anyone may do so that nothing waits on a
- * person: expire a proposal that reads EXPIRED, and close an orphan of a rotated key.
+ * person: expire a proposal that reads EXPIRED, and close an orphan of a key that lost its role.
  *
  * Alerts raised here: a cosigner change (and the open proposals it ended), role C held by
  * another DID than the supervisory authority's, a signature on an approved decision that
  * stopped counting (its key lapsed in the DID Registry, or was removed) and one that counts
  * again (the key listed again: the signature, and maybe the quorum, comes back on the original
  * timelock), an approval about to lapse, a rule change that loosens a policy, a closed orphan,
- * and a TI accreditation that ends within the warning period.
+ * and a TI accreditation that ends within the warning period. And, from EBSI's registries, what
+ * changes there without an event on the contract: a TI that stopped counting as accredited (or a
+ * whole pair that winds down with its TAO), a signer key about to lapse or lapsed, a cosigner's DID
+ * that lists a key of the TI or of another cosigner, and a signature such a key gave in the role of
+ * another DID than its own.
  *
  * @param database - PostgreSQL pool.
  * @param options - Chain, provider, the contracts, each contract's console reader, the keys of a
@@ -98,6 +106,10 @@ export function governanceWatch(
     lapseWarningSeconds?: number;
     /** How long before a TI's accreditation ends its TAO is told (days). */
     accreditationWarningDays?: number;
+    /** How long before a signer key's window in the DID Registry ends its TI is told (days). */
+    keyWarningDays?: number;
+    /** How often each TI's keys and accreditation are looked at again (s). */
+    standingSeconds?: number;
     /** Whether to expire on chain the proposals that read EXPIRED (frees the licence's slot). */
     expireOnChain?: boolean;
     /** How many blocks one run reads at most, per contract. */
@@ -110,6 +122,8 @@ export function governanceWatch(
     confirmations = 1,
     lapseWarningSeconds = 86_400,
     accreditationWarningDays = 30,
+    keyWarningDays = 30,
+    standingSeconds = 300,
     expireOnChain = true,
     blocksPerRun = 20_000,
   } = options;
@@ -200,6 +214,7 @@ export function governanceWatch(
                WHERE contract=$1 AND kind=$2 AND ballot_id=$3`,
               [contract, kind, id, Number(args.role)],
             );
+            await roleOfSignature(client, reader, contract, kind, event);
             break;
           case 'ProposalExecuted':
           case 'ProposalCancelled':
@@ -252,6 +267,65 @@ export function governanceWatch(
          ON CONFLICT (contract) DO UPDATE SET scanned_block = $3, updated_at = clock_timestamp()`,
         [contract, chainId, to],
       );
+    });
+  }
+
+  /**
+   * A signature gives a key one role: a TI key its own, any other the role of the first cosigner
+   * whose DID lists it. A cosigner whose key another cosigner's DID lists too may so have signed in
+   * a role that is not its own: tell it, to sign with a key only its own DID lists.
+   * @param client - The scan's transaction.
+   * @param reader - The contract.
+   * @param contract - Its address.
+   * @param kind - Status proposal or rule change.
+   * @param event - The signing event.
+   * @returns Completion.
+   */
+  async function roleOfSignature(
+    client: PoolClient,
+    reader: Contract,
+    contract: string,
+    kind: 'status' | 'admin',
+    event: EventLog,
+  ) {
+    const id = String(event.args[0]);
+    const signer = getAddress(String(event.args.signer));
+    const given = governanceRoles[Number(event.args.role) - 1];
+    // The cosigners in force when it was given, as the events before it set them.
+    const {
+      rows: [ti],
+    } = await client.query<{ did: string; cosigners: { did: string; role: number }[] | null }>(
+      `SELECT t.did, t.cosigners FROM governance_ballots b
+       JOIN governance_tis t ON t.contract = b.contract AND t.ti_id = b.ti_id
+       WHERE b.contract=$1 AND b.kind=$2 AND b.ballot_id=$3`,
+      [contract, kind, id],
+    );
+    const cosigners = (ti?.cosigners ?? []).map((cosigner) => ({
+      did: cosigner.did,
+      role: governanceRoles[cosigner.role - 1],
+    }));
+    // Only a cosigner's role can be another's, and only where there are several.
+    if (cosigners.length < 2 || !cosigners.some((cosigner) => cosigner.role === given)) return;
+    const control = didControl(provider, await reader.didRegistry());
+    const listing = [];
+    for (const cosigner of cosigners)
+      if (await control.controls(cosigner.did, signer)) listing.push(cosigner);
+    if (!listing.some((cosigner) => cosigner.role !== given)) return;
+    await raiseAlert(client, {
+      kind: 'signature_role_mismatch',
+      subject: `${contract}:${event.transactionHash}:${event.index}`,
+      organizationId: await organizationOfDid(client, ti.did),
+      audience: ['supervisor', 'tao', 'ti'],
+      detail: {
+        kind,
+        ballot_id: id,
+        ti_did: ti.did,
+        contract,
+        signer,
+        role: given,
+        listed_by: listing,
+        block: event.blockNumber,
+      },
     });
   }
 
@@ -513,7 +587,11 @@ export function governanceWatch(
     });
     if (!options.closersFor) return;
     if (state === 'expired' && expireOnChain) await expire(row, did);
-    else if (open && row.proposer_retired) await closeOrphan(row, did, organizationId);
+    else if (
+      open &&
+      (row.proposer_retired || Number(await reader.roleOf(row.ti_id, row.proposer)) === 0)
+    )
+      await closeOrphan(reader, row, did, organizationId);
   }
 
   /**
@@ -565,18 +643,38 @@ export function governanceWatch(
   }
 
   /**
-   * Close an open proposal or rule change whose proposer no longer holds a role and that no
-   * quorum of live keys backs, so its licence (or rule) is free again; the contract decides
-   * whether it is such an orphan. The cancellation's reason hash is the hash of the journal
-   * entry that records it. A decision of the back-office's own is then proposed again with the
-   * TI's current keys.
+   * Close an open proposal or rule change whose proposer no longer holds a role, so its licence (or
+   * rule) is free again: one never approved, whatever its live signatures would meet (only a new
+   * signature approves, and nobody may be left to give it), or an approval no quorum of live keys
+   * backs any more. An approval a live quorum backs stands; the contract decides which it is. The
+   * cancellation's reason hash is the hash of the journal entry that records it. A decision of the
+   * back-office's own is then proposed again with the TI's current keys. One whose proposer only
+   * lapsed in the DID Registry waits until a live key could propose it again.
+   * @param reader - The contract.
    * @param row - The ballot.
    * @param did - Its TI.
    * @param organizationId - Its organization, when it is one of this installation's.
    * @returns Completion.
    */
-  async function closeOrphan(row: BallotRow, did: string, organizationId: string | null) {
+  async function closeOrphan(
+    reader: Contract,
+    row: BallotRow,
+    did: string,
+    organizationId: string | null,
+  ) {
     const keys = await options.closersFor!(did, row.contract).catch(() => [] as Signer[]);
+    if (row.kind === 'status' && !row.proposer_retired) {
+      const { rowCount } = await database.query(
+        `SELECT 1 FROM licence_status_proposals WHERE onchain_proposal_id=$1
+           AND lower(onchain_contract)=lower($2) AND onchain_chain_id=$3
+           AND applied_at IS NULL AND closed_at IS NULL`,
+        [row.ballot_id, row.contract, chainId],
+      );
+      let proposes = !rowCount;
+      for (const key of keys)
+        proposes ||= Number(await reader.roleOf(row.ti_id, await key.getAddress())) === ROLE_A;
+      if (!proposes) return;
+    }
     const name = row.kind === 'status' ? 'cancelProposal' : 'cancelAdminProposal';
     const trial = row.kind === 'status' ? [row.ballot_id, zeroHash] : [row.ballot_id];
     let entryHash = '';
@@ -668,6 +766,111 @@ export function governanceWatch(
   }
 
   /**
+   * Look at a TI's keys and accreditation in EBSI's registries, and tell what changed there since
+   * the last look: none of it is an event of the governance contract.
+   * @param ledger - The contract's console reader (rules).
+   * @param contract - The contract.
+   * @param tiId - The TI's id on it.
+   * @param now - Chain time.
+   * @param block - Chain head.
+   * @returns Completion, the findings kept for the next look.
+   */
+  async function checkStanding(
+    ledger: ConsoleLedger,
+    contract: string,
+    tiId: string,
+    now: number,
+    block: number,
+  ) {
+    const standing = await readTiStanding(provider, contract, tiId);
+    const { policies } = await ledger.configuration(standing.did);
+    const liveRoles = standing.signers.filter((signer) => signer.live).map((s) => s.role);
+    // The decisions a role is needed for: required by their policy, or able to veto them.
+    const neededFor = (role: string) =>
+      policyKinds.filter(
+        (kind) =>
+          policies[kind].requiredRoles.includes(role) || policies[kind].vetoRoles.includes(role),
+      );
+    const found = {
+      accredited: standing.accredited,
+      lapsed: standing.signers.filter((signer) => !signer.live).map((signer) => signer.address),
+      shared: standing.sharedKeys.map((key) => `${key.cosigner}|${key.key}`),
+    };
+    await transaction(database, async (client) => {
+      const {
+        rows: [known],
+      } = await client.query<{ standing: typeof found | null }>(
+        'SELECT standing FROM governance_tis WHERE contract=$1 AND ti_id=$2 FOR UPDATE',
+        [contract, tiId],
+      );
+      if (!known) return;
+      const before = known.standing;
+      const organizationId = await organizationOfDid(client, standing.did);
+      const facts = { ti_did: standing.did, contract, block };
+      const everyone: GovernanceAlertAudience[] = ['ti', 'tao', 'supervisor'];
+      if (!standing.accredited && before?.accredited !== false)
+        await raiseAlert(client, {
+          kind: 'accreditation_lost',
+          subject: `${contract}:${tiId}:unaccredited:${block}`,
+          organizationId,
+          audience: everyone,
+          detail: { ...facts, cause: standing.loss, tao_did: standing.taoDid },
+        });
+      for (const signer of standing.signers) {
+        const role = {
+          signer: signer.address,
+          role: signer.role,
+          needed_for: neededFor(signer.role),
+        };
+        if (!signer.live && !before?.lapsed.includes(signer.address))
+          await raiseAlert(client, {
+            kind: 'signer_key_lapsed',
+            subject: `${contract}:${tiId}:${signer.address}:lapsed:${block}`,
+            organizationId,
+            audience: ['ti', 'tao'],
+            detail: { ...facts, ...role, role_present: liveRoles.includes(signer.role) },
+          });
+        if (signer.expiresAt !== null && signer.expiresAt - now <= keyWarningDays * 86_400)
+          await raiseAlert(client, {
+            kind: 'signer_key_expiring',
+            subject: `${contract}:${tiId}:${signer.address}:expiring:${signer.expiresAt}`,
+            organizationId,
+            audience: ['ti', 'tao'],
+            detail: {
+              ...facts,
+              ...role,
+              expires_at: new Date(signer.expiresAt * 1000).toISOString(),
+              last_of_role: liveRoles.filter((live) => live === signer.role).length === 1,
+            },
+          });
+      }
+      for (const key of standing.sharedKeys)
+        if (!before?.shared.includes(`${key.cosigner}|${key.key}`))
+          await raiseAlert(client, {
+            kind: 'cosigner_key_shared',
+            subject: `${contract}:${tiId}:${key.key}:shared:${block}:${key.cosigner}`,
+            organizationId,
+            audience: everyone,
+            detail: {
+              ...facts,
+              signer: key.key,
+              cosigner_did: key.cosigner,
+              cosigner_role: key.role,
+              owner: key.owner,
+              owner_did: key.ownerDid,
+              owner_role: key.ownerRole,
+              through_controller: key.throughController || null,
+            },
+          });
+      await client.query(
+        `UPDATE governance_tis SET standing=$3, standing_checked_at=clock_timestamp()
+         WHERE contract=$1 AND ti_id=$2`,
+        [contract, tiId, JSON.stringify(found)],
+      );
+    });
+  }
+
+  /**
    * Remind each TI and its TAO that its accreditation ends within the warning period: past it,
    * the contract treats the TI as not accredited (§17).
    * @returns Completion.
@@ -718,8 +921,8 @@ export function governanceWatch(
 
   return {
     /**
-     * One run: read each contract's new events, then every ballot still open, then the
-     * accreditation dates.
+     * One run: read each contract's new events, then every ballot still open, then its TIs' keys
+     * and accreditation in EBSI's registries when it is time again, then the accreditation dates.
      * @returns How many blocks were read and ballots refreshed.
      * @throws RPC or database errors; the next run goes on from where this one stopped.
      */
@@ -756,6 +959,23 @@ export function governanceWatch(
             await database.query(
               'UPDATE governance_ballots SET observed_at=clock_timestamp() WHERE contract=$1 AND kind=$2 AND ballot_id=$3',
               [row.contract, row.kind, row.ballot_id],
+            );
+          }
+        }
+        const { rows: tis } = await database.query<{ ti_id: string }>(
+          `SELECT ti_id FROM governance_tis WHERE contract=$1 AND (standing_checked_at IS NULL
+             OR standing_checked_at <= clock_timestamp() - make_interval(secs => $2))
+           ORDER BY standing_checked_at NULLS FIRST LIMIT 100`,
+          [contract, standingSeconds],
+        );
+        for (const { ti_id } of tis) {
+          try {
+            await checkStanding(ledger, contract, ti_id, latest.timestamp, head);
+          } catch (error) {
+            console.error(`Standing of TI ${ti_id} not read:`, (error as Error).message);
+            await database.query(
+              'UPDATE governance_tis SET standing_checked_at=clock_timestamp() WHERE contract=$1 AND ti_id=$2',
+              [contract, ti_id],
             );
           }
         }

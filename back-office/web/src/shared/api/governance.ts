@@ -19,13 +19,14 @@ export function governanceRoles() {
  * @param proposalId - Ledger status-proposal identifier.
  * @param vote - Existing sign, execute, cancel, expire or propose operation.
  * @param role - Existing signer role identifier.
+ * @param contract - The governance contract the proposal is on: each TAO has its own.
  * @returns The existing vote response, including approval and submitted transaction details.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
-export function governanceVote(proposalId, vote, role) {
+export function governanceVote(proposalId, vote, role, contract = undefined) {
   return backendRequest('/registry/governance/vote/', {
     method: 'POST',
-    body: { proposal_id: String(proposalId), vote, role },
+    body: { proposal_id: String(proposalId), vote, role, ...(contract ? { contract } : {}) },
   });
 }
 
@@ -52,12 +53,13 @@ export function governanceCheck(body) {
 /**
  * Ask the back-office to re-read a proposal voted on from a wallet.
  * @param proposalId - Ledger status-proposal identifier.
+ * @param contract - The governance contract the proposal is on: each TAO has its own.
  * @returns The existing backend reconciliation result after an external wallet vote.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
-export function governanceSync(proposalId) {
+export function governanceSync(proposalId, contract = undefined) {
   return backendRequest('/registry/governance/sync/', {
     method: 'POST',
-    body: { proposal_id: String(proposalId) },
+    body: { proposal_id: String(proposalId), ...(contract ? { contract } : {}) },
   });
 }

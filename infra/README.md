@@ -22,7 +22,7 @@ The hosted template uses external KMS/EBSI/ledger and an mTLS edge sidecar.
 Both Compose files pass the worker's governance watcher settings
 (`PLR_GOVERNANCE_WATCH_SECONDS`, `PLR_GOVERNANCE_EXPIRE_ON_CHAIN`,
 `PLR_GOVERNANCE_LAPSE_WARNING_SECONDS`, `PLR_ACCREDITATION_WARNING_DAYS`,
-`PLR_GOVERNANCE_GAS_ALERT_FACTOR`) with their defaults. Both also pass the
+`PLR_SIGNER_KEY_WARNING_DAYS`, `PLR_GOVERNANCE_GAS_ALERT_FACTOR`) with their defaults. Both also pass the
 supervisory authority's DID (`PLR_SUPERVISOR_DID`), which the console and the
 watcher compare with each TI's role C; it is optional in the hosted template. See
 [runtime settings](../back-office/docs/configuration.md).
