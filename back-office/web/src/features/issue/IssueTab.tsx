@@ -358,10 +358,13 @@ export default function IssueTab() {
                       field.kind === 'date' ? 'date' : field.kind === 'integer' ? 'number' : 'text'
                     }
                     min={field.kind === 'integer' ? 1 : undefined}
-                    value={claims[field.key] ?? ''}
+                    value={field.fixed ? field.default : (claims[field.key] ?? '')}
                     onChange={(e) => set(field.key, e.target.value)}
                     placeholder={field.kind === 'date' ? t('Vyberte dátum') : fieldHint(field)}
                     required={field.required}
+                    // The schema fixes the value (`const`): it is shown and sent, not edited.
+                    readOnly={field.fixed}
+                    title={field.fixed ? fieldHint(field) || undefined : undefined}
                     invalid={wrong}
                   />
                 </Field>

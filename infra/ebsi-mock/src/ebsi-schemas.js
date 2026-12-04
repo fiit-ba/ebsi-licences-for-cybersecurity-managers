@@ -5,7 +5,7 @@
 export const EBSI_SCHEMAS = {
   accreditation: 'zHXHLkJpZg4w9nt2GbEBbyE8uhkfirbmT3nF7mJ9kFnjv',
   authorisation: 'zBE5cU4EGs5AABdrPRfMfGSZ63oMi6yet5gYTEKYmstAa',
-  issuanceCertificate: 'z2yw1Mq2Cq4jN8B2bJ66cGcFEqjrJQUinxHAUjZTkVKjz',
+  issuanceCertificate: 'zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8',
 };
 
 /**

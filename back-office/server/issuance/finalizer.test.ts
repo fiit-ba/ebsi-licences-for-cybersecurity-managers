@@ -144,7 +144,7 @@ test('finalization signs a holder-bound credential without blocking on backgroun
     validateSchemas: async (credential, schemas) => {
       // The licence's own, its status entry's, and EBSI's IssuanceCertificate type extension.
       assert.deepEqual(schemas.map((schema: { id: string }) => schema.id).slice(2), [
-        'https://tsr.example/schemas/z2yw1Mq2Cq4jN8B2bJ66cGcFEqjrJQUinxHAUjZTkVKjz',
+        'https://tsr.example/schemas/zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8',
       ]);
       assert.equal(schemas.length, 3);
       projectedSubject = credential.credentialSubject;
@@ -236,4 +236,75 @@ test('finalization signs a holder-bound credential without blocking on backgroun
   await assert.rejects(verification(token), { code: 'Suspended' });
   standing = 3n;
   await assert.rejects(verification(token), { code: 'Revoked' });
+});
+
+test('a licence is signed valid from its date of issue, which collection may follow', async () => {
+  const issuer = 'did:ebsi:zTest';
+  const { publicKey, privateKey } = await generateKeyPair('ES256', { extractable: true });
+  const signedAt = new Date('2026-12-04T10:00:00.123Z');
+  const finalize = certificateFinalizer({
+    signingKey: async () => ({
+      kid: issuer + '#current',
+      sign: (input) =>
+        sign('sha256', input, { key: KeyObject.from(privateKey), dsaEncoding: 'ieee-p1363' }),
+    }),
+    ledger: {
+      chainId: 1337,
+      contractFor: async () => '0x' + 'ab'.repeat(20),
+      async ensureRegistered() {},
+    },
+    protection: issuanceProtection(Buffer.alloc(32, 17)),
+    schemaAddress: (id) => 'https://tsr.example/schemas/' + id,
+    ledgerStatusSchema: 'https://tsr.example/schemas/ledger-status',
+    accreditationAddress: (did, attribute) =>
+      `https://tir.example/issuers/${did}/attributes/${attribute}`,
+    now: () => signedAt,
+  });
+  const certificate = (validity = {}) => ({
+    issuer_id: '910741b4-0d58-48b8-bb9c-abba79da3784',
+    id: '752bdc2c-83dd-4283-a867-e9f967b84034',
+    credential_id: 'urn:uuid:752bdc2c-83dd-4283-a867-e9f967b84034',
+    issuer_did: issuer,
+    licence_number: 'N-1',
+    credential_type: 'CybersecurityManagerLicence',
+    tsr_id: 'licence',
+    tir_attribute_id: 'approved',
+    created_at: new Date('2026-11-17T12:00:00Z'),
+    ...validity,
+  });
+  const signed = async (validity = {}, claims: Record<string, unknown> = {}) => {
+    const jwt = (
+      await finalize({
+        certificate: certificate(validity),
+        claims: { licenceNumber: 'N-1', issueDate: '2026-11-17', ...claims },
+        subject: 'did:key:zHolder',
+      })
+    ).split('~')[0];
+    return (await jwtVerify(jwt, publicKey, { algorithms: ['ES256'], currentDate: signedAt }))
+      .payload;
+  };
+  // Collected later, still valid from the start of its date of issue (UTC), for three years;
+  // `issued` stays the signing instant.
+  const payload = await signed();
+  const vc = payload.vc as Record<string, string>;
+  assert.equal(vc.validFrom, '2026-11-17T00:00:00.000Z');
+  assert.equal(vc.issuanceDate, vc.validFrom);
+  assert.equal(vc.expirationDate, '2029-11-17T00:00:00.000Z');
+  assert.equal(vc.issued, signedAt.toISOString());
+  assert.equal(payload.nbf, Date.parse('2026-11-17T00:00:00Z') / 1000);
+  // A validity registered for it is kept, on its day.
+  const registered = {
+    valid_from: new Date('2026-11-17T08:00:00Z'),
+    valid_until: new Date('2027-11-17T08:00:00Z'),
+  };
+  assert.equal(((await signed(registered)).vc as any).validFrom, '2026-11-17T08:00:00.000Z');
+  await assert.rejects(
+    signed({ ...registered, valid_from: new Date('2026-11-18T00:00:00Z') }),
+    /date of issue/,
+  );
+  // Without a date of issue, validity starts no earlier than the signing.
+  await assert.rejects(
+    signed(registered, { issueDate: undefined }),
+    /validFrom.*before.*issuanceDate/,
+  );
 });

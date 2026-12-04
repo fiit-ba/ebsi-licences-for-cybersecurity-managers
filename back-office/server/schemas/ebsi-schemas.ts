@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 
 /**
  * EBSI's own schemas in its Trusted Schemas Registry, as they are on the pilot network: the
- * base every credential extends, and the trust chain's. The registry derives a schema's id from
- * its content, so the same schema has the same id wherever it is registered; the development
- * registry holds copies (`/schemas/ebsi/`) under these ids.
+ * base every credential extends, the trust chain's, and the IssuanceCertificate type extension.
+ * The registry derives a schema's id from its content, so the same schema has the same id
+ * wherever it is registered; the development registry holds copies (`/schemas/ebsi/`) under these
+ * ids.
  */
 export const ebsiSchemaIds = {
   /** EBSI Verifiable Attestation (VCDM 1.1), which every credential extends. */
@@ -15,8 +16,11 @@ export const ebsiSchemaIds = {
   accreditation: 'zHXHLkJpZg4w9nt2GbEBbyE8uhkfirbmT3nF7mJ9kFnjv',
   /** EBSI Verifiable Authorisation: VerifiableAuthorisationToOnboard and ForTrustChain. */
   authorisation: 'zBE5cU4EGs5AABdrPRfMfGSZ63oMi6yet5gYTEKYmstAa',
-  /** EBSI's type extension for a `termsOfUse` of type IssuanceCertificate. */
-  issuanceCertificate: 'z2yw1Mq2Cq4jN8B2bJ66cGcFEqjrJQUinxHAUjZTkVKjz',
+  /**
+   * EBSI's type extension for a `termsOfUse` of type IssuanceCertificate, by its Core API v1 id:
+   * the licence schema includes it by this id, and the legacy registry serves it under it too.
+   */
+  issuanceCertificate: 'zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8',
 } as const;
 
 /** The registry's JSON Schemas, copied from `/schemas` (scripts/sync-schemas.ts). */

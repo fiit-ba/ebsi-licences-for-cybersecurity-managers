@@ -35,6 +35,8 @@ jest.mock('@infrastructure/config/Ebsi', () => ({
 const CONTRACT = '0x' + 'cc'.repeat(20)
 const TIR = 'http://anywhere.example/v1/issuers-registry'
 const SCHEMA = 'http://anywhere.example/v1/schemas-registry/schemas/zCert'
+// EBSI's Verifiable Attestation, which the schema extends and the certificate does not name.
+const BASE = '0xef484394a9c6622016a2e2e4eba7e093d96433474938fa2a70935697a139c5ec'
 const TYPES = ['VerifiableCredential', 'VerifiableAttestation', 'CybersecurityManagerLicence']
 const ATTRIBUTES: Record<string, unknown> = {
   holderName: 'Ján Novák',
@@ -126,6 +128,7 @@ const world = async ({
   chainId = 1337,
   statusId = undefined as string | undefined,
   omit = [] as string[],
+  extra = {} as Record<string, unknown>,
   recorded = {} as Partial<{ hash: string; issuer: string; validFrom: number; validUntil: number }>,
   ledgerAccreditation = 1,
 } = {}) => {
@@ -190,7 +193,7 @@ const world = async ({
   // The certificate as the issuer issues it: a W3C JWT-VC bound to the
   // holder's DID (D34), its attributes but the number as digests, their
   // disclosures after it (D36).
-  const held = Object.fromEntries(Object.entries(ATTRIBUTES).filter(([name]) => !omit.includes(name)))
+  const held = Object.fromEntries(Object.entries({ ...ATTRIBUTES, ...extra }).filter(([name]) => !omit.includes(name)))
   const disclosures = Object.entries(held)
     .filter(([name]) => name !== 'licenceNumber')
     .map(([name, value]) => disclosureOf(name, value))
@@ -226,7 +229,7 @@ const world = async ({
   // and requires what the issuer must put in, which a holder may still withhold.
   const schema = {
     allOf: [
-      { $ref: 'https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/0xbase' },
+      { $ref: `https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/${BASE}` },
       {
         properties: {
           credentialSubject: {
@@ -262,7 +265,7 @@ const world = async ({
       return json(found ? 200 : 404, found ?? {})
     }
     if (url === 'http://ebsi.test/v1/schemas-registry/schemas/zCert') return json(200, schema)
-    if (url === 'http://ebsi.test/v1/schemas-registry/schemas/0xbase') return json(200, base)
+    if (url === `http://ebsi.test/v1/schemas-registry/schemas/${BASE}`) return json(200, base)
     if (url === 'http://ebsi.test/v1/ledger') {
       const call = JSON.parse(init.body)
       expect(call.params[0].to).toBe(CONTRACT)
@@ -430,6 +433,21 @@ describe('verifying without the server', () => {
       fields: DEFAULT_FIELDS,
     })
   }
+
+  it('checks the dates the licence schema leaves to verifiers, as far as the holder disclosed them', async () => {
+    // Valid from the day it was issued (UTC).
+    const today = new Date(Date.now() - 60_000).toISOString().slice(0, 10)
+    const w = await world({ extra: { issueDate: today } })
+    expect((await ask(w, w.wallet, ['issueDate'])).outcome).toBe('VALID')
+    // Its date of issue is not the day its validity starts.
+    const late = await world({ extra: { issueDate: '2001-01-01' } })
+    const result = await ask(late, late.wallet, ['issueDate'])
+    expect(result.outcome).toBe('INDETERMINATE')
+    expect(result.checks.schemas_valid).toBe(false)
+    expect(result.credentials[0].reason).toMatch(/issueDate is not the date of validFrom/)
+    // Withheld, it cannot be compared.
+    expect((await ask(late)).outcome).toBe('VALID')
+  })
 
   it("finds a valid certificate valid, from EBSI's registries and the ledger alone", async () => {
     const w = await world()
