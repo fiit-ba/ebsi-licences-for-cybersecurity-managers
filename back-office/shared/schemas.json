@@ -3,7 +3,7 @@
   "cybersecurityManagerLicence": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "Cybersecurity Manager Licence",
-    "description": "Licence attesting the professional competence of a natural person as a cybersecurity manager. A conformity assessment body accredited under ISO/IEC 17024 issues it under the certification scheme of the Slovak National Security Authority (NBÚ) and the knowledge standard of NBÚ Decree No. 492/2022 Coll., Annex 5. The role corresponds to the Chief Information Security Officer (CISO) role profile of ENISA's European Cybersecurity Skills Framework (ECSF) v1. Domain: cybersecurity professional qualifications. Its status is the licence's record on the licence registry contract named in credentialStatus. VCDM 1.1; extends the EBSI Verifiable Attestation.",
+    "description": "Licence attesting the professional competence of a natural person as a cybersecurity manager. A conformity assessment body accredited under ISO/IEC 17024 issues it under the certification scheme of the Slovak National Security Authority (NBÚ) and the knowledge standard of NBÚ Decree No. 492/2022 Coll., Annex 5. The role corresponds to the Chief Information Security Officer (CISO) role profile of ENISA's European Cybersecurity Skills Framework (ECSF) v1. Domain: cybersecurity professional qualifications. Its status is the licence's record on the licence registry contract named in credentialStatus. VCDM 1.1; extends the EBSI Verifiable Attestation. Verifiers must check what JSON Schema cannot express: that issueDate is the UTC date of validFrom and issuanceDate; that examDate and trainingEnd are not after issueDate, and trainingEnd is not before trainingStart; and that credentialSchema names this schema, the licence status entry schema and EBSI's type extension for IssuanceCertificate.",
     "type": "object",
     "allOf": [
       {
@@ -19,6 +19,12 @@
             "contains": {
               "const": "CybersecurityManagerLicence"
             }
+          },
+          "credentialSchema": {
+            "description": "At least this schema, the licence status entry schema and EBSI's type extension for IssuanceCertificate",
+            "type": "array",
+            "minItems": 3,
+            "uniqueItems": true
           },
           "credentialSubject": {
             "type": "object",
@@ -43,21 +49,19 @@
                 "type": "string",
                 "minLength": 1,
                 "title": "Licence title",
-                "default": "Cybersecurity Manager Licence"
+                "description": "Title of the licence as issued, e.g. Cybersecurity Manager Licence"
               },
               "role": {
                 "type": "string",
                 "const": "Cybersecurity Manager",
                 "title": "Role",
-                "description": "The role under Act No. 69/2018 Coll. and NBÚ Decree No. 492/2022 Coll. (manažér kybernetickej bezpečnosti)",
-                "default": "Cybersecurity Manager"
+                "description": "The role under Act No. 69/2018 Coll. and NBÚ Decree No. 492/2022 Coll. (manažér kybernetickej bezpečnosti)"
               },
               "ecsfRoleProfile": {
                 "type": "string",
                 "const": "Chief Information Security Officer (CISO)",
                 "title": "ECSF role profile",
-                "description": "The corresponding role profile of ENISA's European Cybersecurity Skills Framework v1 (@ciso)",
-                "default": "Chief Information Security Officer (CISO)"
+                "description": "The corresponding role profile of ENISA's European Cybersecurity Skills Framework v1 (@ciso)"
               },
               "knowledgeStandard": {
                 "type": "string",
@@ -81,13 +85,14 @@
               "examDate": {
                 "type": "string",
                 "format": "date",
-                "title": "Date of the professional examination"
+                "title": "Date of the professional examination",
+                "description": "Not after the date of issue"
               },
               "issueDate": {
                 "type": "string",
                 "format": "date",
                 "title": "Date of issue",
-                "description": "Day of the decision to grant the licence; its validity starts that day"
+                "description": "Day of the decision to grant the licence; its validity starts that day, so it is the UTC date of validFrom"
               },
               "placeOfIssue": {
                 "type": "string",
@@ -121,7 +126,8 @@
               "trainingEnd": {
                 "type": "string",
                 "format": "date",
-                "title": "Training end date"
+                "title": "Training end date",
+                "description": "Not before the training start date, nor after the date of issue"
               },
               "trainingDays": {
                 "type": "integer",
@@ -150,114 +156,104 @@
               "certificationScheme",
               "certificationBody",
               "issueDate"
-            ]
+            ],
+            "dependentRequired": {
+              "trainingStart": [
+                "trainingName"
+              ],
+              "trainingEnd": [
+                "trainingName"
+              ],
+              "trainingDays": [
+                "trainingName"
+              ],
+              "teachingHours": [
+                "trainingName"
+              ],
+              "funding": [
+                "trainingName"
+              ]
+            }
           }
         },
         "required": [
           "credentialStatus",
-          "expirationDate"
+          "expirationDate",
+          "termsOfUse"
         ]
       },
       {
-        "$ref": "https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/z42xfynkJ57oPfPEtxWjJ1sb67nWFETyHWBHv8MoNMK3A"
+        "$ref": "https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/z9p6GgoB97cSJegQFPjkWHAVQKedxbD9q8DHck3cCyyR1"
+      },
+      {
+        "$ref": "https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8"
       }
     ]
   },
   "licenceStatusEntry": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "Licence Record on the Licence Registry",
-    "description": "Type extension for credentialStatus in the Slovak Professional Licence Registry. Its PlrLedgerStatusEntry names the licence registry contract (chain and address) that keeps the licence's record. A verifier computes the record's key from the issuer's DID and the credential's id, so the entry carries no key. VCDM 1.1; extends the EBSI Verifiable Attestation. Verifiers must check that chainId is the EBSI ledger's chain, that id is eip155:<chainId>:<contract>, and that the contract is the licence registry of the Trusted Accreditation Organisation that accredited the issuer.",
+    "description": "Type extension for credentialStatus in the Slovak Professional Licence Registry. Its PlrLedgerStatusEntry names the licence registry contract (chain and address) that keeps the licence's record. A verifier computes the record's key from the issuer's DID and the credential's id, so the entry carries no key. VCDM 1.1. Verifiers must check that chainId is the EBSI ledger's chain, that id names the entry's own chainId and contract, and that the contract is the licence registry of the Trusted Accreditation Organisation that accredited the issuer.",
     "type": "object",
-    "allOf": [
-      {
-        "$ref": "https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/0xef484394a9c6622016a2e2e4eba7e093d96433474938fa2a70935697a139c5ec"
-      },
-      {
-        "properties": {
-          "credentialStatus": {
-            "description": "One entry must be the PlrLedgerStatusEntry; other status entries may sit beside it.",
-            "type": "array",
-            "contains": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uri"
-                },
-                "type": {
-                  "const": "PlrLedgerStatusEntry"
-                },
-                "chainId": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "contract": {
-                  "type": "string",
-                  "pattern": "^0x[0-9a-fA-F]{40}$"
-                },
-                "statusKey": false
-              },
-              "required": [
-                "id",
-                "type",
-                "chainId",
-                "contract"
-              ]
+    "properties": {
+      "credentialStatus": {
+        "description": "Exactly one entry is a PlrLedgerStatusEntry, and it must be well formed; other status entries may sit beside it.",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "if": {
+            "properties": {
+              "type": {
+                "const": "PlrLedgerStatusEntry"
+              }
             },
-            "maxContains": 1
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "description": "The contract as a CAIP-10 account: eip155:<chainId>:<contract>",
+                "type": "string",
+                "pattern": "^eip155:[0-9]+:0x[0-9a-fA-F]{40}$"
+              },
+              "chainId": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "contract": {
+                "type": "string",
+                "pattern": "^0x[0-9a-fA-F]{40}$"
+              },
+              "statusKey": false
+            },
+            "required": [
+              "id",
+              "chainId",
+              "contract"
+            ]
           }
         },
-        "required": [
-          "credentialStatus"
-        ]
-      }
-    ]
-  },
-  "ebsi": {
-    "z2yw1Mq2Cq4jN8B2bJ66cGcFEqjrJQUinxHAUjZTkVKjz": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "title": "EBSI type extension for use of IssuanceCertificate",
-      "description": "Defines accredited trust chain bindings for an issued Verifiable Credentials",
-      "type": "object",
-      "properties": {
-        "termsOfUse": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/termsOfUse"
-            },
-            {
-              "type": "array",
-              "description": "One item must match the type extension",
-              "contains": {
-                "$ref": "#/$defs/termsOfUse"
-              }
-            }
-          ]
-        }
-      },
-      "$defs": {
-        "termsOfUse": {
-          "description": "Extension binds the Issuer's Verifiable Accreditation into any issued Verifiable Credential",
+        "contains": {
           "type": "object",
           "properties": {
-            "id": {
-              "description": "References the Verifiable Credential stored as an attribute of the issuer in the Trusted Issuers Registry (TIR).",
-              "type": "string",
-              "format": "uri"
-            },
             "type": {
-              "description": "Defines the term of use type",
-              "type": "string",
-              "const": "IssuanceCertificate"
+              "const": "PlrLedgerStatusEntry"
             }
           },
           "required": [
-            "id",
             "type"
           ]
-        }
+        },
+        "maxContains": 1
       }
     },
+    "required": [
+      "credentialStatus"
+    ]
+  },
+  "ebsi": {
     "zBE5cU4EGs5AABdrPRfMfGSZ63oMi6yet5gYTEKYmstAa": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "title": "EBSI Verifiable Authorisation",
@@ -329,6 +325,50 @@
         "credentialSubject",
         "credentialSchema"
       ]
+    },
+    "zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "title": "EBSI Type Extension for use of IssuanceCertificate",
+      "description": "Defines accredited trust chain bindings for an issued Verifiable Credentials",
+      "type": "object",
+      "properties": {
+        "termsOfUse": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/termsOfUse"
+            },
+            {
+              "type": "array",
+              "description": "One item must match the type extension",
+              "contains": {
+                "$ref": "#/$defs/termsOfUse"
+              }
+            }
+          ]
+        }
+      },
+      "$defs": {
+        "termsOfUse": {
+          "description": "Extension binds the Issuer's Verifiable Accreditation into any issued Verifiable Credential",
+          "type": "object",
+          "properties": {
+            "id": {
+              "description": "References the Verifiable Credential stored as an attribute of the issuer in the Trusted Issuers Registry (TIR).",
+              "type": "string",
+              "format": "uri"
+            },
+            "type": {
+              "description": "Defines the term of use type",
+              "type": "string",
+              "const": "IssuanceCertificate"
+            }
+          },
+          "required": [
+            "id",
+            "type"
+          ]
+        }
+      }
     },
     "zH74MKkYTbQ6ZfTxufi6A3Aw8giS4piGm8dpgxFmkJjmu": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

@@ -57,8 +57,9 @@ function annotation(value: unknown, max: number) {
  * The credential type is the one `properties.type` must contain (`contains.const`). Each property
  * of `credentialSubject` but `id` is an attribute: `type: integer` a number, a `string` with
  * `format: date` or the ISO date pattern a date, any other `string` text. `title` is the label,
- * `description` the hint, `default` the value the form starts with, and `credentialSubject.required`
- * says which are required. Properties of `allOf` parts count as the document's own.
+ * `description` the hint, `const` (a fixed value) or else `default` the value the form starts with,
+ * `credentialSubject.required` says which are required, and `credentialSubject.dependentRequired`
+ * which an attribute needs beside it. Properties of `allOf` parts count as the document's own.
  * @param id - The schema's registry id.
  * @param document - Its JSON Schema.
  * @returns The schema.
@@ -82,6 +83,8 @@ export function registrySchema(id: string, document: Record<string, unknown>): R
     );
   const subject = property('credentialSubject');
   const required = new Set(Array.isArray(subject?.required) ? subject.required : []);
+  const dependent = isObject(subject?.dependentRequired) ? subject.dependentRequired : {};
+  const keys = new Set(Object.keys(isObject(subject?.properties) ? subject.properties : {}));
   const fields: SchemaField[] = [];
   for (const [key, value] of Object.entries(
     isObject(subject?.properties) ? subject.properties : {},
@@ -105,6 +108,12 @@ export function registrySchema(id: string, document: Record<string, unknown>): R
       );
     const label = annotation(value.title, 120) || key;
     const hint = annotation(value.description, 200);
+    const fixed = typeof value.const === 'string' || typeof value.const === 'number';
+    const start = fixed ? value.const : value.default;
+    const requires = (Array.isArray(dependent[key]) ? dependent[key] : []).filter(
+      (other: unknown): other is string =>
+        typeof other === 'string' && other !== key && keys.has(other),
+    );
     fields.push({
       key,
       kind,
@@ -112,9 +121,9 @@ export function registrySchema(id: string, document: Record<string, unknown>): R
       hint: { sk: hint, en: hint },
       required: required.has(key),
       default:
-        typeof value.default === 'string' || typeof value.default === 'number'
-          ? String(value.default).slice(0, 500)
-          : '',
+        typeof start === 'string' || typeof start === 'number' ? String(start).slice(0, 500) : '',
+      ...(fixed ? { fixed: true } : {}),
+      ...(requires.length ? { requires: [...new Set(requires)] } : {}),
     });
   }
   if (!fields.length || fields.length > 40)

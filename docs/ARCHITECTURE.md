@@ -382,21 +382,21 @@ The license type is `CybersecurityManagerLicence`, defined by its JSON Schema in
 | `type` | Credential type | `VerifiableCredential`, `VerifiableAttestation`, `CybersecurityManagerLicence` |
 | `issuer` | `did:ebsi` of the issuing TI | Required; always disclosed |
 | `issued` | When the license was signed | Required; always disclosed; the JWT's `iat` |
-| `issuanceDate` / `validFrom` | Start of validity, the same value in both | Required; always disclosed; the JWT's `nbf` |
-| `expirationDate` | End of validity | Three years after issue by default (NBÚ certification scheme, 5.1); always disclosed; the JWT's `exp` |
+| `issuanceDate` / `validFrom` | Start of validity, the same value in both: the start (UTC) of the date of issue, `issueDate` | Required; always disclosed; the JWT's `nbf` |
+| `expirationDate` | End of validity | Three years after the start of validity by default (NBÚ certification scheme, 5.1); always disclosed; the JWT's `exp` |
 | `credentialSubject.id` | The holder's binding `did:key` for this issuer | Required; never the wallet's own DID |
 | Holder: `holderName` | Who the license belongs to | Required; selectively disclosable |
 | Role: `role`, `ecsfRoleProfile` | The role (cybersecurity manager) and the ENISA ECSF v1 role profile it corresponds to (Chief Information Security Officer) | Required, fixed values; selectively disclosable |
-| Certification: `knowledgeStandard`, `certificationScheme`, `certificationBody`, `examDate`, `issueDate` | What the competence was verified against (NBÚ Decree No. 492/2022, Annex 5; NBÚ's certification scheme), by which ISO/IEC 17024 body, and when | Selectively disclosable; `examDate` optional |
+| Certification: `knowledgeStandard`, `certificationScheme`, `certificationBody`, `examDate`, `issueDate` | What the competence was verified against (NBÚ Decree No. 492/2022, Annex 5; NBÚ's certification scheme), by which ISO/IEC 17024 body, and when; `examDate` is not after `issueDate`, which is the UTC date of `validFrom` | Selectively disclosable; `examDate` optional |
 | License document: `licenceTitle`, `placeOfIssue`, `signatory`, `previousLicenceNumber` | The license as issued; for a recertification, the license it extends | Optional; selectively disclosable |
-| Training: `trainingName`, `trainingStart`, `trainingEnd`, `trainingDays`, `teachingHours`, `funding` | A training completed before the examination, if any | Optional; selectively disclosable |
+| Training: `trainingName`, `trainingStart`, `trainingEnd`, `trainingDays`, `teachingHours`, `funding` | A training completed before the examination, if any; it ends no later than `issueDate` | Optional; the others only with `trainingName`; selectively disclosable |
 | `licenceNumber` | The license number | Always disclosed |
 | `credentialSchema` | Three schemas in the EBSI TSR: the license's own, the status entry's, and EBSI's type extension for `termsOfUse` | Required; always disclosed |
 | `credentialStatus` | One `PlrLedgerStatusEntry`: the chain and the registry contract that keep the record | Required; always disclosed |
-| `termsOfUse` | The TI's accreditation in the TIR (`IssuanceCertificate`), where trust-chain verification starts | Always disclosed |
+| `termsOfUse` | The TI's accreditation in the TIR (`IssuanceCertificate`), where trust-chain verification starts | Required; always disclosed |
 | proof | The TI's signature over the JWT, with the SD-JWT disclosures appended | Required |
 
-The license schema ([`cybersecurity-manager-licence/1.0.0`](../schemas/cybersecurity-manager-licence/1.0.0/schema.json), described in its [data model](../schemas/cybersecurity-manager-licence/1.0.0/data-model.md)) extends EBSI's Verifiable Attestation (VCDM 1.1) and is written in English, with each attribute's label, hint and default. The console and the wallet name the attributes in the schema's own words, so a schema registered later needs no change to either. Issuance requires the attributes the schema marks as required; a presentation may withhold them. The attributes stay in the license and, encrypted, in the back-office. None of them reaches the ledger.
+The license schema ([`cybersecurity-manager-licence/2.0.0`](../schemas/cybersecurity-manager-licence/2.0.0/schema.json), described in its [data model](../schemas/cybersecurity-manager-licence/2.0.0/data-model.md)) extends EBSI's Verifiable Attestation (VCDM 1.1) and includes the status entry schema and EBSI's `IssuanceCertificate` type extension. It is written in English, with each attribute's label, hint and default; the role and its ECSF role profile are fixed values (`const`), which the forms show and do not let anyone edit. The console and the wallet name the attributes in the schema's own words, so a schema registered later needs no change to either. Issuance requires the attributes the schema marks as required, and a training's details only with its name; a presentation may withhold any of them. What the schema cannot express, the back-office and the wallet check as verifiers: the dates above agree, and `credentialSchema` names the schemas the license's own includes. The attributes stay in the license and, encrypted, in the back-office. None of them reaches the ledger.
 
 ### 5.1 Format and EUDI compatibility
 

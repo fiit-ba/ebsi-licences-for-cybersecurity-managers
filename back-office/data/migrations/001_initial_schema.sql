@@ -768,7 +768,7 @@ CREATE TABLE presentation_challenges (
 CREATE INDEX presentation_challenges_state ON presentation_challenges(state);
 
 -- The default flow names the nineteen attributes of the licence schema
--- (schemas/cybersecurity-manager-licence/1.0.0). A DCQL claim set is met only by a credential
+-- (schemas/cybersecurity-manager-licence/2.0.0). A DCQL claim set is met only by a credential
 -- holding every claim in it, so the flow accepts, in the verifier's order of preference: every
 -- attribute but previousLicenceNumber (a licence granted after a training); every required one
 -- with previousLicenceNumber (a recertification); every required one; and the five that say who

@@ -162,9 +162,6 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
           return refusal('invalid_nonce', 'Request a fresh c_nonce from the Nonce Endpoint.');
         const subject = proof.did;
 
-        // Collection refuses an explicit start date before the issuance instant.
-        if (path.valid_from && +path.valid_from < Date.now())
-          throw new Error('"validFrom" can not be before "issuanceDate"');
         // The same root-to-leaf order is used by accreditation changes.
         for (const id of [path.root_id, path.tao_id, path.issuer_id]) {
           await client.query('SELECT id FROM accredited_organizations WHERE id = $1 FOR SHARE', [

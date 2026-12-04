@@ -1,0 +1,59 @@
+{
+  "@context": ["https://www.w3.org/2018/credentials/v1"],
+  "id": "urn:uuid:3f1c8a52-6d1e-4f7b-9a0e-5b2c7d4e8f10",
+  "type": ["VerifiableCredential", "VerifiableAttestation", "CybersecurityManagerLicence"],
+  "issuer": "did:ebsi:zvHWX359A3CvfJnCYaAiAde",
+  "issuanceDate": "2026-11-17T00:00:00Z",
+  "issued": "2026-11-17T10:00:00Z",
+  "validFrom": "2026-11-17T00:00:00Z",
+  "expirationDate": "2029-11-17T00:00:00Z",
+  "credentialSubject": {
+    "id": "did:key:z2dmzD81cgPx8Vki7JbuuMmFYrWPgYoytykUZ3eyqht1j9KbsEYvdrjxMjQ4tpnje9BDBTzuNDP3knn6qLZErzd4bJ5go2CChoPjd5GAH3zpFJP5fuwSk66U5Pq6EhF4nKnHzDnznEP8fX99nZGgwbAh1o7Gj1X52Tdhf7U4KTk66xsA5r",
+    "holderName": "John Doe, PhD",
+    "licenceNumber": "248",
+    "licenceTitle": "Cybersecurity Manager Licence",
+    "role": "Cybersecurity Manager",
+    "ecsfRoleProfile": "Chief Information Security Officer (CISO)",
+    "knowledgeStandard": "Decree of the National Security Authority No. 492/2022 Coll., Annex 5",
+    "certificationScheme": "NBÚ certification scheme for verifying the professional competence of a cybersecurity manager, version 1.2",
+    "certificationBody": "Example Certification Body Ltd.",
+    "examDate": "2026-11-14",
+    "issueDate": "2026-11-17",
+    "placeOfIssue": "Bratislava",
+    "signatory": "Jane Doe, Head of the Certification Body",
+    "trainingName": "Cybersecurity Manager",
+    "trainingStart": "2026-11-03",
+    "trainingEnd": "2026-11-07",
+    "trainingDays": 5,
+    "teachingHours": 40,
+    "funding": "Recovery and Resilience Plan of the Slovak Republic, Component 17, Reform No. 5"
+  },
+  "credentialSchema": [
+    {
+      "id": "ebsi:pilot:schemas-registry:/schemas/zHrgDYJW8vzCZmrELZNrphVHsLZ6uKgifanaXD71gJDn9",
+      "type": "FullJsonSchemaValidator2021"
+    },
+    {
+      "id": "ebsi:pilot:schemas-registry:/schemas/z9p6GgoB97cSJegQFPjkWHAVQKedxbD9q8DHck3cCyyR1",
+      "type": "FullJsonSchemaValidator2021"
+    },
+    {
+      "id": "ebsi:pilot:schemas-registry:/schemas/zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8",
+      "type": "FullJsonSchemaValidator2021"
+    }
+  ],
+  "termsOfUse": [
+    {
+      "id": "ebsi:pilot:issuers-registry:/issuers/did:ebsi:zvHWX359A3CvfJnCYaAiAde/attributes/9f1a4c3e2b7d6a5f8e0c1b2a3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6",
+      "type": "IssuanceCertificate"
+    }
+  ],
+  "credentialStatus": [
+    {
+      "id": "eip155:6179:0x1234567890abcdef1234567890abcdef12345678",
+      "type": "PlrLedgerStatusEntry",
+      "chainId": 6179,
+      "contract": "0x1234567890abcdef1234567890abcdef12345678"
+    }
+  ]
+}

@@ -251,21 +251,24 @@ const schemaById = (id: string) => getJson(`${ebsi.trustedSchemasRegistry()}/sch
 
 /**
  * What a presented credential must meet: a holder may withhold any attribute it was given
- * selectively, so only the subject's id stays required (the issuer's schema says what it put in).
+ * selectively, so only the subject's id stays required (the issuer's schema says what it put in),
+ * and a training's details may be shown without its name (`dependentRequired`).
  */
 const presented = (schema: any) => {
   const copy = JSON.parse(JSON.stringify(schema ?? {}))
   for (const part of [copy, ...(Array.isArray(copy.allOf) ? copy.allOf : [])]) {
     const subject = part?.properties?.credentialSubject
-    if (subject && Array.isArray(subject.required))
-      subject.required = subject.required.filter((key: unknown) => key === 'id')
+    if (!subject || typeof subject !== 'object') continue
+    if (Array.isArray(subject.required)) subject.required = subject.required.filter((key: unknown) => key === 'id')
+    delete subject.dependentRequired
   }
   return copy
 }
 
 /**
- * A JSON Schema validator that also checks `maxContains` (JSON Schema 2019-09), which jsonschema
- * 1.4 would ignore: the registry's status entry schema allows exactly one PlrLedgerStatusEntry.
+ * A JSON Schema validator that also checks `maxContains` and `dependentRequired` (JSON Schema
+ * 2019-09), which jsonschema 1.4 would ignore: the registry's status entry schema allows exactly
+ * one PlrLedgerStatusEntry, and its licence schema accepts a training's details only with its name.
  */
 export const schemaValidator = () => {
   const validator = new Validator()
@@ -277,7 +280,67 @@ export const schemaValidator = () => {
     ).length
     return matching > maxContains ? `must contain at most ${maxContains} items matching "contains"` : ''
   }
+  validator.attributes.dependentRequired = (instance, schema) => {
+    const { dependentRequired } = schema as { dependentRequired?: Record<string, unknown> }
+    if (!instance || typeof instance !== 'object' || Array.isArray(instance) || !dependentRequired) return ''
+    for (const [key, needed] of Object.entries(dependentRequired))
+      if (key in instance && Array.isArray(needed))
+        for (const other of needed)
+          if (!(String(other) in instance)) return `property ${String(other)} is required with ${key}`
+    return ''
+  }
   return validator
+}
+
+/** EBSI's Verifiable Attestation, which a schema extends and a credential does not name. */
+const ATTESTATION_IDS = new Set([
+  'zH74MKkYTbQ6ZfTxufi6A3Aw8giS4piGm8dpgxFmkJjmu',
+  '0xef484394a9c6622016a2e2e4eba7e093d96433474938fa2a70935697a139c5ec',
+])
+
+/** The id a schema reference names: `…/schemas/<id>`, in a registry URL or an EBSI URI. */
+const schemaIdOf = (reference: unknown) => /\/schemas\/([A-Za-z0-9._-]{1,200})$/.exec(String(reference ?? ''))?.[1]
+
+/**
+ * The schemas a credential's own schema includes but its `credentialSchema` does not name. The
+ * licence schema leaves this to verifiers, since a schema cannot name its own id: a licence names
+ * its own schema, the status entry schema and EBSI's IssuanceCertificate type extension, which
+ * its own includes; EBSI's Verifiable Attestation, which every schema extends, is not named.
+ */
+export const unnamedSchemas = (own: any, named: string[]): string[] => {
+  const listed = new Set(named.map(schemaIdOf))
+  const included = asList(own?.allOf)
+    .map((part: any) => schemaIdOf(part?.$ref))
+    .filter((id): id is string => Boolean(id) && !ATTESTATION_IDS.has(id!))
+  return [...new Set(included)].filter((id) => !listed.has(id))
+}
+
+/**
+ * What the licence schema leaves to verifiers about its dates, since JSON Schema cannot compare
+ * them: `issueDate` is the UTC date of `validFrom` and `issuanceDate`; `examDate` and
+ * `trainingEnd` are not after `issueDate`; `trainingEnd` is not before `trainingStart`. Only the
+ * attributes the holder disclosed are compared (as back-office/server/verification/licence-rules.ts).
+ */
+export const licenceDateProblem = (vc: any): string | undefined => {
+  const subject = vc?.credentialSubject ?? {}
+  const date = (key: string): string | undefined =>
+    typeof subject[key] === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(subject[key]) ? subject[key] : undefined
+  const utcDate = (value: unknown) => {
+    const time = typeof value === 'string' ? Date.parse(value) : NaN
+    return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : undefined
+  }
+  const issued = date('issueDate')
+  if (issued)
+    for (const key of ['validFrom', 'issuanceDate'])
+      if (vc[key] !== undefined && utcDate(vc[key]) !== issued) return `issueDate is not the date of ${key}`
+  for (const key of ['examDate', 'trainingEnd']) {
+    const value = date(key)
+    if (issued && value && value > issued) return `${key} is after issueDate`
+  }
+  const start = date('trainingStart')
+  const end = date('trainingEnd')
+  if (start && end && end < start) return 'trainingEnd is before trainingStart'
+  return undefined
 }
 
 const validateSchemas = async (schemaIds: string[], credential: object): Promise<boolean> => {
@@ -306,14 +369,18 @@ const validateSchemas = async (schemaIds: string[], credential: object): Promise
       await addReferences(rules)
     }
   }
+  let own: any
   for (const reference of schemaIds) {
     const id = registrySchemaId(reference)
     if (!id) return false
     const { $schema: _draft, ...rules } = presented(await schemaById(id))
+    own ??= rules
     await addReferences(rules)
     if (!validator.validate(credential, rules).valid) return false
   }
-  return true
+  // The credential names the schemas its own includes (for a licence, the status entry's and
+  // EBSI's IssuanceCertificate extension).
+  return unnamedSchemas(own, schemaIds).length === 0
 }
 
 const iso = (seconds?: number) => (seconds ? new Date(seconds * 1000).toISOString() : null)
@@ -445,7 +512,8 @@ export const verifyPresentation = async (
   // The issuer's signature, with its key in the DIDR when the certificate was issued.
   try {
     const key = header.kid
-      ? await issuerKey(issuer, String(header.kid), iso(validFrom ?? payload.iat) ?? undefined)
+      ? // Its key when it was signed (`issued`), which may be after the day its validity starts.
+        await issuerKey(issuer, String(header.kid), iso(secondsOf(vc.issued) ?? payload.iat ?? validFrom) ?? undefined)
       : null
     checks.issuer_key_valid = Boolean(key)
     checks.signature_valid =
@@ -465,11 +533,16 @@ export const verifyPresentation = async (
     checks.issuer_accredited = null
   }
 
-  // The schemas the TSR holds, over the whole certificate.
+  // The schemas the TSR holds, over the whole certificate, and what they leave to verifiers.
   try {
     checks.schemas_valid = await validateSchemas(schemaIds, vc)
   } catch {
     checks.schemas_valid = null
+  }
+  const dates = licenceDateProblem(vc)
+  if (dates) {
+    checks.schemas_valid = false
+    evidence.reason = `The certificate's dates do not agree: ${dates}`
   }
 
   // In force now, by its own dates.
