@@ -31,6 +31,16 @@ x-runtime: &runtime
     PLR_WORKER_CONCURRENCY: ${PLR_WORKER_CONCURRENCY:-2}
     PLR_GOVERNANCE_RECONCILE_SECONDS: ${PLR_GOVERNANCE_RECONCILE_SECONDS:-120}
     PLR_STANDING_SWEEP_SECONDS: ${PLR_STANDING_SWEEP_SECONDS:-60}
+    # The governance watcher (worker): how often it reads the contracts for alerts, whether it
+    # expires on chain what reads EXPIRED, how early it warns of a lapsing approval and of a
+    # TI's accreditation end, and past how many times its usual gas here (the median of the
+    # same call's recent sends) a transaction's gas is alerted (the transaction is still sent).
+    PLR_GOVERNANCE_WATCH_SECONDS: ${PLR_GOVERNANCE_WATCH_SECONDS:-120}
+    PLR_GOVERNANCE_EXPIRE_ON_CHAIN: ${PLR_GOVERNANCE_EXPIRE_ON_CHAIN:-true}
+    PLR_GOVERNANCE_LAPSE_WARNING_SECONDS: ${PLR_GOVERNANCE_LAPSE_WARNING_SECONDS:-86400}
+    PLR_ACCREDITATION_WARNING_DAYS: ${PLR_ACCREDITATION_WARNING_DAYS:-30}
+    PLR_SIGNER_KEY_WARNING_DAYS: ${PLR_SIGNER_KEY_WARNING_DAYS:-30}
+    PLR_GOVERNANCE_GAS_ALERT_FACTOR: ${PLR_GOVERNANCE_GAS_ALERT_FACTOR:-2}
     PLR_REDIS_CACHE_URL: redis://redis:6379/2
     PLR_ISSUER_DID: ${PLR_ISSUER_DID:-did:ebsi:zvHWX359A3CvfJnCYaAiAde}
     PLR_EBSI_MOCK_URL: http://ebsi-mock:8090
@@ -43,9 +53,9 @@ x-runtime: &runtime
     PLR_TSR_URL: http://${PLR_PUBLIC_HOST}:${PLR_REGISTRY_PORT:-8090}/trusted-schemas-registry/v3
     # The certificate schemas the installation takes from the TSR; the development Support Office
     # registers this one (back-office/scripts/development-schema.ts).
-    PLR_TSR_SCHEMAS: ${PLR_TSR_SCHEMAS:-zPlrCybersecurityManagerV3}
+    PLR_TSR_SCHEMAS: ${PLR_TSR_SCHEMAS:-zPlrCybersecurityManagerV4}
     PLR_TRUSTED_ROOT_DIDS: ${PLR_TRUSTED_ROOT_DIDS:-did:ebsi:zSupport}
-    PLR_LEDGER_STATUS_ENTRY_SCHEMA_URL: http://${PLR_PUBLIC_HOST}:${PLR_REGISTRY_PORT:-8090}/trusted-schemas-registry/v3/schemas/zPlrLicenceStatusEntryV5
+    PLR_LEDGER_STATUS_ENTRY_SCHEMA_URL: http://${PLR_PUBLIC_HOST}:${PLR_REGISTRY_PORT:-8090}/trusted-schemas-registry/v3/schemas/z9p6GgoB97cSJegQFPjkWHAVQKedxbD9q8DHck3cCyyR1
     PLR_GOVERNANCE_CONTRACT: ${PLR_GOVERNANCE_CONTRACT:?}
     PLR_CERTIFICATE_REGISTRY: ${PLR_CERTIFICATE_REGISTRY:?Deploy the certificate registry first}
     # EBSI's Proxy Factory: the back-office deploys every further TAO's registry and governance

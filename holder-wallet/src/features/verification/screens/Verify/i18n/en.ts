@@ -17,7 +17,13 @@ const localeEN: typeof localeSK = {
   RETRY: 'Try again',
   QR_LABEL: 'QR code with the presentation request',
   NOT_CONFIGURED:
-    'Verification is not set up in this version of the app: the address of the verification service is missing.',
+    'The request QR code is not set up in this version of the app: the address of the verification service is missing. Verify a license without it with the button above.',
+  SERVICE_UNREACHABLE:
+    "The verification service can't be reached right now, so no request QR code can be made. You can still verify a license without it with the button above: the holder shows a QR code from their wallet, and the license is checked in EBSI's registries and the contract.",
+  RETRY_SERVICE: 'Try the request QR code again',
+  SERVICE_REQUEST: 'Show a request QR code',
+  SERVICE_HINT:
+    "When the phones aren't on the same Wi-Fi: this phone shows a request QR code, the holder scans it, and the verification service checks the license. It needs a connection to that service.",
   ERROR_REQUEST: 'The presentation request could not be created',
   ERROR_RESULT: 'The verification result could not be loaded',
   RECORDED: 'The verification is recorded in the history.',
@@ -48,6 +54,8 @@ const localeEN: typeof localeSK = {
   ATTRIBUTES_BAD_SIGNATURE: 'Not shown — the signature is invalid, so the data cannot be attributed to the issuer.',
   ATTRIBUTES_NOT_HOLDER: 'Not shown — the license was not presented by its holder.',
   ATTRIBUTES_GONE: 'No longer shown — they are kept only briefly after verification (component 1.2).',
+  ATTRIBUTES_WITHDRAWN:
+    'The holder withdrew access to the data on {{date}} and it was deleted. The result and its evidence remain.',
   ATTRIBUTES_NOT_REACHED: 'Not shown — the verification did not reach them.',
   VALID_FROM: 'Valid from',
   VALID_UNTIL: 'Valid until',

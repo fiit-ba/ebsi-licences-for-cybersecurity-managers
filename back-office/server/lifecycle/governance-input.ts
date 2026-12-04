@@ -138,6 +138,8 @@ export function governanceChangeInput(input: Record<string, unknown>) {
 
 /** A TI's DID. */
 const tiDid = /^did:ebsi:z[1-9A-HJ-NP-Za-km-z]{1,100}$/;
+/** A governance contract: the TI's TAO's, or its former TAO's once another took the TI over. */
+const contractAddress = /^0x[0-9a-fA-F]{40}$/;
 
 /**
  * Restore the existing vote, sync, administration and policy-check serializers.
@@ -157,11 +159,13 @@ export function governanceInput(
       role: { required: true, pattern: role },
       // The TI the proposal is about, whose TAO's contract has it.
       ti: { pattern: tiDid },
+      contract: { pattern: contractAddress },
     });
   if (operation === 'sync')
     return fieldsInput(input, {
       proposal_id: { required: true, pattern: identifier },
       ti: { pattern: tiDid },
+      contract: { pattern: contractAddress },
     });
   const values = fieldsInput(input, {
     ...(operation === 'admin' ? { vote: { required: true, choices: ['propose', ...votes] } } : {}),
@@ -170,6 +174,7 @@ export function governanceInput(
     admin_proposal_id: { pattern: identifier },
     // The TI whose rules a new change is for; a pending change names its own.
     ti: { pattern: tiDid },
+    contract: { pattern: contractAddress },
   });
   let detail;
   if (operation === 'check') {

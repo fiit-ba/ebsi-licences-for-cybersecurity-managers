@@ -28,7 +28,7 @@ const CONTRACT = '0x' + 'cc'.repeat(20)
 const FROM = 1767225600
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString()
 const registry = new utils.Interface([
-  'function certificateStatus(bytes32) view returns (tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid))',
+  'function effectiveStatus(bytes32) view returns (tuple(tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid) record, uint8 issuer, bool valid))',
 ])
 
 /** A held registry certificate, as the wallet keeps it: the signed JWT and one disclosure. */
@@ -71,7 +71,9 @@ describe('refreshing the held licenses', () => {
       status: 200,
       ok: true,
       json: async () => ({
-        result: registry.encodeFunctionResult('certificateStatus', [[2, FROM, 0, FROM, FROM, hash, 'did:ebsi:zTi']]),
+        result: registry.encodeFunctionResult('effectiveStatus', [
+          [[2, FROM, 0, FROM, FROM, hash, 'did:ebsi:zTi'], 1, false],
+        ]),
       }),
     })
     await expect(refreshStoredStatuses()).resolves.toEqual({ checked: 1, unchecked: 0 })

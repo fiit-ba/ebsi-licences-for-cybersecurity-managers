@@ -42,6 +42,82 @@ test('sign-in retains the existing tab session and dismissible governance notice
   });
 });
 
+test('governance alerts tell what changed in the registries, in both languages', async ({
+  page,
+}) => {
+  const state = await apiFixture(page);
+  const ti = 'did:ebsi:zTestovaciaTi';
+  const key = '0x1111111111111111111111111111111111111111';
+  const alert = (id: number, kind: string, detail: Record<string, unknown>) => ({
+    id: String(id),
+    kind,
+    organization: 'Odborná akadémia',
+    audience: ['ti'],
+    detail: { ti_did: ti, signer: key, ...detail },
+    raised_at: '2026-11-03T10:00:00Z',
+    acknowledged_at: null,
+  });
+  const shared = { cosigner_did: 'did:ebsi:zAudit', cosigner_role: 'D' };
+  state.alerts = {
+    items: [
+      alert(1, 'accreditation_lost', { cause: 'tao', tao_did: 'did:ebsi:zTao' }),
+      alert(2, 'signer_key_expiring', {
+        role: 'B',
+        expires_at: '2026-12-01T10:00:00Z',
+        last_of_role: true,
+      }),
+      alert(3, 'signer_key_lapsed', { role: 'B', role_present: false }),
+      alert(4, 'cosigner_key_shared', {
+        ...shared,
+        owner: 'cosigner',
+        owner_did: 'did:ebsi:zNbu',
+        owner_role: 'C',
+      }),
+      alert(5, 'signature_role_mismatch', {
+        ballot_id: 7,
+        role: 'D',
+        listed_by: [
+          { did: 'did:ebsi:zAudit', role: 'D' },
+          { did: 'did:ebsi:zNbu', role: 'C' },
+        ],
+      }),
+      alert(6, 'proposal_blocked', {
+        action: 'revoke',
+        credential_id: credentialId,
+        blocking_proposal: 9,
+        proposer: key,
+      }),
+      alert(7, 'case_executed', {
+        action: 'suspend',
+        credential_id: credentialId,
+        onchain_proposal_id: 11,
+        stopped: false,
+      }),
+    ],
+    open: 7,
+  };
+  await page.goto('/lifecycle');
+  const text = (kind: string) => page.locator(`.alert-item[data-kind="${kind}"]`);
+  await expect(text('accreditation_lost')).toContainText('jeho kontrakt dobieha');
+  await expect(text('signer_key_expiring')).toContainText('posledný platný kľúč tejto roly');
+  await expect(text('signer_key_lapsed')).toContainText('Za rolu teraz nepodpíše nikto');
+  await expect(text('cosigner_key_shared')).toContainText('podpisuje v role D, nie C');
+  await expect(text('signature_role_mismatch')).toContainText('na návrhu #7');
+  await expect(text('proposal_blocked')).toContainText('drží na kontrakte návrh #9');
+  await expect(text('case_executed')).toContainText('bez schválenia druhým správcom statusov');
+  await page.goto('/lifecycle?lang=en');
+  await expect(text('case_executed')).toContainText('without the approval of a second status');
+  await expect(text('accreditation_lost')).not.toContainText('dobieha');
+  await expect(text('proposal_blocked')).not.toContainText('drží');
+  // No fact is left out of a sentence.
+  await expect(page.locator('.alerts-panel')).not.toContainText(/undefined|\{\d\}/);
+  await text('signer_key_lapsed').getByRole('button').click();
+  await expect
+    .poll(() => state.calls.find((call) => call.path === '/registry/alerts/acknowledge')?.body)
+    .toEqual({ ids: ['3'] });
+  await expect(text('signer_key_lapsed')).toHaveCount(0);
+});
+
 test('token expiry and revoked accreditation keep their existing sign-out behavior', async ({
   page,
 }) => {
@@ -125,6 +201,10 @@ test('issuance preserves schema fields, schema defaults, validity and separate Q
   await expect(page.getByLabel('Vydavateľ osvedčenia', { exact: true })).toHaveValue(
     'Odborná akadémia',
   );
+  // A value the schema fixes is shown, not edited.
+  const role = page.getByLabel('Rola', { exact: true });
+  await expect(role).toHaveValue('Cybersecurity Manager');
+  await expect(role).toHaveAttribute('readonly', '');
   await page.getByLabel('Platnosť do (voliteľné)').fill('2030-10-03');
   await page.getByRole('button', { name: 'Vydať certifikát', exact: true }).click();
   await expect(page.getByText('928417', { exact: true })).toBeVisible();
@@ -137,6 +217,7 @@ test('issuance preserves schema fields, schema defaults, validity and separate Q
         licenceNumber: 'AT-2026-0142',
         holderName: 'Test Holder',
         certificationBody: 'Odborná akadémia',
+        role: 'Cybersecurity Manager',
       },
       valid_until: '2030-10-03T21:59:59.000Z',
     },

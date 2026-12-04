@@ -265,12 +265,13 @@ Atest Wallet is the registry's own mobile application for Android and iOS (React
 - **Identity from a 12-word security phrase.** The same phrase yields the same `did:key` (EBSI profile, codec `jwk_jcs-pub`) on any phone. This DID is never sent to anyone and is not registered in the DID Registry.
 - **A binding key per issuer.** The wallet derives a separate binding `did:key` from the phrase for each issuer (HKDF). It signs the proof at issuance and the presentations. It leads neither to the wallet's DID nor to the binding key used with another issuer, so licenses from different issuers cannot be linked through a key.
 - **Receiving and showing licenses.** Licenses arrive via OID4VCI 1.0. The wallet shows their content, labelled by the license's schema, and their standing, which it reads from the license's registry through the EBSI Ledger API after checking that the registry is its TAO's. It keeps a history of events.
-- **Presenting via OID4VP 1.0**, after the holder consents. The request is a DCQL query: the fields the verifier requires are locked, and the others are shared only if the holder ticks them. A holder who declines tells the verifier at once.
+- **Presenting via OID4VP 1.0**, after the holder consents. The request is a DCQL query: the fields the verifier requires are locked, and the others are shared only if the holder ticks them. A holder who declines tells the verifier at once. A holder who later withdraws the presentation has the disclosed data erased by the verification service; the result stays, and the verifier sees that it was withdrawn.
 - **Presenting phone to phone** according to the W3C VC-API. A small server runs on the holder's phone, the exchange is encrypted end to end and the back-office takes no part. Both phones must be on the same Wi-Fi.
 - **Verifying licenses itself.** Two options. Online, through the registry's verifier (OID4VP). Offline, phone to phone, reading DIDR, TIR, TSR, the Proxy Factory and the registry directly.
 - **Encrypted backup.** The backup is kept in the back-office and carries no DID. Restoring from the phrase brings back the same DID and the licenses. When the back-office is unavailable, a restore changes nothing and tells the holder that the services are under maintenance.
 - **Organization profile.** A TI can issue licenses straight from the wallet, after signing in with its account password; the sign-in lasts 15 minutes and ends when the wallet locks.
 - **Locking.** Going to the background locks the wallet on every screen.
+- **Security phrase.** It is shown once, at registration, and is not stored. Its screens cannot be captured in a screenshot or a recording.
 
 The keys are stored in the device's secure storage (iOS Keychain, Android Keystore). A production connection to the EUDI Wallet, if needed, must follow the current national wallet profile and the applicable Attestation Rulebook.
 
@@ -381,21 +382,21 @@ The license type is `CybersecurityManagerLicence`, defined by its JSON Schema in
 | `type` | Credential type | `VerifiableCredential`, `VerifiableAttestation`, `CybersecurityManagerLicence` |
 | `issuer` | `did:ebsi` of the issuing TI | Required; always disclosed |
 | `issued` | When the license was signed | Required; always disclosed; the JWT's `iat` |
-| `issuanceDate` / `validFrom` | Start of validity, the same value in both | Required; always disclosed; the JWT's `nbf` |
-| `expirationDate` | End of validity | Three years after issue by default (NBÚ certification scheme, 5.1); always disclosed; the JWT's `exp` |
+| `issuanceDate` / `validFrom` | Start of validity, the same value in both: the start (UTC) of the date of issue, `issueDate` | Required; always disclosed; the JWT's `nbf` |
+| `expirationDate` | End of validity | Three years after the start of validity by default (NBÚ certification scheme, 5.1); always disclosed; the JWT's `exp` |
 | `credentialSubject.id` | The holder's binding `did:key` for this issuer | Required; never the wallet's own DID |
 | Holder: `holderName` | Who the license belongs to | Required; selectively disclosable |
 | Role: `role`, `ecsfRoleProfile` | The role (cybersecurity manager) and the ENISA ECSF v1 role profile it corresponds to (Chief Information Security Officer) | Required, fixed values; selectively disclosable |
-| Certification: `knowledgeStandard`, `certificationScheme`, `certificationBody`, `examDate`, `issueDate` | What the competence was verified against (NBÚ Decree No. 492/2022, Annex 5; NBÚ's certification scheme), by which ISO/IEC 17024 body, and when | Selectively disclosable; `examDate` optional |
+| Certification: `knowledgeStandard`, `certificationScheme`, `certificationBody`, `examDate`, `issueDate` | What the competence was verified against (NBÚ Decree No. 492/2022, Annex 5; NBÚ's certification scheme), by which ISO/IEC 17024 body, and when; `examDate` is not after `issueDate`, which is the UTC date of `validFrom` | Selectively disclosable; `examDate` optional |
 | License document: `licenceTitle`, `placeOfIssue`, `signatory`, `previousLicenceNumber` | The license as issued; for a recertification, the license it extends | Optional; selectively disclosable |
-| Training: `trainingName`, `trainingStart`, `trainingEnd`, `trainingDays`, `teachingHours`, `funding` | A training completed before the examination, if any | Optional; selectively disclosable |
+| Training: `trainingName`, `trainingStart`, `trainingEnd`, `trainingDays`, `teachingHours`, `funding` | A training completed before the examination, if any; it ends no later than `issueDate` | Optional; the others only with `trainingName`; selectively disclosable |
 | `licenceNumber` | The license number | Always disclosed |
 | `credentialSchema` | Three schemas in the EBSI TSR: the license's own, the status entry's, and EBSI's type extension for `termsOfUse` | Required; always disclosed |
 | `credentialStatus` | One `PlrLedgerStatusEntry`: the chain and the registry contract that keep the record | Required; always disclosed |
-| `termsOfUse` | The TI's accreditation in the TIR (`IssuanceCertificate`), where trust-chain verification starts | Always disclosed |
+| `termsOfUse` | The TI's accreditation in the TIR (`IssuanceCertificate`), where trust-chain verification starts | Required; always disclosed |
 | proof | The TI's signature over the JWT, with the SD-JWT disclosures appended | Required |
 
-The license schema ([`cybersecurity-manager-licence/1.0.0`](../schemas/cybersecurity-manager-licence/1.0.0/schema.json), described in its [data model](../schemas/cybersecurity-manager-licence/1.0.0/data-model.md)) extends EBSI's Verifiable Attestation (VCDM 1.1) and is written in English, with each attribute's label, hint and default. The console and the wallet name the attributes in the schema's own words, so a schema registered later needs no change to either. Issuance requires the attributes the schema marks as required; a presentation may withhold them. The attributes stay in the license and, encrypted, in the back-office. None of them reaches the ledger.
+The license schema ([`cybersecurity-manager-licence/2.0.0`](../schemas/cybersecurity-manager-licence/2.0.0/schema.json), described in its [data model](../schemas/cybersecurity-manager-licence/2.0.0/data-model.md)) extends EBSI's Verifiable Attestation (VCDM 1.1) and includes the status entry schema and EBSI's `IssuanceCertificate` type extension. It is written in English, with each attribute's label, hint and default; the role and its ECSF role profile are fixed values (`const`), which the forms show and do not let anyone edit. The console and the wallet name the attributes in the schema's own words, so a schema registered later needs no change to either. Issuance requires the attributes the schema marks as required, and a training's details only with its name; a presentation may withhold any of them. What the schema cannot express, the back-office and the wallet check as verifiers: the dates above agree, and `credentialSchema` names the schemas the license's own includes. The attributes stay in the license and, encrypted, in the back-office. None of them reaches the ledger.
 
 ### 5.1 Format and EUDI compatibility
 

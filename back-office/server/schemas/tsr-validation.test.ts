@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ebsiSchemaIds, registrySchemaFiles } from './ebsi-schemas.ts';
-import { ledgerStatusEntryRegistryId } from './publication.ts';
+import { ledgerStatusEntrySchemaId } from './publication.ts';
 import { trustedSchemaRegistry } from './tsr.ts';
 import {
   tsrCredentialValidation,
@@ -133,12 +133,16 @@ test("a presentation may withhold a required attribute; the issuer's whole crede
 test("a schema extending EBSI's Verifiable Attestation is validated with it, read by id from the configured registry", async () => {
   const licence = registrySchemaFiles.cybersecurityManagerLicence;
   const base = registrySchemaFiles.ebsi[ebsiSchemaIds.attestation];
-  // The licence names the base and its status entry by their pilot addresses; this registry
-  // holds them under the same ids.
+  // The licence names the base, its status entry and EBSI's IssuanceCertificate extension by
+  // their pilot addresses; this registry holds them under the same ids.
   const documents = new Map<string, Record<string, unknown>>([
     ['licence', licence],
     [ebsiSchemaIds.attestationHex, base],
-    [ledgerStatusEntryRegistryId, registrySchemaFiles.licenceStatusEntry],
+    [ledgerStatusEntrySchemaId, registrySchemaFiles.licenceStatusEntry],
+    [
+      ebsiSchemaIds.issuanceCertificate,
+      registrySchemaFiles.ebsi[ebsiSchemaIds.issuanceCertificate],
+    ],
   ]);
   const requested: string[] = [];
   const registry = trustedSchemaRegistry('https://tsr.example/v1/schemas-registry', async (url) => {
@@ -151,34 +155,59 @@ test("a schema extending EBSI's Verifiable Attestation is validated with it, rea
   const references = [{ id: registry.address('licence') }];
   const example = JSON.parse(
     readFileSync(
-      new URL('../../../schemas/cybersecurity-manager-licence/1.0.0/example.json', import.meta.url),
+      new URL('../../../schemas/cybersecurity-manager-licence/2.0.0/example.json', import.meta.url),
       'utf8',
     ),
   );
   await tsrCredentialValidation(registry)(example, references);
+  // Each is read once: the status entry no longer extends the base.
   assert.deepEqual(requested, [
     'licence',
     ebsiSchemaIds.attestationHex,
-    ledgerStatusEntryRegistryId,
+    ledgerStatusEntrySchemaId,
+    ebsiSchemaIds.issuanceCertificate,
   ]);
   // The base requires `issued`.
   const { issued: _issued, ...withoutIssued } = example;
   await assert.rejects(tsrCredentialValidation(registry)(withoutIssued, references), {
     code: 'SchemaMismatch',
   });
-  // The licence requires its expiry and its PlrLedgerStatusEntry, whatever else its status holds.
+  // The licence requires its expiry, its terms of use and its PlrLedgerStatusEntry, whatever else
+  // its status holds, and its status is an array even when the entry is alone.
   const { expirationDate: _expiry, credentialStatus, ...withoutStatus } = example;
+  const { termsOfUse: _terms, ...withoutTerms } = example;
+  const [entry] = credentialStatus;
   const statusList = {
     id: 'https://status.example/1#5',
     type: 'StatusList2021Entry',
     statusListIndex: '5',
     statusListCredential: 'https://status.example/1',
   };
+  const { chainId: _chain, ...withoutChain } = entry;
+  const subject = example.credentialSubject;
+  const { trainingName: _training, ...withoutTrainingName } = subject;
   for (const refused of [
     { ...withoutStatus, credentialStatus },
     withoutStatus,
     { ...example, credentialStatus: [] },
     { ...example, credentialStatus: [statusList] },
+    { ...example, credentialStatus: entry },
+    // Every PlrLedgerStatusEntry is well formed, and there is only one.
+    { ...example, credentialStatus: [entry, entry] },
+    { ...example, credentialStatus: [withoutChain] },
+    { ...example, credentialStatus: [{ ...entry, statusKey: '0x' + '00'.repeat(32) }] },
+    { ...example, credentialStatus: [{ ...entry, id: 'eip155:6179:not-an-address' }] },
+    withoutTerms,
+    { ...example, termsOfUse: [{ ...example.termsOfUse[0], type: 'Other' }] },
+    // At least three different schemas.
+    { ...example, credentialSchema: example.credentialSchema.slice(0, 2) },
+    {
+      ...example,
+      credentialSchema: [...example.credentialSchema.slice(0, 2), example.credentialSchema[0]],
+    },
+    // A fixed role, and a training's details only with its name.
+    { ...example, credentialSubject: { ...subject, role: 'Other' } },
+    { ...example, credentialSubject: withoutTrainingName },
   ])
     await assert.rejects(tsrCredentialValidation(registry)(refused, references), {
       code: 'SchemaMismatch',
@@ -187,11 +216,32 @@ test("a schema extending EBSI's Verifiable Attestation is validated with it, rea
     { ...example, credentialStatus: [...credentialStatus, statusList] },
     references,
   );
-  // A presentation may withhold the licence's attributes, not the base's.
-  const { holderName: _holder, ...subject } = example.credentialSubject;
-  await tsrCredentialValidation(registry, { presented: true })(
-    { ...example, credentialSubject: subject },
+  // A licence without a training is complete.
+  const {
+    trainingName: _name,
+    trainingStart: _start,
+    trainingEnd: _end,
+    trainingDays: _days,
+    teachingHours: _hours,
+    funding: _funding,
+    ...withoutTraining
+  } = subject;
+  await tsrCredentialValidation(registry)(
+    { ...example, credentialSubject: withoutTraining },
     references,
+  );
+  // A presentation may withhold the licence's attributes, the training's name among them, but not
+  // the base's.
+  const { holderName: _holder, ...withheld } = withoutTrainingName;
+  await tsrCredentialValidation(registry, { presented: true })(
+    { ...example, credentialSubject: withheld },
+    references,
+  );
+  await validateVerificationSchema(
+    { ...example, credentialSubject: withheld },
+    licence,
+    references[0].id,
+    (url) => registry.document(url),
   );
   await assert.rejects(
     validateVerificationSchema(withoutIssued, licence, references[0].id, (url) =>
@@ -199,6 +249,8 @@ test("a schema extending EBSI's Verifiable Attestation is validated with it, rea
     ),
     { message: /issued/ },
   );
+  // The relaxed copy leaves the registry's document as it was.
+  assert.ok(JSON.stringify(licence).includes('dependentRequired'));
   // A reference outside a schemas registry is not followed.
   documents.set('outside', { allOf: [{ $ref: 'https://elsewhere.example/base.json' }] });
   await assert.rejects(

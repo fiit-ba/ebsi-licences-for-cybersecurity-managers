@@ -30,11 +30,12 @@ const contracts = new utils.Interface([
   'function certificateRegistry() view returns (address)',
   'function taoDid() view returns (string)',
 ])
-const templateId = (name: string) =>
-  utils.keccak256(utils.defaultAbiCoder.encode(['string', 'string'], [name, '1']))
+const templateId = (name: string) => utils.keccak256(utils.defaultAbiCoder.encode(['string', 'string'], [name, '1']))
 
 /** A chain where the factory deployed what `deployed` says, answering the wallet's eth_calls. */
-const chain = (overrides: { deployed?: Record<string, string>; governed?: string; tao?: string; active?: boolean } = {}) => {
+const chain = (
+  overrides: { deployed?: Record<string, string>; governed?: string; tao?: string; active?: boolean } = {},
+) => {
   const deployed = overrides.deployed ?? {
     [REGISTRY]: templateId('CertificateRegistry'),
     [GOVERNANCE]: templateId('CertificateGovernance'),

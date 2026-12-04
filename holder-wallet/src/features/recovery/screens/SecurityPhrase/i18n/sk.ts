@@ -1,7 +1,7 @@
 const localeSK = {
   TITLE: 'Obnovovacia fráza',
   SUBTITLE:
-    'Táto fráza vám umožní obnoviť účet, ak stratíte prístup. Odporúčame si ju zapamätať alebo uložiť na bezpečné miesto. Po prihlásení si ju môžete kedykoľvek zobraziť. Z bezpečnostných dôvodov ju nikdy nikomu neprezrádzajte.',
+    'Táto fráza vám umožní obnoviť účet, ak stratíte prístup. Zapíšte si ju a uložte na bezpečné miesto: neskôr ju už nebude možné zobraziť a snímku tejto obrazovky aplikácia nedovolí. Z bezpečnostných dôvodov ju nikdy nikomu neprezrádzajte.',
   HIDDEN_TITLE: 'Ťuknutím zobrazíte obnovovaciu frázu',
   LONG_PRESS: 'Podržaním frázu skopírujete',
   BUTTON: 'Pokračovať',

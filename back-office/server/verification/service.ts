@@ -128,6 +128,8 @@ export function verificationService(
       response_type: 'vp_token',
       response_mode: 'direct_post',
       response_uri: origin + '/auth/direct_post',
+      // Not OpenID4VP's: where the holder's wallet withdraws the presentation (see `withdraw`).
+      presentation_withdrawal_uri: origin + '/auth/withdraw_presentation',
       nonce,
       state,
       dcql_query: flow.dcql,
@@ -224,7 +226,7 @@ export function verificationService(
         (await client.query('SELECT 1 FROM presentation_results WHERE state=$1', [state])).rowCount
       )
         return false;
-      await requests.record(state, outcome, client);
+      await requests.record(state, outcome, client, nonce);
       await client.query(
         'UPDATE presentation_challenges SET consumed_at=clock_timestamp() WHERE nonce=$1',
         [nonce],
@@ -292,6 +294,7 @@ export function verificationService(
     requestObject,
     submit,
     decline,
+    withdraw: requests.withdraw,
     read,
     exchange,
     verifyCredential,

@@ -1,12 +1,14 @@
 import React from 'react'
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
-import { MessageProviderWrapper } from '@app/context/UserMessage.context'
+import { MessageContext, MessageProviderWrapper } from '@app/context/UserMessage.context'
 import PresentationList from '@features/presentations/screens/Presentations/components/PresentationList'
-import { revokePresentations } from '@infrastructure/persistence/keychain'
+import { withdrawPresentations } from '@app/openid/withdrawPresentations'
 
-jest.mock('@infrastructure/persistence/keychain', () => ({
-  revokePresentations: jest.fn(async (items: string[]) => items),
+jest.mock('@app/openid/withdrawPresentations', () => ({
+  withdrawPresentations: jest.fn(async (items: string[]) => ({ withdrawn: items, failed: [], unsupported: [] })),
 }))
+
+const withdraw = withdrawPresentations as jest.Mock
 
 const presentations = Array.from({ length: 12 }, (_, index) => ({
   id: `urn:uuid:presentation-${index}`,
@@ -46,11 +48,35 @@ describe('<PresentationList />', () => {
     fireEvent.press(screen.getByText('REVOKE'))
 
     await waitFor(() => {
-      expect(revokePresentations).toHaveBeenCalledTimes(1)
-      expect(revokePresentations).toHaveBeenCalledWith(presentations.map(({ timestamp }) => timestamp))
+      expect(withdraw).toHaveBeenCalledTimes(1)
+      expect(withdraw).toHaveBeenCalledWith(presentations.map(({ timestamp }) => timestamp))
       expect(screen.queryAllByText('Licencia manažéra kybernetickej bezpečnosti')).toHaveLength(0)
       expect(screen.getByText('NO_ACTIVE_PRESENTATIONS')).toBeDefined()
     })
+  })
+
+  it.each([
+    ['ERROR_MESSAGE', 'could not be told', { failed: 1, unsupported: 0 }],
+    ['UNSUPPORTED_MESSAGE', 'takes no withdrawal', { failed: 0, unsupported: 1 }],
+    ['ERROR_MESSAGE', 'could not be told, and another takes none', { failed: 1, unsupported: 1 }],
+  ])('says %s and keeps what a verifier still has when it %s', async (message, _, { failed, unsupported }) => {
+    withdraw.mockImplementationOnce(async (items: string[]) => ({
+      failed: items.slice(0, failed),
+      unsupported: items.slice(failed, failed + unsupported),
+      withdrawn: items.slice(failed + unsupported),
+    }))
+    const showMessage = jest.fn()
+    const screen = render(
+      <MessageContext.Provider value={{ showMessage }}>
+        <PresentationList presentations={presentations.slice(0, 3)} />
+      </MessageContext.Provider>,
+    )
+    fireEvent.press(screen.getByText('MANAGE'))
+    fireEvent.press(screen.getByText('SELECT_ALL'))
+    fireEvent.press(screen.getByText('REVOKE'))
+    await waitFor(() => expect(showMessage.mock.calls).toEqual([[{ content: message, type: 'error' }]]))
+    expect(screen.getAllByText('Licencia manažéra kybernetickej bezpečnosti')).toHaveLength(failed + unsupported)
+    expect(screen.getByText('ALL_SELECTED')).toBeDefined()
   })
 
   it('uses Cancel as the single action for clearing selection and leaving manage mode', () => {

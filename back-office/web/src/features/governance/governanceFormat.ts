@@ -18,6 +18,27 @@ export function roleName(role) {
 }
 
 /**
+ * A TI on one contract, as the console tells them apart: one another TAO took over is on both.
+ * @param item - A TI the back-office lists.
+ * @returns Its key in the console's choice of TIs.
+ */
+export const tiKey = (item) => `${item.contract ?? ''}|${item.did}`;
+
+/**
+ * Warn a cosigner whose key another cosigner's DID lists too: it signs in the role of the first.
+ * @param listedBy - The cosigners whose DIDs list the voter's key, in the contract's order.
+ * @param signedAs - The role the contract counted the signature in, once given.
+ * @returns The warning with a leading space, or ''.
+ */
+export function cosignerRoleWarning(listedBy, signedAs) {
+  if (listedBy.length < 2 || !signedAs) return '';
+  return t(
+    ' Pozor: podpis sa počíta v role {0}. Váš kľúč uvádzajú DID viacerých spolupodpisovateľov ({1}); podpisujte kľúčom, ktorý uvádza len vaše DID.',
+    [signedAs, listedBy.map((c) => `${c.role}: ${c.did}`).join(', ')],
+  );
+}
+
+/**
  * Resolve an existing status action to its localized label.
  * @param action - Existing lifecycle or rule-change action.
  * @returns The localized action label or its original unknown code.
@@ -59,16 +80,26 @@ export function doneMessage(kind) {
 }
 
 /**
- * The same for a rule change.
+ * The same for a rule change. A signature that completed the quorum says whether the change applied
+ * with it: a timelock delays it, the current one or one held from an earlier quorum.
  * @param kind - Existing action, vote or policy kind.
+ * @param quorum - The quorum the signature completed, if it did.
  * @returns The localized rule-change completion message.
  */
-export function adminDoneMessage(kind) {
+export function adminDoneMessage(kind, quorum = null) {
+  if (kind === 'sign' && quorum)
+    return quorum.executed
+      ? t('Podpis je na chaine. Kvórum je dosiahnuté a zmena pravidiel platí.')
+      : t(
+          'Podpis je na chaine a kvórum je dosiahnuté. Zmena ešte neplatí: vykonať ju treba po {0}, dovtedy ju možno vetovať.',
+          [when(quorum.executableAt)],
+        );
   return {
     propose: t('Zmena pravidiel je navrhnutá.'),
     sign: t('Podpis je na chaine.'),
     execute: t('Zmena pravidiel platí.'),
     cancel: t('Zmena pravidiel je vetovaná a uzavretá.'),
+    expire: t('Skončená zmena pravidiel je na kontrakte uzavretá.'),
   }[kind];
 }
 
@@ -123,8 +154,50 @@ export const round = (value) => Math.round(value * 100) / 100;
  * @returns The signer role, or undefined for an unknown address.
  */
 export const roleOfSigner = (info, address) =>
-  info?.signers.find((s) => same(s.address, address))?.role ??
+  info?.signers.find((s) => same(s.address, address) && s.live !== false)?.role ??
   info?.cosignerKeys?.find((s) => same(s.address, address))?.role;
+
+/**
+ * Whether the signatures that count now meet a policy. An approved decision can lose its quorum (a
+ * key is replaced or leaves the DID Registry): it then needs a signature again before it executes.
+ * @param p - Ledger proposal with the roles whose signatures count.
+ * @param policy - The current policy of its kind.
+ * @returns Whether the quorum holds; true without a policy to compare with.
+ */
+export const quorumHolds = (p, policy) =>
+  !policy ||
+  (p.rolesSigned.length >= policy.threshold &&
+    policy.requiredRoles.every((role) => p.rolesSigned.includes(role)));
+
+/**
+ * Why the contract stopped counting a TI as accredited, and what still works.
+ * @param loss - `tao`, `withdrawn` or `ended`, or null when the registries would not tell.
+ * @returns The sentence.
+ */
+export function accreditationLossText(loss) {
+  const left = t(
+    'Certifikáty TI sa tu už len pozastavujú a odnímajú, cez kvórum, časový zámok a veto ako doteraz. Zapísať či obnoviť certifikát, zmeniť pravidlá, kľúče ani spolupodpisovateľov nemožno.',
+  );
+  if (loss === 'tao')
+    return (
+      t(
+        'TAO tejto TI stratil akreditáciu, takže jeho kontrakt dobieha: platí to pre všetky jeho TI.',
+      ) +
+      ' ' +
+      left
+    );
+  if (loss === 'withdrawn')
+    return t('TI bola odňatá akreditácia v registri dôveryhodných vydavateľov.') + ' ' + left;
+  if (loss === 'ended')
+    return (
+      t('Akreditácia TI na kontrakte skončila a TAO ju nepredĺžil.') +
+      ' ' +
+      left +
+      ' ' +
+      t('Keď ju TAO predĺži, všetko pokračuje.')
+    );
+  return t('Kontrakt TI teraz nepovažuje za akreditovanú.') + ' ' + left;
+}
 
 /**
  * "2 z 3 rolí · vrátane C · veto A, B, C · časový zámok 24 h"
@@ -147,18 +220,92 @@ export function policyText(policy, roles) {
 /**
  * Why the contract would refuse this voter's veto, or '' (design decisions D21):
  * the policy gives the veto to some roles only, and besides them only the key
- * that opened a proposal may withdraw it. Unknown roles are left to the contract.
+ * that opened a proposal may withdraw it. Unknown roles are left to the contract, and so are
+ * two cases the current policy cannot tell: an approved proposal keeps the veto roles of the
+ * policy in force at its quorum as well, and any signer may close a proposal whose proposer holds
+ * no role any more once no quorum backs it.
  * @param policy - Current contract quorum, required-role, veto and timelock fields.
- * @param voterRole - Role held by the currently selected signer.
+ * @param voterRoles - The selected signer's role, or several: a cosigner's key vetoes in the role of
+ * every cosigner whose DID lists it, though it signs in the first one's only.
  * @param p - Ledger proposal with its current ballot and proposer.
  * @param voter - Currently selected signer address.
+ * @param info - Current contract configuration, to tell whether the proposer still holds a role.
  * @returns The existing veto refusal text, or an empty string when not locally blocked.
  */
-export function vetoRefusal(policy, voterRole, p, voter) {
-  if (!policy?.vetoRoles || !voterRole || same(p.proposer, voter)) return '';
-  if (policy.vetoRoles.includes(voterRole)) return '';
+export function vetoRefusal(policy, voterRoles, p, voter, info = undefined) {
+  const roles = [voterRoles].flat().filter(Boolean);
+  if (!policy?.vetoRoles || !roles.length || same(p.proposer, voter)) return '';
+  if (roles.some((role) => policy.vetoRoles.includes(role))) return '';
+  if (p.state === 'APPROVED') return '';
+  if (info && !roleOfSigner(info, p.proposer)) return '';
   return t(
     'Rola {0} nemá podľa pravidla právo veta; stiahnuť návrh môže len kľúč, ktorý ho otvoril.',
-    [voterRole],
+    [roles.join(', ')],
   );
+}
+
+/**
+ * Whether a rule change would loosen its rule, as the contract's `PolicyRules.asStrictAs` asks:
+ * a lower threshold, a required or veto role dropped, or a shorter timelock, alone or mixed with
+ * stricter terms. Such a change restarts the timelock of every approved decision of its kind.
+ * @param change - The rule change, as the console reads it.
+ * @param info - The TI's rules now.
+ * @returns Whether it loosens a policy.
+ */
+export function loosensRule(change, info) {
+  if (change?.action !== 'set_policy') return false;
+  const current = info?.policies?.[change.kind];
+  if (!current) return false;
+  return (
+    change.threshold < current.threshold ||
+    current.requiredRoles.some((role) => !change.required_roles.includes(role)) ||
+    current.vetoRoles.some((role) => !change.veto_roles.includes(role)) ||
+    change.timelock < current.timelock
+  );
+}
+
+/**
+ * Whether a proposal that reads EXPIRED ended before its lifetime did: overtaken by the
+ * certificate's standing, by a later change of the same rule, by a change of the TI's cosigners or
+ * by its accreditation restored, rather than timed out.
+ * @param p - Ledger proposal with its state and `expiresAt`.
+ * @param now - Unix seconds now.
+ * @returns Whether it ended early.
+ */
+export const endedEarly = (p, now = Date.now() / 1000) =>
+  p.state === 'EXPIRED' && p.expiresAt > 0 && p.expiresAt > now;
+
+/**
+ * What to show of a proposal's lifetime: until when an open one stays open (extended once an
+ * approval needs the time to be carried out), or that an expired one ended early. Read from the
+ * chain, never estimated from the TI's current lifetime.
+ * @param p - Ledger proposal with its ballot and `expiresAt`.
+ * @param ttl - The TI's current proposal lifetime, in seconds, to tell an extension.
+ * @param now - Unix seconds now.
+ * @returns Text and tooltip, or null when there is nothing to show.
+ */
+export function lifetimeNote(p, ttl, now = Date.now() / 1000) {
+  if (endedEarly(p, now))
+    return {
+      text: t('ukončený pred lehotou'),
+      title: t(
+        'Návrh skončil skôr, než mu uplynula lehota: certifikát už má iný stav, to isté pravidlo neskôr zmenila iná zmena, TAO zmenil spolupodpisovateľov alebo TI znova získala akreditáciu. Rozhodnúť treba znova, novým návrhom.',
+      ),
+    };
+  if (!OPEN.has(p.state) || !p.expiresAt) return null;
+  const extended = p.state === 'APPROVED' && ttl > 0 && p.expiresAt > p.proposedAt + ttl;
+  const soon = p.expiresAt - now < DAY;
+  return {
+    text: extended
+      ? t('predĺžený do {0}', [when(p.expiresAt)])
+      : t('platný do {0}', [when(p.expiresAt)]),
+    title: soon
+      ? t('Lehota návrhu čoskoro uplynie; potom sa už nedá podpísať ani vykonať.')
+      : extended
+        ? t(
+            'Schválený návrh ostáva otvorený aspoň deň po tom, ako sa dá vykonať, aj za pôvodnou lehotou.',
+          )
+        : '',
+    soon,
+  };
 }

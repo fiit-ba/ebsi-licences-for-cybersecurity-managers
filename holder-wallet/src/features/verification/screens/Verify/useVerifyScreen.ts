@@ -7,6 +7,7 @@ import { SCREEN } from '@shared/constants/screens'
 import { ColorKeys, getThemeColor } from '@shared/constants/Colors'
 import LanguageToggle from '@shared/components/LanguageToggle'
 import { describeError } from '@app/localization/i18n/describeError'
+import { isUnreachable } from '@infrastructure/network/reachability'
 import {
   VerificationRequest,
   VerificationResult,
@@ -20,15 +21,22 @@ import VerifyI18nKeys from './i18n/keys'
 import { useQrSide } from '@shared/hooks/useQrSide'
 import { TabAccentContext } from '@shared/components/TabBarIcon'
 import { VerifyPhase, VerifyScreenProps, VerifyScreenViewProps } from './screen.types'
-import { VERIFY_KEEP_AWAKE_TAG, VERIFY_POLL_MS, VERIFY_TOLERATED_FAILURES } from './screen.constants'
+import {
+  VERIFY_DISCLOSED_POLL_MS,
+  VERIFY_KEEP_AWAKE_TAG,
+  VERIFY_POLL_MS,
+  VERIFY_TOLERATED_FAILURES,
+} from './screen.constants'
 
 type InternalPhase =
+  | { kind: 'idle' }
   | { kind: 'starting' }
   | { kind: 'waiting'; request: VerificationRequest }
   | { kind: 'expired' }
   | { kind: 'declined' }
-  | { kind: 'done'; result: VerificationResult }
+  | { kind: 'done'; result: VerificationResult; request: VerificationRequest }
   | { kind: 'error'; message: keyof typeof VerifyI18nKeys; cause?: unknown; request?: VerificationRequest }
+  | { kind: 'unavailable'; message: keyof typeof VerifyI18nKeys }
 type Recorded = 'yes' | 'failed' | null
 
 const useVerifyScreen = ({ navigation, inTab }: VerifyScreenProps): VerifyScreenViewProps => {
@@ -37,11 +45,12 @@ const useVerifyScreen = ({ navigation, inTab }: VerifyScreenProps): VerifyScreen
   const record = Boolean(inTab)
   const focused = useIsFocused()
   const tabAccent = useContext(TabAccentContext)
-  const [phase, setPhase] = useState<InternalPhase>({ kind: 'starting' })
+  // Verifying needs no server: the screen opens on scanning the holder's QR code, and asks the
+  // verification service for a request QR code only when the verifier chooses that way.
+  const [phase, setPhase] = useState<InternalPhase>({ kind: 'idle' })
   const [recorded, setRecorded] = useState<Recorded>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const current = useRef<string | undefined>(undefined)
-  const begun = useRef(false)
 
   useLayoutEffect(() => {
     if (inTab) return
@@ -54,12 +63,6 @@ const useVerifyScreen = ({ navigation, inTab }: VerifyScreenProps): VerifyScreen
     clearTimeout(timer.current)
     current.current = undefined
   }
-  useEffect(() => {
-    if (focused && !begun.current) {
-      begun.current = true
-      void start()
-    }
-  }, [focused])
   useEffect(() => stop, [])
   useEffect(() => {
     if (phase.kind !== 'waiting' || !focused) return
@@ -68,8 +71,36 @@ const useVerifyScreen = ({ navigation, inTab }: VerifyScreenProps): VerifyScreen
       deactivateKeepAwake(VERIFY_KEEP_AWAKE_TAG).catch(() => {})
     }
   }, [phase.kind, focused])
+  // What the holder disclosed leaves the screen when the service erases it: at its deadline, or as
+  // soon as the holder withdraws the presentation. When the service cannot be asked, the data still
+  // go at the deadline it gave.
+  useEffect(() => {
+    const until = phase.kind === 'done' && phase.result.attributes_until
+    if (!until || !focused) return
+    const { request, result } = phase
+    const left = () => moment(until).diff(moment())
+    let live = true
+    const again = setTimeout(
+      async () => {
+        const next = await readOutcome(request).catch(() => null)
+        if (!live) return
+        if (next?.status === 'done') setPhase({ kind: 'done', result: next, request })
+        else if (left() > 0) setPhase({ ...phase })
+        else {
+          const credentials = result.credentials.map((credential) => ({ ...credential, attributes: null }))
+          setPhase({ kind: 'done', result: { ...result, attributes_until: null, credentials }, request })
+        }
+      },
+      // At the deadline itself when it is near. Past it by this phone's clock: not at once again.
+      left() > 0 ? Math.min(VERIFY_DISCLOSED_POLL_MS, left()) : VERIFY_DISCLOSED_POLL_MS,
+    )
+    return () => {
+      live = false
+      clearTimeout(again)
+    }
+  }, [phase, focused])
   const finish = async (request: VerificationRequest, result: VerificationResult) => {
-    setPhase({ kind: 'done', result })
+    setPhase({ kind: 'done', result, request })
     if (!record) return
     try {
       await recordVerification(request.state, result)
@@ -112,12 +143,15 @@ const useVerifyScreen = ({ navigation, inTab }: VerifyScreenProps): VerifyScreen
   const start = async () => {
     stop()
     setRecorded(null)
-    if (!isVerifierConfigured()) return setPhase({ kind: 'error', message: VerifyI18nKeys.NOT_CONFIGURED })
+    // Only the request QR code needs the verification service; scanning the holder's QR code
+    // verifies without it, so a service that cannot be reached is no failure of verification.
+    if (!isVerifierConfigured()) return setPhase({ kind: 'unavailable', message: VerifyI18nKeys.NOT_CONFIGURED })
     setPhase({ kind: 'starting' })
     try {
       watch(await requestPresentation())
     } catch (error) {
-      setPhase({ kind: 'error', message: VerifyI18nKeys.ERROR_REQUEST, cause: error })
+      if (isUnreachable(error)) setPhase({ kind: 'unavailable', message: VerifyI18nKeys.SERVICE_UNREACHABLE })
+      else setPhase({ kind: 'error', message: VerifyI18nKeys.ERROR_REQUEST, cause: error })
     }
   }
   const retry = () => {
@@ -136,7 +170,9 @@ const useVerifyScreen = ({ navigation, inTab }: VerifyScreenProps): VerifyScreen
             kind: 'error',
             message: `${t(phase.message)}${phase.cause !== undefined ? `. ${describeError(phase.cause)}` : ''}`,
           }
-        : phase
+        : phase.kind === 'unavailable'
+          ? { kind: 'unavailable', message: t(phase.message) }
+          : phase
   const recordNote = !record
     ? t(VerifyI18nKeys.NOT_RECORDED_GUEST)
     : recorded === 'yes'
@@ -169,6 +205,9 @@ const useVerifyScreen = ({ navigation, inTab }: VerifyScreenProps): VerifyScreen
       expired: t(VerifyI18nKeys.EXPIRED),
       declined: t(VerifyI18nKeys.DECLINED),
       retry: t(VerifyI18nKeys.RETRY),
+      retryService: t(VerifyI18nKeys.RETRY_SERVICE),
+      serviceRequest: t(VerifyI18nKeys.SERVICE_REQUEST),
+      serviceHint: t(VerifyI18nKeys.SERVICE_HINT),
       verifyAnother: t(VerifyI18nKeys.VERIFY_ANOTHER),
     },
     start,

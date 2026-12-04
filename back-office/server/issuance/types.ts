@@ -7,16 +7,27 @@ export interface LedgerRegistration {
   /** The collected credential's `vc.id`; the registry keeps only its hash. */
   id: string;
   issuer: string;
+  /** The issuing organization: the pair of its TAO records the certificate. */
+  organizationId?: string;
   /** SHA-256(abi.encode("PLR-CERTIFICATE-V4", issuer, certificateIdHash)), 0x-hex. */
   statusKey: string;
   /** SHA-256 of the signed JWT, 0x-hex. */
   credentialHash: string;
   validFrom: number;
   validUntil: number;
-  standing?: 'active' | 'suspended' | 'revoked';
+  /** The standing the record starts in. No record starts revoked (`InvalidStanding`). */
+  standing?: 'active' | 'suspended';
 }
 
-/** Certificate record returned by the certificate registry (`Certificate`). */
+/** Whether the registry's governance counts the issuing TI as accredited now. */
+export type LedgerAccreditation = 'unknown' | 'accredited' | 'not_accredited';
+
+/**
+ * Certificate record returned by the certificate registry (`Certificate`), with what its
+ * `effectiveStatus` adds when it was read that way: the issuing TI's accreditation now and whether
+ * the licence is valid (standing VALID, TI accredited, now within its dates). A verifier treats
+ * `unknown` as not valid.
+ */
 export interface LedgerStatus {
   standing: bigint;
   validFrom: bigint;
@@ -25,6 +36,8 @@ export interface LedgerStatus {
   changedAt?: bigint;
   credentialHash: string;
   issuerDid: string;
+  accreditation?: LedgerAccreditation;
+  valid?: boolean;
 }
 
 /** The certificate registry: its deployment and registration/status operations. */
@@ -33,17 +46,20 @@ export interface CertificateLedger {
   /**
    * The certificate registry a TI's certificates are recorded in: its TAO's.
    * @param issuerDid - The TI.
+   * @param organizationId - The issuing organization, which tells the TAO the certificate was
+   * issued under when another TAO has taken the TI over since.
    * @returns The registry's address.
    */
-  contractFor(issuerDid: string): Promise<string>;
+  contractFor(issuerDid: string, organizationId?: string): Promise<string>;
   ensureRegistered(record: LedgerRegistration): Promise<unknown>;
   /**
    * A certificate's record, in the registry of its TI's TAO.
    * @param statusKey - The record's key.
    * @param issuerDid - The TI that issued it.
+   * @param organizationId - The issuing organization, as for `contractFor`.
    * @returns The record.
    */
-  status(statusKey: string, issuerDid: string): Promise<LedgerStatus>;
+  status(statusKey: string, issuerDid: string, organizationId?: string): Promise<LedgerStatus>;
 }
 
 /** Issuer trust check with optional exact accreditation and schema binding. */
@@ -116,6 +132,20 @@ export interface FinalizationInput {
   claims: Record<string, unknown>;
   subject: string;
   client?: PoolClient;
+  /** What was found for this certificate before the caller's transaction (finalizer.ts). */
+  prepared?: PreparedFinalization;
+}
+
+/**
+ * What finalizing a certificate needs from outside its transaction: its TI's certificate registry
+ * and the confirmation of the TI's accreditation for what it is issued under.
+ */
+export interface PreparedFinalization {
+  issuer: string;
+  type: string;
+  attribute: string | null | undefined;
+  schemaId: string;
+  contract: string;
 }
 
 /** Dependencies for storing an encrypted certificate and its holder offer. */

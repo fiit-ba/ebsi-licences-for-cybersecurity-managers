@@ -14,7 +14,7 @@ components only build, test or run it locally.
 
 | Licence | Production | Development |
 | --- | ---: | ---: |
-| MIT | 1255 | 240 |
+| MIT | 1274 | 229 |
 | ISC | 83 | 11 |
 | Apache-2.0 | 37 | 17 |
 | BSD-3-Clause | 24 | 13 |
@@ -291,9 +291,10 @@ components only build, test or run it locally.
 | @ethersproject/web | 5.7.0 | MIT | production |
 | @ethersproject/web | 5.7.1 | MIT | production |
 | @ethersproject/wordlists | 5.7.0 | MIT | production |
-| @expo/cli | 57.0.34 | MIT | production |
+| @expo/cli | 57.0.35 | MIT | production |
 | @expo/code-signing-certificates | 0.0.6 | MIT | production |
 | @expo/config | 57.0.11 | MIT | production |
+| @expo/config | 57.0.12 | MIT | production |
 | @expo/config-plugins | 57.0.12 | MIT | production |
 | @expo/config-plugins | 57.0.13 | MIT | production |
 | @expo/config-types | 57.0.2 | MIT | production |
@@ -303,9 +304,9 @@ components only build, test or run it locally.
 | @expo/env | 2.4.4 | MIT | production |
 | @expo/env | 2.5.4 | MIT | production |
 | @expo/expo-modules-macros-plugin | 0.6.1 | MIT | production |
-| @expo/fingerprint | 0.20.16 | MIT | production |
+| @expo/fingerprint | 0.20.17 | MIT | production |
 | @expo/image-utils | 0.11.7 | MIT | production |
-| @expo/inline-modules | 0.1.9 | MIT | production |
+| @expo/inline-modules | 0.1.10 | MIT | production |
 | @expo/json-file | 11.0.1 | MIT | production |
 | @expo/local-build-cache-provider | 57.0.10 | MIT | production |
 | @expo/log-box | 57.0.5 | MIT | production |
@@ -317,7 +318,7 @@ components only build, test or run it locally.
 | @expo/plist | 0.8.2 | MIT | production |
 | @expo/prebuild-config | 57.0.21 | MIT | production |
 | @expo/require-utils | 57.0.7 | MIT | production |
-| @expo/router-server | 57.0.15 | MIT | production |
+| @expo/router-server | 57.0.16 | MIT | production |
 | @expo/schema-utils | 57.0.3 | MIT | production |
 | @expo/sdk-runtime-versions | 1.0.0 | MIT | production |
 | @expo/spawn-async | 1.8.0 | MIT | production |
@@ -500,9 +501,9 @@ components only build, test or run it locally.
 | acorn-walk | 8.3.5 | MIT | development |
 | aes-js | 3.0.0 | MIT | production |
 | aes-js | 3.1.2 | MIT | production |
-| agent-base | 6.0.2 | MIT | development |
+| agent-base | 6.0.2 | MIT | production |
 | agent-base | 7.1.4 | MIT | production |
-| agent-cli-detector | 0.1.7 | MIT | production |
+| agent-cli-detector | 0.1.8 | MIT | production |
 | ajv | 6.12.6 | MIT | production |
 | ajv | 6.15.0 | MIT | development |
 | ajv | 8.12.0 | MIT | production |
@@ -538,7 +539,7 @@ components only build, test or run it locally.
 | available-typed-arrays | 1.0.5 | MIT | production |
 | aws-sign2 | 0.7.0 | Apache-2.0 | production |
 | aws4 | 1.12.0 | MIT | production |
-| axios | 1.4.0 | MIT | production |
+| axios | 1.21.1 | MIT | production |
 | axios | 1.5.1 | MIT | production |
 | babel-jest | 29.7.0 | MIT | development |
 | babel-plugin-istanbul | 6.1.1 | BSD-3-Clause | development |
@@ -612,7 +613,7 @@ components only build, test or run it locally.
 | cacheable-request | 7.0.4 | MIT | production |
 | call-bind | 1.0.2 | MIT | production |
 | call-bind | 1.0.9 | MIT | development |
-| call-bind-apply-helpers | 1.0.2 | MIT | development |
+| call-bind-apply-helpers | 1.0.2 | MIT | production |
 | call-bound | 1.0.4 | MIT | development |
 | callsites | 3.1.0 | MIT | production |
 | camelcase | 5.3.1 | MIT | production |
@@ -734,7 +735,7 @@ components only build, test or run it locally.
 | domexception | 4.0.0 | MIT | development |
 | dotenv | 16.4.5 | BSD-2-Clause | production |
 | drbg.js | 1.0.1 | MIT | production |
-| dunder-proto | 1.0.1 | MIT | development |
+| dunder-proto | 1.0.1 | MIT | production |
 | ecc-jsbn | 0.1.2 | MIT | production |
 | eccrypto-js | 5.4.0 | MIT | production |
 | ecdsa-sig-formatter | 1.0.11 | Apache-2.0 | production |
@@ -754,10 +755,11 @@ components only build, test or run it locally.
 | error-ex | 1.3.2 | MIT | production |
 | error-stack-parser | 2.1.4 | MIT | production |
 | es-abstract | 1.22.1 | MIT | production |
-| es-define-property | 1.0.1 | MIT | development |
+| es-define-property | 1.0.1 | MIT | production |
 | es-errors | 1.3.0 | MIT | production |
-| es-object-atoms | 1.1.2 | MIT | development |
+| es-object-atoms | 1.1.2 | MIT | production |
 | es-set-tostringtag | 2.0.1 | MIT | production |
+| es-set-tostringtag | 2.1.0 | MIT | production |
 | es-shim-unscopables | 1.0.0 | MIT | production |
 | es-to-primitive | 1.2.1 | MIT | production |
 | es5-ext | 0.10.62 | ISC | production |
@@ -819,7 +821,7 @@ components only build, test or run it locally.
 | exit | 0.1.2 | MIT | development |
 | expect | 29.6.2 | MIT | development |
 | expect | 29.7.0 | MIT | development |
-| expo | 57.0.33 | MIT | production |
+| expo | 57.0.34 | MIT | production |
 | expo-asset | 57.0.22 | MIT | production |
 | expo-camera | 57.0.6 | MIT | production |
 | expo-constants | 57.0.25 | MIT | production |
@@ -831,6 +833,7 @@ components only build, test or run it locally.
 | expo-modules-core | 57.0.26 | MIT | production |
 | expo-modules-jsi | 57.1.3 | MIT | production |
 | expo-network | 57.0.3 | MIT | production |
+| expo-screen-capture | 57.0.4 | MIT | production |
 | expo-server | 57.0.3 | MIT | production |
 | expo-splash-screen | 57.0.12 | MIT | production |
 | expo-status-bar | 57.0.1 | MIT | production |
@@ -874,11 +877,13 @@ components only build, test or run it locally.
 | flatted | 3.4.4 | ISC | development |
 | flow-enums-runtime | 0.0.6 | MIT | production |
 | follow-redirects | 1.15.2 | MIT | production |
+| follow-redirects | 1.16.3 | MIT | production |
 | fontfaceobserver | 2.3.0 | BSD-2-Clause | production |
 | for-each | 0.3.3 | MIT | production |
 | forever-agent | 0.6.1 | Apache-2.0 | production |
 | form-data | 2.3.3 | MIT | production |
 | form-data | 4.0.0 | MIT | production |
+| form-data | 4.0.6 | MIT | production |
 | form-data-encoder | 1.7.1 | MIT | production |
 | forwarded | 0.2.0 | MIT | production |
 | fresh | 0.5.2 | MIT | production |
@@ -897,9 +902,9 @@ components only build, test or run it locally.
 | gensync | 1.0.0-beta.2 | MIT | production |
 | get-caller-file | 2.0.5 | ISC | production |
 | get-intrinsic | 1.2.1 | MIT | production |
-| get-intrinsic | 1.3.0 | MIT | development |
+| get-intrinsic | 1.3.0 | MIT | production |
 | get-package-type | 0.1.0 | MIT | development |
-| get-proto | 1.0.1 | MIT | development |
+| get-proto | 1.0.1 | MIT | production |
 | get-stream | 5.2.0 | MIT | production |
 | get-stream | 6.0.1 | MIT | production |
 | get-symbol-description | 1.0.0 | MIT | production |
@@ -917,7 +922,7 @@ components only build, test or run it locally.
 | globalthis | 1.0.3 | MIT | production |
 | globby | 11.1.0 | MIT | production |
 | gopd | 1.0.1 | MIT | production |
-| gopd | 1.2.0 | MIT | development |
+| gopd | 1.2.0 | MIT | production |
 | got | 11.8.6 | MIT | production |
 | got | 12.1.0 | MIT | production |
 | graceful-fs | 4.2.11 | ISC | production |
@@ -933,8 +938,9 @@ components only build, test or run it locally.
 | has-property-descriptors | 1.0.2 | MIT | development |
 | has-proto | 1.0.1 | MIT | production |
 | has-symbols | 1.0.3 | MIT | production |
-| has-symbols | 1.1.0 | MIT | development |
+| has-symbols | 1.1.0 | MIT | production |
 | has-tostringtag | 1.0.0 | MIT | production |
+| has-tostringtag | 1.0.2 | MIT | production |
 | hash-base | 3.1.0 | MIT | production |
 | hash.js | 1.1.7 | MIT | production |
 | hasown | 2.0.4 | MIT | production |
@@ -962,7 +968,7 @@ components only build, test or run it locally.
 | http-signature | 1.2.0 | MIT | production |
 | http2-wrapper | 1.0.3 | MIT | production |
 | http2-wrapper | 2.2.0 | MIT | production |
-| https-proxy-agent | 5.0.1 | MIT | development |
+| https-proxy-agent | 5.0.1 | MIT | production |
 | https-proxy-agent | 7.0.6 | MIT | production |
 | human-id | 1.0.2 | MIT | production |
 | human-signals | 2.1.0 | Apache-2.0 | production |
@@ -1172,7 +1178,7 @@ components only build, test or run it locally.
 | map-obj | 1.0.1 | MIT | production |
 | map-obj | 4.3.0 | MIT | production |
 | marky | 1.3.0 | Apache-2.0 | production |
-| math-intrinsics | 1.1.0 | MIT | development |
+| math-intrinsics | 1.1.0 | MIT | production |
 | md5.js | 1.3.5 | MIT | production |
 | media-typer | 0.3.0 | MIT | production |
 | memoize-one | 5.2.1 | MIT | production |
@@ -1355,6 +1361,7 @@ components only build, test or run it locally.
 | prompts | 2.4.2 | MIT | production |
 | proxy-addr | 2.0.7 | MIT | production |
 | proxy-from-env | 1.1.0 | MIT | production |
+| proxy-from-env | 2.1.0 | MIT | production |
 | pseudomap | 1.0.2 | ISC | production |
 | psl | 1.15.0 | MIT | development |
 | psl | 1.9.0 | MIT | production |
@@ -1760,6 +1767,7 @@ Pods that come from an npm package are built from that package's native code.
 | ExpoModulesJSI | 57.1.3 | MIT | expo-modules-jsi |
 | ExpoModulesWorklets | 57.0.24 | MIT | expo-modules-core |
 | ExpoNetwork | 57.0.3 | MIT | expo-network |
+| ExpoScreenCapture | 57.0.4 | MIT | expo-screen-capture |
 | ExpoSplashScreen | 57.0.10 | MIT | expo-splash-screen |
 | ExpoSystemUI | 57.0.4 | MIT | expo-system-ui |
 | ExpoWebBrowser | 57.0.3 | MIT | expo-web-browser |

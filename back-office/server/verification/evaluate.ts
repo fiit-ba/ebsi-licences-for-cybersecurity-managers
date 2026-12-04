@@ -1,4 +1,5 @@
 import { validateVerificationSchema } from './schema-validation.ts';
+import { licenceDateProblem, unnamedSchemas } from './licence-rules.ts';
 import { revealDisclosures } from './disclosures.ts';
 import { verificationRegistry, VerificationRegistryError, underRegistry } from './registry.ts';
 import {
@@ -111,6 +112,7 @@ export function credentialEvaluator(options: EvaluationOptions) {
       try {
         await registry.trust(
           signed.issuer,
+          vc.termsOfUse,
           schemas[0]?.id ?? '',
           outcome.types,
           +now,
@@ -146,6 +148,7 @@ export function credentialEvaluator(options: EvaluationOptions) {
           'The credential names no schema',
           'schemas_valid',
         );
+      let own: Record<string, any> | undefined;
       for (const schema of schemas) {
         if (schema?.type !== 'FullJsonSchemaValidator2021')
           throw new VerificationStop(
@@ -172,8 +175,29 @@ export function credentialEvaluator(options: EvaluationOptions) {
         await validateVerificationSchema(vc, document, schema.id, (url) =>
           registry.schema(url, fresh),
         );
+        own ??= document;
         outcome.schemas.push(schema.id);
       }
+      // What the schema leaves to verifiers: the credential names the schemas its own includes
+      // (for a licence, the status entry's and EBSI's IssuanceCertificate extension), and the
+      // dates it discloses agree with each other and with its validity.
+      const unnamed = unnamedSchemas(
+        own ?? {},
+        schemas.map((schema: { id: string }) => schema.id),
+      );
+      if (unnamed.length)
+        throw new VerificationStop(
+          'INDETERMINATE',
+          `The credential does not name the schemas its own includes: ${unnamed.join(', ')}`,
+          'schemas_valid',
+        );
+      const dates = licenceDateProblem(vc);
+      if (dates)
+        throw new VerificationStop(
+          'INDETERMINATE',
+          `The certificate's dates do not agree: ${dates}`,
+          'schemas_valid',
+        );
       checks.schemas_valid = true;
 
       const statuses = Array.isArray(vc.credentialStatus)
@@ -266,6 +290,8 @@ export function credentialEvaluator(options: EvaluationOptions) {
           ? evidenceTime(Number(record.registeredAt) * 1000)
           : null,
         changed_at: record?.changedAt ? evidenceTime(Number(record.changedAt) * 1000) : null,
+        // `effectiveStatus`: whether the registry's governance counts the TI as accredited now.
+        issuer_accreditation: record?.accreditation ?? null,
       };
       if (standing === 'none')
         throw new VerificationStop(
@@ -306,6 +332,27 @@ export function credentialEvaluator(options: EvaluationOptions) {
           'standing_valid',
         );
       }
+      // The registry's governance asks the Trusted Issuers Registry and the end of the
+      // accreditation its TAO stated. A TI it does not count as accredited issues nothing valid,
+      // and an answer it could not give is no answer.
+      if (record.accreditation === 'not_accredited')
+        throw new VerificationStop(
+          'UNTRUSTED_ISSUER',
+          "The certificate registry's governance no longer counts the issuing TI as accredited",
+          'issuer_accredited',
+        );
+      if (record.accreditation !== 'accredited')
+        throw new VerificationStop(
+          'STATUS_UNAVAILABLE',
+          'The certificate registry could not tell whether the issuing TI is accredited',
+          'status_available',
+        );
+      if (!record.valid)
+        throw new VerificationStop(
+          'INDETERMINATE',
+          'The certificate registry does not count the certificate as valid now',
+          'standing_valid',
+        );
       checks.standing_valid = true;
       if (outcome.scope === 'credential')
         outcome.reason =

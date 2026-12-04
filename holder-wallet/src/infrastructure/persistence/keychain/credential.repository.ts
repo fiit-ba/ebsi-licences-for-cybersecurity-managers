@@ -9,6 +9,7 @@ import type {
 import { NO_KEYCHAIN_ERROR, readWallet, writeWallet } from './keychain.adapter'
 import { toStoredCredential } from './credential.mapper'
 import { addActionLog } from './history.repository'
+import { isUnreachable } from '@infrastructure/network/reachability'
 
 export const saveCredential = async (item: string, itemType: 'credential', extra: Partial<CredentialData> = {}) => {
   try {
@@ -62,7 +63,11 @@ export const resolveKeychainDeferredCredentials = async () => {
           wallet.credentials = (wallet.credentials ?? []).filter(({ id }) => id !== resolved.id).concat([resolved])
           addActionLog(wallet, 'Credential added', resolved.id, resolved.issuer, resolved.validFrom)
         } catch (error) {
-          console.warn('Deferred credential not ready:', error)
+          // It stays pending and is asked for again on the next refresh; an issuer that cannot
+          // be reached, as when the phone is offline, is no cause for a warning.
+          if (isUnreachable(error))
+            console.info('[wallet] a pending licence will be fetched when its issuer is reachable')
+          else console.warn('[wallet] a pending licence could not be fetched:', error)
           pending.push(deferred)
         }
       }),

@@ -4,51 +4,83 @@
 
 import { t } from '../../../shared/i18n/index.ts';
 import Button from '../../../shared/ui/Button.tsx';
-import { OPEN, same, when } from '../governanceFormat.ts';
+import { OPEN, quorumHolds, same, when } from '../governanceFormat.ts';
 
 /**
  * Only the votes the contract would accept from this voter right now - for a
  * status proposal and a rule change alike. `signBlocked` and `vetoBlocked`
  * say why the back-office or the contract would refuse one.
- * @param options - Existing component inputs: {p, voter, canAct, isSigner, busy, onVote, signBlocked = '', vetoBlocked = ''}.
+ * A role signs a ballot once (`RoleAlreadySigned`): a key whose role already has a signature that
+ * counts is not offered the signature, whichever key of the role gave it. An approved one whose
+ * quorum no longer holds is offered for signature again. `stopped` says why it cannot go on at all
+ * for now (the TI is not accredited): then it can only be vetoed.
+ * @param options - Existing component inputs: {p, policy, voter, voterRole, canAct, isSigner, busy, onVote, signBlocked = '', vetoBlocked = '', stopped = ''}.
  * @returns The rendered React content.
  */
 export default function VoteButtons(options) {
-  const { p, voter, canAct, isSigner, busy, onVote, signBlocked = '', vetoBlocked = '' } = options;
+  const {
+    p,
+    policy,
+    voter,
+    voterRole = '',
+    canAct,
+    isSigner,
+    busy,
+    onVote,
+    signBlocked = '',
+    vetoBlocked = '',
+    stopped = '',
+  } = options;
 
   const now = Date.now() / 1000;
   const signed = Boolean(voter) && p.signatures.some((s) => same(s, voter));
+  const roleSigned = !signed && Boolean(voterRole) && (p.rolesSigned ?? []).includes(voterRole);
   const running = (kind) => busy === `${p.id}:${kind}`;
   const locked = Boolean(busy) || !canAct;
+  const lost = p.state === 'APPROVED' && !quorumHolds(p, policy);
   const buttons = [];
 
-  if (p.state === 'PROPOSED') {
+  if (p.state === 'PROPOSED' || lost) {
     buttons.push(
       <Button
         key="sign"
         size="sm"
-        disabled={locked || !isSigner || signed || Boolean(signBlocked)}
-        title={signBlocked}
+        disabled={
+          locked || !isSigner || signed || roleSigned || Boolean(signBlocked) || Boolean(stopped)
+        }
+        title={
+          stopped ||
+          (roleSigned
+            ? t('Za rolu {0} už návrh podpísal iný kľúč; rola podpisuje raz.', [voterRole])
+            : signBlocked ||
+              (lost
+                ? t(
+                    'Návrh bol schválený, no kvórum už nedrží: niektorý kľúč bol vymenený alebo ho register DID už neuvádza. Nový podpis kvórum obnoví a časový zámok beží odznova.',
+                  )
+                : ''))
+        }
         onClick={() => onVote(p, 'sign')}
       >
         {running('sign')
           ? t('Podpisuje sa…')
           : signed
             ? t('Podpísané')
-            : signBlocked
-              ? t('Čaká na dohľad')
-              : t('Podpísať')}
+            : roleSigned
+              ? t('Rola podpísala')
+              : signBlocked
+                ? t('Čaká na dohľad')
+                : t('Podpísať')}
       </Button>,
     );
   }
-  if (p.state === 'APPROVED') {
+  if (p.state === 'APPROVED' && !lost) {
     const waiting = p.executableAt > now;
     buttons.push(
       <Button
         key="execute"
         size="sm"
-        disabled={locked || !isSigner || waiting}
-        title={waiting ? t('Časový zámok platí do {0}', [when(p.executableAt)]) : ''}
+        disabled={locked || !isSigner || waiting || Boolean(stopped)}
+        title={stopped || (waiting ? t('Časový zámok platí do {0}', [when(p.executableAt)]) : '')}
         onClick={() => onVote(p, 'execute')}
       >
         {running('execute')
@@ -85,6 +117,24 @@ export default function VoteButtons(options) {
         onClick={() => onVote(p, 'expire')}
       >
         {running('expire') ? t('Uvoľňuje sa…') : t('Uvoľniť')}
+      </Button>,
+    );
+  }
+  // A rule change that reads EXPIRED but is still open in the contract's storage: anyone may
+  // close it, which leaves an event marking its end (offered only when the call would succeed).
+  if (p.state === 'EXPIRED' && p.closable) {
+    buttons.push(
+      <Button
+        key="expire"
+        size="sm"
+        variant="ghost"
+        disabled={locked}
+        title={t(
+          'Zmena skončila (uplynula jej lehota, predbehla ju neskoršia zmena toho istého pravidla alebo ju ukončila zmena spolupodpisovateľov), no na kontrakte ešte nie je uzavretá.',
+        )}
+        onClick={() => onVote(p, 'expire')}
+      >
+        {running('expire') ? t('Uzatvára sa…') : t('Uzavrieť')}
       </Button>,
     );
   }

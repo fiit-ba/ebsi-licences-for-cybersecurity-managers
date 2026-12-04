@@ -1,25 +1,33 @@
 // A certificate's record, read from the certificate registry (design decisions
-// D30, D36) through EBSI's Ledger API: an `eth_call` of `certificateStatus`,
-// no transaction and no key. The record is the only source of truth about the
-// certificate - the TI that issued it, the hash of the very credential the
-// holder collected, when it is valid from and until, and its standing. It is
-// kept under a key anyone computes from the TI's DID and the credential's id,
-// so the credential names only the registry (D34). What the wallet's verifier
-// asks when the back-office is not there to ask (D33), and what the holder's
-// wallet asks about its own certificates.
+// D30, D36) through EBSI's Ledger API: an `eth_call` of `effectiveStatus`, no
+// transaction and no key. Beside the record it says whether the registry's
+// governance counts the issuing TI as accredited now - the Trusted Issuers
+// Registry and the end of the accreditation its TAO stated - and whether the
+// certificate is valid: standing valid, TI accredited, now within its dates.
+// The record is the only source of truth about the certificate - the TI that
+// issued it, the hash of the very credential the holder collected, when it is
+// valid from and until, and its standing. It is kept under a key anyone
+// computes from the TI's DID and the credential's id, so the credential names
+// only the registry (D34). What the wallet's verifier asks when the back-office
+// is not there to ask (D33), and what the holder's wallet asks about its own
+// certificates.
 import '@ethersproject/shims'
 import { utils } from 'ethers'
 import { fetchWithin } from '@infrastructure/network/http'
 import { certificates, ebsi } from '@infrastructure/config/Ebsi'
 
 const ABI = [
-  'function certificateStatus(bytes32 statusKey) view returns (tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid))',
+  'function effectiveStatus(bytes32 statusKey) view returns (tuple(tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid) record, uint8 issuer, bool valid))',
 ]
 const contractInterface = new utils.Interface(ABI)
 
 /** The registry's Standing enum, by index. */
 export const STANDINGS = ['none', 'valid', 'suspended', 'revoked'] as const
 export type Standing = (typeof STANDINGS)[number]
+
+/** The registry's Accreditation enum, by index: whether the issuing TI is accredited now. */
+export const ACCREDITATIONS = ['unknown', 'accredited', 'not_accredited'] as const
+export type Accreditation = (typeof ACCREDITATIONS)[number]
 
 export type CertificateRecord = {
   standing: Standing
@@ -32,6 +40,14 @@ export type CertificateRecord = {
   validUntil: number
   registeredAt: number
   changedAt: number
+  /**
+   * Whether the registry's governance counts the issuing TI as accredited now. `unknown` when it
+   * could not tell (no record, or its governance did not answer): a verifier treats it as not
+   * valid.
+   */
+  issuerAccreditation: Accreditation
+  /** Whether the registry counts the certificate as valid now. */
+  valid: boolean
 }
 
 export class LedgerUnavailable extends Error {}
@@ -148,7 +164,10 @@ export const registryTao = (contract: string, signal?: AbortSignal): Promise<str
       const factory = certificates.factory()
       if (!factory) throw new UntrustedRegistry('No EBSI Proxy Factory is configured')
       const call = async (to: string, name: string, args: unknown[] = []) =>
-        pairInterface.decodeFunctionResult(name, await ethCall(to, pairInterface.encodeFunctionData(name, args), signal))
+        pairInterface.decodeFunctionResult(
+          name,
+          await ethCall(to, pairInterface.encodeFunctionData(name, args), signal),
+        )
       const deployedFrom = async (address: string, template: { name: string; version: string }) => {
         const [info] = await call(factory, 'getDeploymentInfo', [address])
         return String(info.templateId).toLowerCase() === templateId(template) && info.isActive === true
@@ -210,9 +229,14 @@ export const readCertificateStatus = async (
   contract: string = certificates.registry(),
 ): Promise<CertificateRecord> => {
   if (!ebsi.isConfigured() || !contract) throw new LedgerUnavailable('No ledger or certificate registry configured')
-  const data = contractInterface.encodeFunctionData('certificateStatus', [statusKey])
-  const [record] = contractInterface.decodeFunctionResult('certificateStatus', await ethCall(contract, data, signal))
+  const data = contractInterface.encodeFunctionData('effectiveStatus', [statusKey])
+  const [{ record, issuer, valid }] = contractInterface.decodeFunctionResult(
+    'effectiveStatus',
+    await ethCall(contract, data, signal),
+  )
   return {
+    issuerAccreditation: ACCREDITATIONS[Number(issuer)] ?? 'unknown',
+    valid: valid === true,
     standing: STANDINGS[Number(record.standing)] ?? 'none',
     issuerDid: String(record.issuerDid),
     credentialHash: String(record.credentialHash).toLowerCase(),

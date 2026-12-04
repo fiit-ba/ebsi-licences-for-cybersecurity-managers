@@ -11,6 +11,7 @@ import { IssuanceError, normalizeClaims } from './claims.ts';
 import { maxPinAttempts, preAuthorizedGrant, secretDigest } from './protection.ts';
 import { defaultCredentialType } from './schemes.ts';
 import { issuanceInput } from './input.ts';
+import { registeredValidity } from './validity.ts';
 import { trimIdentityField } from '../identity/input-text.ts';
 import { schemaText, schemaFlag } from '../schemas/input.ts';
 
@@ -197,7 +198,7 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
      * claims, authority, accreditation or duplicate number; database and adapter errors.
      */
     async register(accountId: number, input: Record<string, unknown>) {
-      const { holder, valid_from: validFrom, valid_until: validUntil } = issuanceInput(input);
+      const { holder, ...requestedValidity } = issuanceInput(input);
 
       if (options.ensureIssuer) {
         // Validate the caller and selected fields before any external key creation.
@@ -216,7 +217,13 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
           }
         }
       }
-      return transaction(database, async (client) => {
+      /**
+       * What the certificate is issued under: its TI, schema, claims and number.
+       * @param client - The transaction's connection.
+       * @returns The issuer, schema, normalized claims and number, and what accreditation covers.
+       * @throws IssuanceError for a refused issuer, schema, claim or a missing number.
+       */
+      const prepare = async (client: PoolClient) => {
         const issuer = await lockedIssuer(client, accountId);
         const schema = await chooseSchema(client, issuer, input);
         const claims = normalizeClaims(input.claims, schema.fields);
@@ -236,10 +243,40 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
             },
           );
         }
-        await ensureAccredited(issuer.did, schema.credential_type, {
+        const accreditation = {
+          did: issuer.did,
+          type: schema.credential_type,
           attribute: issuer.tir_attribute_id,
           schemaId: schemaAddress?.(schema.tsr_id),
-        });
+        };
+        // A licence is valid from its date of issue (validity.ts).
+        const validity = registeredValidity(claims, requestedValidity);
+        return { issuer, schema, claims, number, accreditation, validity };
+      };
+      // The accreditation is confirmed before the transaction that registers the certificate. The
+      // check reads, and may refresh, its record on a connection of its own: asking for that one
+      // while holding this request's lets concurrent issuances take every connection of the pool
+      // and wait on each other until they fail.
+      const confirmed = (await transaction(database, prepare)).accreditation;
+      await ensureAccredited(confirmed.did, confirmed.type, {
+        attribute: confirmed.attribute,
+        schemaId: confirmed.schemaId,
+      });
+      return transaction(database, async (client) => {
+        const { issuer, schema, claims, number, accreditation, validity } = await prepare(client);
+        const { valid_from: validFrom, valid_until: validUntil } = validity;
+        // Issued only under what was confirmed: a TI or schema that changed meanwhile is refused.
+        if (
+          accreditation.did !== confirmed.did ||
+          accreditation.type !== confirmed.type ||
+          accreditation.attribute !== confirmed.attribute ||
+          accreditation.schemaId !== confirmed.schemaId
+        )
+          throw new IssuanceError(
+            409,
+            'IssuerChanged',
+            'The issuer or its schema changed while the certificate was being issued; issue it again.',
+          );
 
         const id = randomUUID();
         const credentialId = 'urn:uuid:' + id;

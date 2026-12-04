@@ -8,7 +8,8 @@ Build and device instructions are in [Wallet build and release](WALLET_BUILD.md)
 
 ## Create or recover a Wallet
 
-Create a Wallet and record its BIP-39 recovery phrase privately. The identity
+Create a Wallet and record its BIP-39 recovery phrase privately: the Wallet shows it
+only then, does not store it, and blocks screenshots of the screens it is on. The identity
 path is derived deterministically from the phrase, so the same phrase recreates
 the same identity keys. The local PIN protects access to the installed Wallet.
 Never share the recovery phrase, PIN, private keys or decrypted backup contents.
@@ -58,11 +59,23 @@ the encrypted holder-exchange flow. Declining the request does not approve
 disclosure, and the verifier is told at once (OpenID4VP `access_denied`) instead
 of waiting for the request to expire; a dialog the wallet's lock closed is no refusal.
 
+"Odvolať" in the list of presentations withdraws what was presented through a request. The
+Wallet tells the verification service, which erases the disclosed data at once (they would go
+after `PLR_PRESENTATION_ATTRIBUTES_MINUTES` anyway) and shows the verifier when they were
+withdrawn; the result itself stays. The presentation leaves the list only when the service
+confirms it: without a connection it stays there, to be tried again. Another verifier may not
+take a withdrawal; the Wallet says so before sharing. A presentation made by showing the
+holder's own QR code is not in the list: a verifying phone stores none of the data, and those
+read by the console go at their deadline.
+
 The phone verifies a licence too: the Overiť tab, or "Overiť licenciu bez
-prihlásenia" on the sign-in screen without a wallet. It shows a request QR code
-that the holder scans (answered through the verification service, with "declined"
-shown if the holder refuses), or it scans the holder's own QR code
-("Naskenovať QR kód držiteľa") and checks the licence itself, phone to phone.
+prihlásenia" on the sign-in screen without a wallet. It opens on scanning the
+holder's own QR code ("Naskenovať QR kód držiteľa") and checks the licence itself,
+phone to phone, with no server of the back office. Only when the verifier asks for it
+("Ukázať QR žiadosť", for phones not on the same Wi-Fi) does it show a request QR code
+that the holder scans, answered through the verification service, with "declined"
+shown if the holder refuses. The screen contacts the verification service only then;
+if the service cannot be reached, it says so and points back to scanning.
 
 Verification depends on signature, holder binding, schema, accreditation,
 validity and the certificate's record: the Wallet's own verifier reads it from the
@@ -86,8 +99,8 @@ offer, nothing from the wallet.
 Unlocking, the licences and their details, the presentation and history lists,
 DID management and presenting phone to phone ("Preukázať sa overovateľovi", over
 the Wi-Fi) need no server. Verifying a licence the same way needs only EBSI's
-registries and the ledger: the Verify screen offers "Naskenovať QR kód držiteľa"
-at once, while it still reaches the verification service and when it cannot.
+registries and the ledger: the Verify screen opens on "Naskenovať QR kód držiteľa"
+and reaches the verification service only for a request QR code.
 Requests that need the back office (issuance, OpenID4VP requests, backup, the
 verification service) end with a message when it cannot be reached; on a network
 that never answers, only after their timeout (30 seconds for the verification

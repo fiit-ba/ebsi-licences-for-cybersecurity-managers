@@ -36,6 +36,16 @@ x-runtime: &runtime
     PLR_WORKER_CONCURRENCY: ${PLR_WORKER_CONCURRENCY:-2}
     PLR_GOVERNANCE_RECONCILE_SECONDS: ${PLR_GOVERNANCE_RECONCILE_SECONDS:-120}
     PLR_STANDING_SWEEP_SECONDS: ${PLR_STANDING_SWEEP_SECONDS:-60}
+    # The governance watcher (worker): how often it reads the contracts for alerts, whether it
+    # expires on chain what reads EXPIRED, how early it warns of a lapsing approval and of a
+    # TI's accreditation end, and past how many times its usual gas here (the median of the
+    # same call's recent sends) a transaction's gas is alerted (the transaction is still sent).
+    PLR_GOVERNANCE_WATCH_SECONDS: ${PLR_GOVERNANCE_WATCH_SECONDS:-120}
+    PLR_GOVERNANCE_EXPIRE_ON_CHAIN: ${PLR_GOVERNANCE_EXPIRE_ON_CHAIN:-true}
+    PLR_GOVERNANCE_LAPSE_WARNING_SECONDS: ${PLR_GOVERNANCE_LAPSE_WARNING_SECONDS:-86400}
+    PLR_ACCREDITATION_WARNING_DAYS: ${PLR_ACCREDITATION_WARNING_DAYS:-30}
+    PLR_SIGNER_KEY_WARNING_DAYS: ${PLR_SIGNER_KEY_WARNING_DAYS:-30}
+    PLR_GOVERNANCE_GAS_ALERT_FACTOR: ${PLR_GOVERNANCE_GAS_ALERT_FACTOR:-2}
     PLR_REDIS_CACHE_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/2
     PLR_ISSUER_DID: ${PLR_ISSUER_DID:?}
     # EBSI's Core API v1: authorisation, the registries and the Ledger API.
@@ -57,6 +67,9 @@ x-runtime: &runtime
     PLR_PROXY_FACTORY: ${PLR_PROXY_FACTORY:?}
     PLR_CONTRACT_TEMPLATES: ${PLR_CONTRACT_TEMPLATES:-CertificateRegistry@1,CertificateGovernance@1}
     PLR_GOVERNANCE_CONSOLE_ROLES: ${PLR_GOVERNANCE_CONSOLE_ROLES:-A,B}
+    # The supervisory authority's DID, which every TI should have as its role C cosigner: the
+    # console checks it and the watcher alerts when role C is another DID. Empty: no check.
+    PLR_SUPERVISOR_DID: ${PLR_SUPERVISOR_DID:-}
     AWS_REGION: ${AWS_REGION:?}
     AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
     AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}

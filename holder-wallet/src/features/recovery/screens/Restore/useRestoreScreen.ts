@@ -14,6 +14,7 @@ import { backupKeys } from '@infrastructure/backup/keys'
 import { setActiveProfile } from '@infrastructure/organization/OrganizationService'
 import { toUserMessage } from '@app/localization/i18n/describeError'
 import useEbsiDid from '@shared/hooks/useEbsiDid'
+import { useSecretScreen } from '@shared/hooks/useSecretScreen'
 import RestoreI18nKeys from './i18n/keys'
 import { RestoreScreenProps, RestoreScreenViewProps } from './screen.types'
 
@@ -24,6 +25,7 @@ const isOffline = async (): Promise<boolean> => {
 
 const useRestoreScreen = ({ navigation }: RestoreScreenProps): RestoreScreenViewProps => {
   const { t } = useTranslation(SCREEN.Restore)
+  useSecretScreen(SCREEN.Restore)
   const { showMessage } = useContext(MessageContext)
   const ensureEbsiDid = useEbsiDid()
   const [phrase, setPhrase] = useState('')

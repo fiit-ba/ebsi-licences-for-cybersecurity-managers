@@ -35,6 +35,8 @@ jest.mock('@infrastructure/config/Ebsi', () => ({
 const CONTRACT = '0x' + 'cc'.repeat(20)
 const TIR = 'http://anywhere.example/v1/issuers-registry'
 const SCHEMA = 'http://anywhere.example/v1/schemas-registry/schemas/zCert'
+// EBSI's Verifiable Attestation, which the schema extends and the certificate does not name.
+const BASE = '0xef484394a9c6622016a2e2e4eba7e093d96433474938fa2a70935697a139c5ec'
 const TYPES = ['VerifiableCredential', 'VerifiableAttestation', 'CybersecurityManagerLicence']
 const ATTRIBUTES: Record<string, unknown> = {
   holderName: 'Ján Novák',
@@ -55,16 +57,24 @@ const disclosureOf = (name: string, value: unknown) =>
   base64url.encode(JSON.stringify([base64url.encode(Uint8Array.from(Buffer.from(name + Math.random()))), name, value]))
 
 const RECORD_ABI =
-  'function certificateStatus(bytes32) view returns (tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid))'
+  'function effectiveStatus(bytes32) view returns (tuple(tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid) record, uint8 issuer, bool valid))'
 const registry = new utils.Interface([RECORD_ABI])
 
-/** The record the certificate registry keeps, as `certificateStatus` returns it. */
+/**
+ * The record the certificate registry keeps, as `effectiveStatus` returns it: with the issuing
+ * TI's accreditation now (0 unknown, 1 accredited, 2 not accredited) and whether it is valid.
+ */
 const recordOf = (
   standing: number,
   { hash, issuer, validFrom, validUntil }: { hash: string; issuer: string; validFrom: number; validUntil: number },
+  accreditation = 1,
 ) =>
-  registry.encodeFunctionResult('certificateStatus', [
-    [standing, validFrom, validUntil, validFrom, validFrom, hash, issuer],
+  registry.encodeFunctionResult('effectiveStatus', [
+    [
+      [standing, validFrom, validUntil, validFrom, validFrom, hash, issuer],
+      accreditation,
+      standing === 1 && accreditation === 1,
+    ],
   ])
 
 /** SHA-256 of a credential's signed JWT, as the registry records it. */
@@ -118,7 +128,9 @@ const world = async ({
   chainId = 1337,
   statusId = undefined as string | undefined,
   omit = [] as string[],
+  extra = {} as Record<string, unknown>,
   recorded = {} as Partial<{ hash: string; issuer: string; validFrom: number; validUntil: number }>,
+  ledgerAccreditation = 1,
 } = {}) => {
   const [so, root, tao, ti] = await Promise.all(
     ['did:ebsi:zSupportOffice', 'did:ebsi:zRoot', 'did:ebsi:zTao', 'did:ebsi:zTi'].map(authority),
@@ -181,7 +193,7 @@ const world = async ({
   // The certificate as the issuer issues it: a W3C JWT-VC bound to the
   // holder's DID (D34), its attributes but the number as digests, their
   // disclosures after it (D36).
-  const held = Object.fromEntries(Object.entries(ATTRIBUTES).filter(([name]) => !omit.includes(name)))
+  const held = Object.fromEntries(Object.entries({ ...ATTRIBUTES, ...extra }).filter(([name]) => !omit.includes(name)))
   const disclosures = Object.entries(held)
     .filter(([name]) => name !== 'licenceNumber')
     .map(([name, value]) => disclosureOf(name, value))
@@ -217,7 +229,7 @@ const world = async ({
   // and requires what the issuer must put in, which a holder may still withhold.
   const schema = {
     allOf: [
-      { $ref: 'https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/0xbase' },
+      { $ref: `https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/${BASE}` },
       {
         properties: {
           credentialSubject: {
@@ -230,13 +242,17 @@ const world = async ({
     ],
   }
   const base = { type: 'object', properties: { issuer: { type: 'string' } }, required: ['credentialSubject', 'issuer'] }
-  const record = recordOf(standing, {
-    hash: hashOf(signed),
-    issuer: ti.did,
-    validFrom: issued,
-    validUntil: exp,
-    ...recorded,
-  })
+  const record = recordOf(
+    standing,
+    {
+      hash: hashOf(signed),
+      issuer: ti.did,
+      validFrom: issued,
+      validUntil: exp,
+      ...recorded,
+    },
+    ledgerAccreditation,
+  )
   const documents = Object.fromEntries([so, root, tao, ti].map((a) => [a.did, a.document]))
   fetchMock.mockImplementation(async (url: string, init?: any) => {
     const tirPrefix = 'http://ebsi.test/v1/issuers-registry'
@@ -249,13 +265,13 @@ const world = async ({
       return json(found ? 200 : 404, found ?? {})
     }
     if (url === 'http://ebsi.test/v1/schemas-registry/schemas/zCert') return json(200, schema)
-    if (url === 'http://ebsi.test/v1/schemas-registry/schemas/0xbase') return json(200, base)
+    if (url === `http://ebsi.test/v1/schemas-registry/schemas/${BASE}`) return json(200, base)
     if (url === 'http://ebsi.test/v1/ledger') {
       const call = JSON.parse(init.body)
       expect(call.params[0].to).toBe(CONTRACT)
       // Under the key computed from the certificate's TI and id.
       expect(call.params[0].data).toBe(
-        registry.encodeFunctionData('certificateStatus', [statusKeyOf(ti.did, 'urn:uuid:1')]),
+        registry.encodeFunctionData('effectiveStatus', [statusKeyOf(ti.did, 'urn:uuid:1')]),
       )
       return json(200, { jsonrpc: '2.0', id: 1, result: record })
     }
@@ -340,12 +356,7 @@ describe("the holder's exchange", () => {
   it("gives the holder the decision window once a request came, not the QR code's time", () => {
     let now = 0
     const exchange = new HolderExchange('http://h:1', {}, 1000, () => now, 10000)
-    const request = buildRequest(
-      ['CybersecurityManagerLicence'],
-      DEFAULT_FIELDS,
-      'c'.repeat(32),
-      'urn:plr:verifier:v',
-    )
+    const request = buildRequest(['CybersecurityManagerLicence'], DEFAULT_FIELDS, 'c'.repeat(32), 'urn:plr:verifier:v')
     const envelope = seal(
       newEphemeralKey(),
       exchange.invitation.key,
@@ -395,12 +406,7 @@ describe("the holder's exchange", () => {
 
 describe('verifying without the server', () => {
   const ask = async (w: World, signer = w.wallet, chosen: string[] = []) => {
-    const request = buildRequest(
-      ['CybersecurityManagerLicence'],
-      DEFAULT_FIELDS,
-      'c'.repeat(32),
-      'urn:plr:verifier:v',
-    )
+    const request = buildRequest(['CybersecurityManagerLicence'], DEFAULT_FIELDS, 'c'.repeat(32), 'urn:plr:verifier:v')
     const exchange = new HolderExchange('http://h:1')
     const verifier = newEphemeralKey()
     const envelope = seal(
@@ -427,6 +433,21 @@ describe('verifying without the server', () => {
       fields: DEFAULT_FIELDS,
     })
   }
+
+  it('checks the dates the licence schema leaves to verifiers, as far as the holder disclosed them', async () => {
+    // Valid from the day it was issued (UTC).
+    const today = new Date(Date.now() - 60_000).toISOString().slice(0, 10)
+    const w = await world({ extra: { issueDate: today } })
+    expect((await ask(w, w.wallet, ['issueDate'])).outcome).toBe('VALID')
+    // Its date of issue is not the day its validity starts.
+    const late = await world({ extra: { issueDate: '2001-01-01' } })
+    const result = await ask(late, late.wallet, ['issueDate'])
+    expect(result.outcome).toBe('INDETERMINATE')
+    expect(result.checks.schemas_valid).toBe(false)
+    expect(result.credentials[0].reason).toMatch(/issueDate is not the date of validFrom/)
+    // Withheld, it cannot be compared.
+    expect((await ask(late)).outcome).toBe('VALID')
+  })
 
   it("finds a valid certificate valid, from EBSI's registries and the ledger alone", async () => {
     const w = await world()
@@ -507,6 +528,18 @@ describe('verifying without the server', () => {
   it('says expired after its date, whatever its standing', async () => {
     const w = await world({ standing: 2, exp: Math.floor(Date.now() / 1000) - 10 })
     expect((await ask(w)).outcome).toBe('EXPIRED')
+  })
+
+  it('does not trust a TI the certificate registry no longer counts as accredited', async () => {
+    // Its TAO stated an end that has passed, though the TIR still lists the TI.
+    const result = await ask(await world({ ledgerAccreditation: 2 }))
+    expect(result.outcome).toBe('UNTRUSTED_ISSUER')
+    expect(result.checks.issuer_accredited).toBe(false)
+    expect(result.credentials[0].ledger).toMatchObject({ issuer_accreditation: 'not_accredited' })
+  })
+
+  it("cannot tell when the registry could not check the TI's accreditation", async () => {
+    expect((await ask(await world({ ledgerAccreditation: 0 }))).outcome).toBe('STATUS_UNAVAILABLE')
   })
 
   it('does not trust an issuer whose accreditation is revoked in the TIR', async () => {
@@ -609,11 +642,11 @@ describe("the holder's own view of a certificate", () => {
   })
   // The credential whose hash the record keeps; any JWT will do for the holder's own view.
   const CREDENTIAL = 'eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ4In0.c2ln~disclosure~'
-  const ledger = (standing: number | 'down', hash = hashOf(CREDENTIAL)) =>
+  const ledger = (standing: number | 'down', hash = hashOf(CREDENTIAL), accreditation = 1) =>
     fetchMock.mockImplementation(async () => {
       if (standing === 'down') throw new Error('offline')
       return json(200, {
-        result: recordOf(standing, { hash, issuer: 'did:ebsi:zTi', validFrom: FROM, validUntil: 0 }),
+        result: recordOf(standing, { hash, issuer: 'did:ebsi:zTi', validFrom: FROM, validUntil: 0 }, accreditation),
       })
     })
   const check = (vc = vcOf()) => checkCertificateStatus(vc, undefined, undefined, CREDENTIAL)
@@ -625,6 +658,13 @@ describe("the holder's own view of a certificate", () => {
     expect(await check()).toEqual({ valid: false, state: 'suspended' })
     ledger(3)
     expect(await check()).toEqual({ valid: false, state: 'revoked' })
+  })
+
+  it('is not valid while the registry does not count its TI as accredited', async () => {
+    ledger(1, hashOf(CREDENTIAL), 2)
+    expect(await check()).toMatchObject({ valid: false, state: 'unknown' })
+    ledger(1, hashOf(CREDENTIAL), 0)
+    expect(await check()).toMatchObject({ valid: false, state: 'unknown' })
   })
 
   it('is not known when the ledger cannot be read: there is nothing to fall back on', async () => {
@@ -641,13 +681,19 @@ describe("the holder's own view of a certificate", () => {
 
   it('is not known from a registry on another chain, or an entry whose id names another', async () => {
     ledger(1)
-    expect(await check(vcOf(CONTRACT, 6179))).toMatchObject({ state: 'unknown', error: expect.stringMatching(/chain 6179/) })
+    expect(await check(vcOf(CONTRACT, 6179))).toMatchObject({
+      state: 'unknown',
+      error: expect.stringMatching(/chain 6179/),
+    })
     expect(await check(vcOf(CONTRACT, 1337, `eip155:1337:0x${'dd'.repeat(20)}`))).toMatchObject({
       state: 'unknown',
       error: 'The status entry does not name its own chain and contract',
     })
     // The address in the id may be written in either case.
-    expect(await check(vcOf(CONTRACT, 1337, `eip155:1337:0x${'CC'.repeat(20)}`))).toEqual({ valid: true, state: 'valid' })
+    expect(await check(vcOf(CONTRACT, 1337, `eip155:1337:0x${'CC'.repeat(20)}`))).toEqual({
+      valid: true,
+      state: 'valid',
+    })
   })
 })
 

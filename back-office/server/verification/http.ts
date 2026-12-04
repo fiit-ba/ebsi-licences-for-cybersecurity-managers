@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import QRCode from 'qrcode';
-import { jsonBody, readBody } from '../http/body.ts';
+import { jsonBody, maxJsonBytes, readBody } from '../http/body.ts';
 import { send, sendRequestObject } from '../http/response.ts';
 import { clientAddress } from '../http/client-address.ts';
 import { ExchangeError } from './exchange.ts';
@@ -94,6 +94,18 @@ export function verificationHttp(
       send(response, accepted ? 200 : 400, accepted ? {} : { error: 'invalid_request' });
       return true;
     }
+    // The holder takes a presentation back: what it disclosed is erased now, not at its deadline.
+    if (path === '/auth/withdraw_presentation' && request.method === 'POST') {
+      const body = await readBody(request, 'application/x-www-form-urlencoded', maxJsonBytes);
+      const nonces = body.status ? [] : new URLSearchParams(body.text).getAll('nonce');
+      if (nonces.length !== 1 || !nonces[0]) {
+        send(response, body.status || 400, { error: 'invalid_request' });
+        return true;
+      }
+      const withdrawn = await service.withdraw(nonces[0]);
+      send(response, withdrawn ? 200 : 404, withdrawn ? {} : { error: 'unknown_presentation' });
+      return true;
+    }
     if (!path.startsWith('/verifier/v1/')) return false;
     try {
       const mobile = path.startsWith('/verifier/v1/mobile/');
@@ -174,6 +186,7 @@ export function verificationHttp(
             credential_types: result.credential_types,
             credentials: result.credentials,
             presented_at: result.created_at,
+            withdrawn_at: result.withdrawn_at,
           });
         return true;
       }

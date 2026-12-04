@@ -8,6 +8,7 @@ import i18next from 'i18next'
 import localeSK from './sk'
 import localeEN from './en'
 import openIdI18nKeys from './keys'
+import { NO_CONNECTION, SOCKET_TIMEOUT, TIMED_OUT } from '@infrastructure/network/reachability'
 
 const bundleName = 'openId'
 i18next.addResourceBundle('sk', bundleName, localeSK, true, false)
@@ -19,15 +20,10 @@ type Reason = keyof typeof openIdI18nKeys
 
 // Wording that identifies the cause, from any of the sources above.
 const PHRASES: [RegExp, Reason][] = [
-  // Java's socket timeout is a timeout, whatever wraps it ("fetch failed: java.net…").
-  [/sockettimeoutexception/i, 'REASON_TIMEOUT'],
-  [
-    // React Native's fetch on Android reports a refused or unroutable connection as
-    // "fetch failed: java.net.ConnectException: Failed to connect to /host:port".
-    /network request failed|network error|failed to fetch|fetch failed|failed to connect|connectexception|connection refused|unknownhostexception|noroutetohostexception|econnrefused|enotfound|ehostunreach|unable to resolve host|socket hang up/i,
-    'REASON_NETWORK',
-  ],
-  [/timeout|timed out|etimedout|aborted/i, 'REASON_TIMEOUT'],
+  // The same wording isUnreachable reads (infrastructure/network/reachability.ts).
+  [SOCKET_TIMEOUT, 'REASON_TIMEOUT'],
+  [NO_CONNECTION, 'REASON_NETWORK'],
+  [TIMED_OUT, 'REASON_TIMEOUT'],
   // The back-office returns machine-readable refusal reasons as one word
   // ("Pre-authorized code refused: OfferAlreadyRedeemed"), hence the optional spaces.
   [/already been redeemed|already ?redeemed|already used/i, 'REASON_OFFER_USED'],
@@ -103,15 +99,21 @@ const parts = (error: any) => {
   }
 }
 
+/** Why an error happened, as a key of the openId bundle. */
+const reasonOf = (error: unknown): Reason => {
+  const { description, code, message, status } = parts(error)
+  const text = [description, message].filter(Boolean).join(' ')
+  const phrase = PHRASES.find(([pattern]) => pattern.test(text))
+  return (phrase && phrase[1]) || (code && CODES[code]) || (status ? byStatus(status) : 'REASON_UNKNOWN')
+}
+
 /** A sentence in the holder's language for any error. */
 export const describeError = (error: unknown): string => {
-  const { description, code, message, status } = parts(error)
+  const { description, message } = parts(error)
   const text = [description, message].filter(Boolean).join(' ')
   // An i18n key thrown as the message: the service layer does that.
   if (message in openIdI18nKeys) return t(message)
-  const phrase = PHRASES.find(([pattern]) => pattern.test(text))
-  const reason: Reason =
-    (phrase && phrase[1]) || (code && CODES[code]) || (status ? byStatus(status) : 'REASON_UNKNOWN')
+  const reason = reasonOf(error)
   if (reason === 'REASON_UNKNOWN' || reason === 'REASON_INVALID_DATA') {
     console.warn('[wallet] error shown to the holder as a generic message:', text || error)
   }

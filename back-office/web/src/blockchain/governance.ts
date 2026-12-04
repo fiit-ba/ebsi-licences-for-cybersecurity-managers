@@ -42,11 +42,11 @@ import {
   POLICY_KINDS,
   PROPOSAL_STATES,
   REGISTRY_ABI,
-  ROLES,
 } from './certificateGovernanceContract.ts';
+import { didControl, readTiStanding, roleLetter, roleNumber } from '../../../shared/ti-standing.ts';
 import { t } from '../shared/i18n/index.ts';
 
-export { ACTION_TYPES, ADMIN_ACTIONS, POLICY_KINDS, ROLES };
+export { ACTION_TYPES, ADMIN_ACTIONS, POLICY_KINDS };
 
 // Roles and policies, read the same way as the backend governance adapters
 // reads them: a role is its letter (component 10.2), a set of roles a bitmask
@@ -54,14 +54,12 @@ export { ACTION_TYPES, ADMIN_ACTIONS, POLICY_KINDS, ROLES };
 // not taken for one role's number (design decisions D21); read into lists of
 // letters, they lose the suffix.
 
-const ROLE_LETTERS = Object.fromEntries(Object.entries(ROLES).map(([letter, n]) => [n, letter]));
-
 /**
  * A role number as its letter, or the number if it has none.
  * @param role - Existing signer role identifier.
  * @returns The known role letter or numeric fallback.
  */
-export const roleName = (role) => ROLE_LETTERS[Number(role)] ?? String(Number(role));
+export const roleName = (role) => roleLetter(role);
 
 /**
  * The roles in a mask, by letter.
@@ -82,7 +80,7 @@ export function rolesIn(mask) {
  * @returns The combined role bitmask.
  */
 export const roleMask = (letters) =>
-  letters.reduce((mask, letter) => mask | (1 << (ROLES[letter] - 1)), 0);
+  letters.reduce((mask, letter) => mask | (1 << (roleNumber(letter) - 1)), 0);
 
 const policyView = (policy) => ({
   threshold: Number(policy.threshold),
@@ -170,22 +168,34 @@ export async function ledgerInfo() {
  * @param address - Governance contract address on the configured ledger.
  * @param tiDid - The TI whose rules to read; omitted, only the counts.
  * @returns The contract address, the TI and its signers, cosigners, policies, roles, proposal
- * lifetime, version, and the counts.
+ * lifetime, version, the end of its accreditation and whether it is accredited now, and the counts;
+ * and `standing`, what EBSI's registries say of its keys, its cosigners' and its accreditation
+ * (null when they would not answer).
  * @throws Contract, RPC or decoding errors; UnknownTi for a TI not set up on the contract.
  */
 export async function contractInfo(address, tiDid = '') {
   const c = contract(address);
-  const [ti, count, adminCount] = await Promise.all([
+  const [ti, count, adminCount, accredited, standing] = await Promise.all([
     tiDid ? c.getTi(tiIdOf(tiDid)) : null,
     c.proposalCount(),
     c.adminProposalCount(),
+    // Whether the contract counts the TI as accredited now: the Trusted Issuers Registry and the
+    // end its TAO stated. null when it could not tell.
+    tiDid ? c.isAccredited(tiIdOf(tiDid)).catch(() => null) : null,
+    tiDid ? readTiStanding(provider(), address, tiIdOf(tiDid)).catch(() => null) : null,
   ]);
   return {
     address,
     ti: tiDid,
     tiId: tiDid ? tiIdOf(tiDid) : '',
     signers: ti
-      ? [...ti.signers].map((signer, i) => ({ address: signer, role: roleName(ti.roles[i]) }))
+      ? [...ti.signers].map((signer, i) => ({
+          address: signer,
+          role: roleName(ti.roles[i]),
+          // Whether the DID Registry still lists the key: only then it holds its role.
+          live: standing?.signers.find((s) => s.address === signer)?.live,
+          expiresAt: standing?.signers.find((s) => s.address === signer)?.expiresAt ?? null,
+        }))
       : [],
     cosigners: ti
       ? [...ti.cosigners].map((item) => ({ did: item.did, role: roleName(item.role) }))
@@ -196,6 +206,11 @@ export async function contractInfo(address, tiDid = '') {
     rolesPresent: ti ? rolesIn(ti.rolesPresentMask) : [],
     proposalTtl: ti ? Number(ti.proposalTtl) : 0,
     version: ti ? Number(ti.version) : 0,
+    // The end of the TI's accreditation its TAO stated; 0 for a TI set up before the contract
+    // kept one (no end).
+    accreditedUntil: ti ? Number(ti.accreditedUntil ?? 0) : 0,
+    accredited,
+    standing,
     proposalCount: Number(count),
     adminProposalCount: Number(adminCount),
   };
@@ -218,6 +233,39 @@ export async function signerRole(address, tiDid, account) {
 }
 
 /**
+ * The cosigners whose DIDs list a key, in the contract's order: as a cosigner the key signs in the
+ * role of the first, and vetoes in any of theirs.
+ * @param address - Governance contract address on the configured ledger.
+ * @param cosigners - The TI's cosigners.
+ * @param account - The key's address.
+ * @returns The cosigners that list it.
+ * @throws Contract, RPC or decoding errors.
+ */
+export async function cosignersListing(address, cosigners, account) {
+  if (!account || !cosigners.length) return [];
+  const control = didControl(provider(), await contract(address).didRegistry());
+  const listed = await Promise.all(cosigners.map((c) => control.controls(c.did, account)));
+  return cosigners.filter((_, i) => listed[i]);
+}
+
+/**
+ * What a key is to a TI: one of its stored keys, whether or not the DID Registry still lists it,
+ * and the role it signs in now. A key the supervisory authority is about to add to its DID document
+ * must be no TI's: there it would sign for the TI, never for the authority.
+ * @param address - The TI's TAO's governance contract.
+ * @param tiDid - The TI.
+ * @param account - The key's address.
+ * @returns Whether the TI stores the key, and the role letter it signs in ('' for none).
+ * @throws Contract, RPC or decoding errors.
+ */
+export async function keyOfTi(address, tiDid, account) {
+  const c = contract(address);
+  const [ti, role] = await Promise.all([c.getTi(tiIdOf(tiDid)), c.roleOf(tiIdOf(tiDid), account)]);
+  const stored = [...ti.signers].some((key) => key.toLowerCase() === account.toLowerCase());
+  return { stored, role: Number(role) ? roleName(role) : '' };
+}
+
+/**
  * The newest ids first, down to `limit` of them.
  * @param count - Available ledger proposal count.
  * @param limit - Maximum number of newest records to read.
@@ -229,6 +277,25 @@ function latest(count, limit) {
   return ids;
 }
 
+/**
+ * Every signature a ballot was given, with the role it was given in, from its signing events: a
+ * signature counts only while its key still resolves to that role, and the contract's list keeps
+ * one key per role (a key that replaced a lapsed one takes its place), so the events are the
+ * history. null when the ledger would not answer the query.
+ * @param c - Governance contract reader.
+ * @param event - `ProposalSigned` or `AdminProposalSigned`.
+ * @param id - The proposal's id.
+ * @returns Signer and role letter per signature, oldest first, or null.
+ */
+async function signaturesOf(c, event, id) {
+  try {
+    const logs = await c.queryFilter(c.filters[event](id));
+    return logs.map((log) => ({ signer: log.args.signer, role: roleName(log.args.role) }));
+  } catch {
+    return null;
+  }
+}
+
 /** What a status proposal and a rule change have in common, read the same way. */
 const ballot = (p) => ({
   proposedAt: Number(p.proposedAt),
@@ -238,6 +305,9 @@ const ballot = (p) => ({
   rolesSigned: rolesIn(p.rolesSignedMask),
   proposer: p.proposer,
   executableAt: Number(p.executableAt),
+  // The end of its lifetime (0: none). It may move later once approved, so an approval can still
+  // be carried out; `state` is what holds now, since a proposal can end sooner.
+  expiresAt: Number(p.expiresAt ?? 0),
 });
 
 /**
@@ -252,7 +322,10 @@ export async function listProposals(address, limit = 25) {
   const count = Number(await c.proposalCount());
   return Promise.all(
     latest(count, limit).map(async (id) => {
-      const p = await c.getProposal(id);
+      const [p, signedAs] = await Promise.all([
+        c.getProposal(id),
+        signaturesOf(c, 'ProposalSigned', id),
+      ]);
       const state = stateName(p.state);
       // The contract reports EXPIRED as soon as the TTL passes, but only
       // releases the certificate once someone calls expireProposal. Until then
@@ -267,6 +340,7 @@ export async function listProposals(address, limit = 25) {
         reasonHash: p.reasonHash,
         action: ACTION_TYPES[Number(p.actionType)] ?? 'unknown',
         ...ballot(p),
+        signedAs,
         holdsKey,
       };
     }),
@@ -312,8 +386,20 @@ export async function listAdminProposals(address, limit = 15) {
   const count = Number(await c.adminProposalCount());
   return Promise.all(
     latest(count, limit).map(async (id) => {
-      const p = await c.getAdminProposal(id);
-      return { id, tiId: p.tiId, change: changeOf(p.change), ...ballot(p) };
+      const [p, signedAs] = await Promise.all([
+        c.getAdminProposal(id),
+        signaturesOf(c, 'AdminProposalSigned', id),
+      ]);
+      // A change that reads EXPIRED (its lifetime ended, a later change of the same rule
+      // overtook it, a cosigner change ended it) stays open in storage until someone expires it;
+      // the view cannot tell the two apart, so the call is tried. Anyone may send it.
+      const closable =
+        stateName(p.state) === 'EXPIRED' &&
+        (await c.expireAdminProposal.staticCall(id).then(
+          () => true,
+          () => false,
+        ));
+      return { id, tiId: p.tiId, change: changeOf(p.change), ...ballot(p), signedAs, closable };
     }),
   );
 }
@@ -330,7 +416,7 @@ function adminCall(change, tiDid) {
   const tiId = tiIdOf(tiDid);
   switch (change.action) {
     case 'add_signer':
-      return ['proposeAddSigner', tiId, change.subject, ROLES[change.role]];
+      return ['proposeAddSigner', tiId, change.subject, roleNumber(change.role)];
     case 'remove_signer':
       return ['proposeRemoveSigner', tiId, change.subject];
     case 'replace_signer':
@@ -394,18 +480,26 @@ export async function verifyRecordKey(address, proposalId, fields) {
 /**
  * A certificate's record on the certificate registry, by the TI that issued it and the id of
  * the credential the holder collected: the only source of truth about it, as every verifier
- * reads it. `standing` is none until the record exists, once the holder collected it.
+ * reads it (`effectiveStatus`). `standing` is none until the record exists, once the holder
+ * collected it. A licence is valid only when its standing is valid, its TI is accredited now and
+ * the clock is within its dates; an accreditation the registry could not check (`unknown`) is
+ * not valid.
  * @param address - Governance contract address on the configured ledger.
  * @param issuerDid - DID of the certification body that issued the certificate.
  * @param certificateId - The collected credential's id.
- * @returns The standing, the credential's hash and the record's validity and change times.
+ * @returns The standing, the issuer's accreditation now, whether it is valid, the credential's
+ * hash and the record's validity and change times.
  * @throws Contract, RPC or decoding errors.
  */
 export async function certificateRecord(address, issuerDid, certificateId) {
   const r = await registry(address);
-  const record = await r.certificateStatus(await r.computeStatusKey(issuerDid, certificateId));
+  const { record, issuer, valid } = await r.effectiveStatus(
+    await r.computeStatusKey(issuerDid, certificateId),
+  );
   return {
     standing: ['none', 'valid', 'suspended', 'revoked'][Number(record.standing)] ?? 'none',
+    issuerAccreditation: ['unknown', 'accredited', 'not_accredited'][Number(issuer)] ?? 'unknown',
+    valid: Boolean(valid),
     credentialHash: record.credentialHash,
     validFrom: Number(record.validFrom),
     validUntil: Number(record.validUntil),
@@ -560,7 +654,8 @@ export async function switchToLedger() {
  * @param method - Existing contract method to simulate and submit.
  * @param args - Arguments for the selected contract method.
  * @param onStage - Receives simulation, wallet-confirmation and mining stages and the available transaction hash.
- * @returns The mined transaction hash, falling back to the submitted hash.
+ * @returns The mined transaction's hash, the role the contract counted a signature in, and, when it
+ * completed a rule change's quorum, when that can be executed and whether it applied at once.
  * @throws Existing wallet refusals, network errors or contract reverts; votes reject the wrong chain before submission.
  */
 async function sendFromWallet(address, method, args, onStage) {
@@ -578,7 +673,26 @@ async function sendFromWallet(address, method, args, onStage) {
   const tx = await c[method](...args);
   onStage('mining', tx.hash);
   const receipt = await tx.wait();
-  return receipt?.hash ?? tx.hash;
+  const events = (receipt?.logs ?? []).flatMap((log) => {
+    try {
+      return [c.interface.parseLog(log)].filter(Boolean);
+    } catch {
+      return [];
+    }
+  });
+  const event = (...names) => events.find((parsed) => names.includes(parsed.name));
+  const signed = event('ProposalSigned', 'AdminProposalSigned');
+  const quorum = event('AdminQuorumReached');
+  return {
+    hash: receipt?.hash ?? tx.hash,
+    signedAs: signed ? roleName(signed.args.role) : '',
+    quorum: quorum
+      ? {
+          executableAt: Number(quorum.args.executableAt),
+          executed: Boolean(event('AdminProposalExecuted')),
+        }
+      : null,
+  };
 }
 
 /**
@@ -587,7 +701,7 @@ async function sendFromWallet(address, method, args, onStage) {
  * @param proposalId - Ledger status-proposal identifier.
  * @param vote - Existing sign, execute, cancel, expire or propose operation.
  * @param onStage - Receives simulation, wallet-confirmation and mining stages and the available transaction hash.
- * @returns The submitted and confirmed status-vote transaction hash.
+ * @returns The confirmed transaction's hash and the role the contract counted a signature in.
  * @throws Existing wallet refusals, network errors or contract reverts; votes reject the wrong chain before submission.
  */
 export async function castVote(
@@ -615,7 +729,8 @@ export async function castVote(
  * @param address - Governance contract address on the configured ledger.
  * @param request - Existing vote request with its change or ledger proposal identifier.
  * @param onStage - Receives simulation, wallet-confirmation and mining stages and the available transaction hash.
- * @returns The submitted and confirmed rule-change transaction hash.
+ * @returns The confirmed transaction's hash, the role the contract counted a signature in, and the
+ * quorum it completed, if it did.
  * @throws Existing wallet refusals, network errors or contract reverts; votes reject the wrong chain before submission.
  */
 export async function castAdminVote(
@@ -671,7 +786,11 @@ function refusalReasons() {
   return {
     // The contracts' own errors (CertificateGovernance.sol, CertificateRegistry.sol).
     NotASigner: t('Tento účet nie je signatárom kontraktu pre túto TI.'),
+    NotAnOwnSigner: t(
+      'Toto môže len vlastný kľúč TI, ktorý register DID stále uvádza v DID tejto TI. Kľúč spolupodpisovateľa (orgánu dohľadu) návrhy neotvára, nezapisuje ani okamžite nepozastavuje — iba podpisuje a vetuje.',
+    ),
     AlreadySigned: t('Tento signatár už návrh podpísal.'),
+    RoleAlreadySigned: t('Za túto rolu už návrh podpísal iný kľúč.'),
     UnknownProposal: t('Návrh s týmto číslom na chaine neexistuje.'),
     ProposalNotOpen: t('Návrh už nie je otvorený — bol vykonaný, vetovaný alebo expiroval.'),
     ProposalAlreadyOpen: t('Pre tento certifikát už je na chaine otvorený iný návrh.'),
@@ -682,12 +801,27 @@ function refusalReasons() {
     DuplicateSigner: t('Táto adresa už je signatárom.'),
     InvalidRole: t('Neznáma rola.'),
     InvalidPolicy: t(
-      'Takéto pravidlo sa nedá splniť — povinných rolí je viac než prah, rola nemá žiadny kľúč, alebo časový zámok nenechá v platnosti návrhu aspoň deň na podpisy a vykonanie.',
+      'Takéto pravidlo sa nedá splniť — prah je nižší než 2 (TI potrebuje aspoň dve roly), povinných rolí je viac než prah, rola nemá žiadny platný kľúč (ak mu počas časového zámku skončila platnosť v registri DID, obnovte ho a zmenu vykonajte znova), alebo časový zámok nenechá v platnosti návrhu aspoň deň na podpisy a vykonanie.',
+    ),
+    AdminPolicyTooWeak: t(
+      'Pravidlá pre zmenu pravidiel musia byť aspoň také prísne ako pravidlá rozhodnutí: rovnako dlhý časový zámok, veto pre každú rolu, ktorá môže vetovať rozhodnutie alebo ktorú rozhodnutie vyžaduje, a časový zámok vždy, keď rozhodnutie nejakú rolu vyžaduje.',
+    ),
+    CosignerHoldsSignerRole: t('Spolupodpisovateľ nemôže mať rolu, ktorú má vlastný kľúč TI.'),
+    CosignersMeetAQuorum: t(
+      'Spolupodpisovatelia by sami dosiahli kvórum. Prah politiky musí byť vyšší ako počet ich rolí.',
+    ),
+    CosignerSharesSignerKey: t(
+      'Kľúč nemôže byť zároveň kľúčom TI a kľúčom spolupodpisovateľa. Uvádza ho DID spolupodpisovateľa, alebo má toto DID za správcu DID tejto TI; najprv treba záznam odtiaľ odstrániť.',
+    ),
+    InvalidAccreditedUntil: t(
+      'Koniec akreditácie TI musí byť v budúcnosti. Nastavuje ho TAO, rovnaký ako v osvedčení o akreditácii.',
     ),
     InvalidTtl: t(
       'Platnosť návrhu je mimo rozsahu, ktorý kontrakt pripúšťa: aspoň o deň dlhšia než najdlhší časový zámok TI a najviac 365 dní.',
     ),
-    Unsatisfiable: t('Bez tohto kľúča by sa niektoré pravidlo už nedalo splniť.'),
+    Unsatisfiable: t(
+      'Bez tohto kľúča by sa niektoré pravidlo už nedalo splniť: počítajú sa len roly, ktorých kľúč register DID ešte uvádza. Ak počas časového zámku niektorému kľúču TI skončila platnosť, obnovte ho v DID dokumente a zmenu vykonajte znova — ostáva otvorená do konca svojej lehoty.',
+    ),
     CannotVetoOwnRemoval: t(
       'Kľúč nemôže vetovať vlastné odobratie ani výmenu — inak by kompromitovaný kľúč zablokoval rotáciu (komponent 10.9).',
     ),
@@ -702,9 +836,11 @@ function refusalReasons() {
     ),
     NotCertificateIssuer: t('Certifikát vydala iná TI.'),
     CertificateRevoked: t('Odňatý certifikát zostáva odňatý.'),
+    CertificateNotValid: t('Pozastaviť možno iba platný certifikát.'),
+    CertificateNotSuspended: t('Obnoviť možno iba pozastavený certifikát.'),
     UnknownTi: t('Táto TI nie je v kontrakte nastavená.'),
     TiNotActive: t(
-      'Akreditácia TI v registri dôveryhodných vydavateľov nie je platná — TI nemôže navrhovať ani vykonávať.',
+      'Akreditácia TI v registri dôveryhodných vydavateľov nie je platná alebo uplynula — TI nemôže zapisovať certifikáty, obnovovať ich, meniť pravidlá ani spolupodpisovateľov, kým ju TAO nepredĺži. Pozastaviť a odňať ich môže aj bez akreditácie.',
     ),
     NotDidController: t('Kľúč nie je platným kľúčom DID v registri DID.'),
     // The back-office's (plr.services.governance and views).
@@ -726,7 +862,7 @@ function refusalReasons() {
     ),
     NoChange: t('Pravidlo už má túto hodnotu.'),
     SupervisorFirst: t(
-      'Túto zmenu pravidiel môže otvoriť len orgán dohľadu a certifikačný orgán sa k nej pripojí až po jeho podpise.',
+      'Táto zmena uvoľňuje pravidlá alebo mení signatárov: druhý kľúč certifikačného orgánu ju podpíše až po orgáne dohľadu.',
     ),
     TimelockOutOfRange: t(
       'Časový zámok je mimo povoleného rozsahu: trvalé odňatie 24 – 48 h (komponent 10.4), pozastavenie a obnovenie bez časového zámku.',
@@ -767,12 +903,35 @@ export function loosenReason(code) {
 }
 
 /**
+ * Which cosigner shares which key, and who removes the listing how: whoever holds the key controls
+ * the cosigner's DID as well, so the TI can take it out itself.
+ * @param shared - The shared keys the back-office or the ledger reader found.
+ * @returns One sentence per key.
+ */
+export function sharedKeyText(shared) {
+  return shared.throughController
+    ? t(
+        'DID spolupodpisovateľa {0} (rola {1}) má za správcu DID {2}, takže ho ovláda aj kľúč {3}. Odstráňte správcu v registri DID: revokeController({0}, {2}), aj kľúčom TI.',
+        [shared.cosigner, shared.role, shared.throughController, shared.key],
+      )
+    : t(
+        'DID spolupodpisovateľa {0} (rola {1}) uvádza kľúč {2}. Odstráňte ho z jeho DID dokumentu v registri DID: revokeVerificationMethod pre {0}, aj kľúčom TI.',
+        [shared.cosigner, shared.role, shared.key],
+      );
+}
+
+/**
  * A sentence for the operator, from a back-office error or a wallet error.
  * @param error - Caught failure from the existing backend, browser or contract operation.
  * @returns A localized known refusal or the original wallet/server error explanation.
  */
 export function explainVoteError(error) {
   const reasons = refusalReasons();
+  if (error?.reason === 'CosignerSharesSignerKey' && error.payload?.shared_keys?.length)
+    return [
+      ...error.payload.shared_keys.map(sharedKeyText),
+      t('Potom zmenu navrhnite znova.'),
+    ].join(' ');
   if (error?.reason && reasons[error.reason]) return reasons[error.reason];
   if (error?.status === 502) {
     return t('back-office alebo ledger je nedostupný. Hlas sa nezaznamenal — skúste to znova.');

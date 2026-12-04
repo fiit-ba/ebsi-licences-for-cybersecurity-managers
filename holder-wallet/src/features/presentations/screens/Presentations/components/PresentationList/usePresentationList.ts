@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { MessageContext } from '@app/context/UserMessage.context'
 import { SCREEN } from '@shared/constants/screens'
 import { ColorKeys, getThemeColor } from '@shared/constants/Colors'
-import { revokePresentations } from '@infrastructure/persistence/keychain'
+import { Withdrawal, withdrawPresentations } from '@app/openid/withdrawPresentations'
 import { PresentationData } from '@infrastructure/openid/types'
 import PresentationsI18nKeys from '../../i18n/keys'
 import { PresentationListProps, PresentationListViewProps } from './component.types'
@@ -33,23 +33,20 @@ const usePresentationList = ({ presentations }: PresentationListProps): Presenta
   const revoke = async () => {
     if (!selectedItems.length || isRevoking) return
     setIsRevoking(true)
-    let revokedItems: string[] = []
-    let failedCount = 0
-    try {
-      revokedItems = await revokePresentations(selectedItems)
-      failedCount = selectedItems.length - revokedItems.length
-    } catch {
-      failedCount = selectedItems.length
-    }
-    setHiddenItems((current) => [...new Set([...current, ...revokedItems])])
-    setSelectedItems((current) => current.filter((item) => !revokedItems.includes(item)))
+    const { withdrawn, failed, unsupported } = await withdrawPresentations(selectedItems).catch((): Withdrawal => ({
+      withdrawn: [],
+      failed: selectedItems,
+      unsupported: [],
+    }))
+    setHiddenItems((current) => [...new Set([...current, ...withdrawn])])
+    // What its verifier still has stays in the list, selected: the message is about it.
+    const left = [...failed, ...unsupported]
+    setSelectedItems(left)
+    setDeleteMode(left.length > 0)
     setIsRevoking(false)
-    if (revokedItems.length) showMessage({ content: t(PresentationsI18nKeys.SUCCESS_MESSAGE), type: 'success' })
-    if (failedCount) showMessage({ content: t(PresentationsI18nKeys.ERROR_MESSAGE), type: 'error' })
-    else {
-      setDeleteMode(false)
-      setSelectedItems([])
-    }
+    if (failed.length) showMessage({ content: t(PresentationsI18nKeys.ERROR_MESSAGE), type: 'error' })
+    else if (unsupported.length) showMessage({ content: t(PresentationsI18nKeys.UNSUPPORTED_MESSAGE), type: 'error' })
+    else showMessage({ content: t(PresentationsI18nKeys.SUCCESS_MESSAGE), type: 'success' })
   }
 
   return {

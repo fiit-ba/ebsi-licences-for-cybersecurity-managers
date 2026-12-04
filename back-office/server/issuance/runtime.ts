@@ -8,12 +8,19 @@ import { postgresEmergencyDelivery } from '../lifecycle/emergency-delivery.ts';
 import { emergencyLedger } from '../lifecycle/emergency-ledger.ts';
 import { postgresEmergencySuspension, postgresPendingSuspension } from '../lifecycle/emergency.ts';
 import { governanceActions } from '../lifecycle/governance.ts';
+import { governanceWatch } from '../lifecycle/governance-watch.ts';
+import { postgresAlerts } from '../lifecycle/alerts.ts';
+import { postgresCosigners } from '../lifecycle/cosigners.ts';
+import { postgresLedgerRevocation } from '../lifecycle/reopen.ts';
+import { postgresSupervisorRequests } from '../lifecycle/supervisor-requests.ts';
 import { postgresStatusProposals } from '../lifecycle/proposals.ts';
 import { postgresCertificateList } from '../lifecycle/certificates.ts';
 import { postgresStandingRefresh } from '../lifecycle/standing.ts';
 import { tsrCredentialValidation } from '../verification/schema-validation.ts';
 import { configuredVerification } from '../verification/runtime.ts';
-import { getAddress, type Signer } from 'ethers';
+import { Contract, getAddress, type Signer } from 'ethers';
+import { GOVERNANCE_ABI } from '../../shared/governance-contract.ts';
+import { tiIdOf } from '../lifecycle/ti-governance.ts';
 import {
   contractTemplates,
   factoryDeployments,
@@ -74,6 +81,7 @@ function requiredUrl(value: string | undefined, name: string) {
  * @param accreditationGuard - Existing per-issuer cached accreditation policy, when composed by the server.
  * @param ensureIssuer - Existing first-issuance onboarding operation, composed without registration locks.
  * @param protectedFields - Optional already-composed field protection, including isolated test dependencies.
+ * @param renewAccreditation - States a TI's current accreditation on its governance contract, before its TAO changes its cosigners there.
  * @returns The configured adapters and cleanup operation, or undefined when disabled.
  * @throws Error for missing/inconsistent settings; KMS, network and adapter initialization errors.
  */
@@ -84,6 +92,7 @@ export async function configuredIssuer(
   accreditationGuard?: ReturnType<typeof ebsiIssuerTrust>['ensureAccredited'],
   ensureIssuer?: (organization: string, actor: number) => Promise<void>,
   protectedFields?: Protection & { close?(): void },
+  renewAccreditation?: (organizationId: string) => Promise<unknown>,
 ) {
   const enabled = env.BACK_OFFICE_ISSUANCE_ENABLED ?? 'false';
   if (enabled === 'false') return undefined;
@@ -142,32 +151,24 @@ export async function configuredIssuer(
   try {
     const roleSigners = new Map<string, Promise<Signer>>();
     /**
-     * Resolve the issuing TI's A or B governance key when signature work needs it.
-     * @param issuerDid - The TI whose certificate the transaction concerns.
-     * @param role - Body role: A proposes, registers and suspends at once; B approves.
+     * An organization's A or B governance key.
+     * @param organizationId - The TI's organization.
+     * @param role - Body role.
+     * @param pair - The pair the key acts on.
      * @returns One pinned, purpose-bound audited KMS signer per key and process, limited to the
-     * TI's TAO's pair.
-     * @throws Unknown-TI, missing-key, wrong-purpose, KMS or DB errors.
+     * pair.
+     * @throws Missing-key, wrong-purpose, KMS or DB errors.
      */
-    function roleKey(issuerDid: string, role: 'A' | 'B') {
-      const cacheKey = issuerDid + ' ' + role;
+    function organizationKey(organizationId: string, role: 'A' | 'B', pair: TaoContracts) {
+      const cacheKey = organizationId + ' ' + role;
       let signer = roleSigners.get(cacheKey);
       if (!signer) {
         signer = (async () => {
-          const {
-            rows: [organization],
-          } = await database.query(
-            "SELECT id FROM accredited_organizations WHERE did=$1 AND kind='ti'",
-            [issuerDid],
-          );
-          if (!organization) throw new Error('The certificate names no TI of this registry.');
-          const pair = await directory!.ofOrganization(organization.id);
-          if (!pair) throw new Error("The TI's TAO has no certificate registry yet.");
           const purpose = role === 'A' ? 'governance_role_a' : 'governance_role_b';
-          const key = await ebsi.ledgerSigner(organization.id, purpose);
+          const key = await ebsi.ledgerSigner(organizationId, purpose);
           const other = await database.query(
             `SELECT 1 FROM issuer_signing_keys WHERE kms_key_id=$1 AND (organization_id<>$2 OR purpose<>$3)`,
-            [key.keyId, organization.id, purpose],
+            [key.keyId, organizationId, purpose],
           );
           if (other.rowCount)
             throw new Error('A body role key cannot share another signing purpose.');
@@ -185,11 +186,39 @@ export async function configuredIssuer(
       }
       return signer;
     }
-    const proposerOf = (issuerDid: string) => roleKey(issuerDid, 'A');
-    const signersFor = async (issuerDid: string) => ({
-      proposer: await roleKey(issuerDid, 'A'),
-      approver: await roleKey(issuerDid, 'B'),
-    });
+    /**
+     * Resolve the issuing TI's A or B governance key on one pair when signature work needs it.
+     * A TI another TAO took over is an organization under each TAO, and each pair knows the keys of
+     * its own. One its TAO accredited again is two organizations on the same pair: the key that
+     * holds the role there is the one that acts.
+     * @param issuerDid - The TI whose certificate the transaction concerns.
+     * @param role - Body role: A proposes, registers and suspends at once; B approves.
+     * @param pair - The pair the transaction goes to.
+     * @returns The organization's key for the role.
+     * @throws Unknown-TI, missing-key, wrong-purpose, KMS or DB errors.
+     */
+    async function roleKey(issuerDid: string, role: 'A' | 'B', pair: TaoContracts) {
+      const { rows } = await database.query<{ id: string }>(
+        `SELECT ti.id FROM accredited_organizations ti
+         JOIN accredited_organizations tao ON tao.id=ti.parent_id AND tao.did=$2
+         WHERE ti.did=$1 AND ti.kind='ti' ORDER BY ti.revoked_at DESC NULLS FIRST, ti.selected_at DESC`,
+        [issuerDid, pair.taoDid],
+      );
+      if (!rows.length) throw new Error("The certificate names no TI of this pair's TAO.");
+      if (rows.length > 1) {
+        const reader = new Contract(pair.governance, GOVERNANCE_ABI, provider);
+        for (const row of rows) {
+          const key = await organizationKey(row.id, role, pair).catch(() => undefined);
+          if (
+            key &&
+            (await reader.roleOf(tiIdOf(issuerDid), await key.getAddress())) ===
+              (role === 'A' ? 1n : 2n)
+          )
+            return key;
+        }
+      }
+      return organizationKey(rows[0].id, role, pair);
+    }
     const adapters = new Map<string, ReturnType<typeof pairAdapters>>();
     /**
      * The adapters of one TAO's pair.
@@ -197,6 +226,11 @@ export async function configuredIssuer(
      * @returns Its registry, emergency, governance and console adapters.
      */
     function pairAdapters(pair: TaoContracts) {
+      const proposerOf = (issuerDid: string) => roleKey(issuerDid, 'A', pair);
+      const signersFor = async (issuerDid: string) => ({
+        proposer: await roleKey(issuerDid, 'A', pair),
+        approver: await roleKey(issuerDid, 'B', pair),
+      });
       return {
         pair,
         ledger: governanceLedger({
@@ -228,7 +262,7 @@ export async function configuredIssuer(
           address: pair.governance,
           registry: pair.registry,
           provider,
-          signersFor: async (issuerDid, role) => roleKey(issuerDid, role as 'A' | 'B'),
+          signersFor: (issuerDid, role) => roleKey(issuerDid, role, pair),
         }),
       };
     }
@@ -245,36 +279,49 @@ export async function configuredIssuer(
     /**
      * The adapters of a TI's TAO's pair.
      * @param issuerDid - The TI.
-     * @returns Its TAO's adapters.
+     * @param organizationId - The organization a certificate was issued by: the pair of its TAO
+     * recorded it, also after another TAO took the TI over.
+     * @returns The TAO's adapters.
      * @throws Error while the TAO has no pair.
      */
-    async function forIssuer(issuerDid: string) {
-      const pair = await directory!.ofIssuer(issuerDid);
+    async function forIssuer(issuerDid: string, organizationId?: string) {
+      const pair = organizationId
+        ? await directory!.ofOrganization(organizationId)
+        : await directory!.ofIssuer(issuerDid);
       if (!pair) throw new Error(`The TAO of ${issuerDid} has no certificate registry yet.`);
       return adaptersOf(pair);
     }
     const ledger: CertificateLedger = {
       chainId,
-      contractFor: async (issuerDid) => (await forIssuer(issuerDid)).pair.registry,
+      contractFor: async (issuerDid, organizationId) =>
+        (await forIssuer(issuerDid, organizationId)).pair.registry,
       ensureRegistered: async (record) =>
-        (await forIssuer(record.issuer)).ledger.ensureRegistered(record),
-      status: async (statusKey, issuerDid) =>
-        (await forIssuer(issuerDid)).ledger.status(statusKey, issuerDid),
+        (await forIssuer(record.issuer, record.organizationId)).ledger.ensureRegistered(record),
+      status: async (statusKey, issuerDid, organizationId) =>
+        (await forIssuer(issuerDid, organizationId)).ledger.status(statusKey, issuerDid),
     };
     const emergency: EmergencyLedger = {
       chainId,
-      contractFor: async (issuerDid) => (await forIssuer(issuerDid)).pair.registry,
-      suspend: async (record) => (await forIssuer(record.issuerDid)).emergency.suspend(record),
+      contractFor: async (issuerDid, organizationId) =>
+        (await forIssuer(issuerDid, organizationId)).pair.registry,
+      suspend: async (record) =>
+        (await forIssuer(record.issuerDid, record.organizationId)).emergency.suspend(record),
     };
     const actions: GovernanceActions = {
       chainId,
-      contractFor: async (issuerDid) => (await forIssuer(issuerDid)).pair.governance,
-      advance: async (proposal) => (await forIssuer(proposal.issuerDid)).actions.advance(proposal),
+      contractFor: async (issuerDid, organizationId) =>
+        (await forIssuer(issuerDid, organizationId)).pair.governance,
+      advance: async (proposal) =>
+        (await forIssuer(proposal.issuerDid, proposal.organizationId)).actions.advance(proposal),
       withdraw: async (proposal, reasonHash) =>
-        (await forIssuer(proposal.issuerDid)).actions.withdraw(proposal, reasonHash),
+        (await forIssuer(proposal.issuerDid, proposal.organizationId)).actions.withdraw(
+          proposal,
+          reasonHash,
+        ),
     };
     const consoleLedgers: ConsoleLedgers = {
       forIssuer: async (issuerDid) => (await forIssuer(issuerDid)).console,
+      forOrganization: async (organizationId) => (await forIssuer('', organizationId)).console,
       forContract: async (address) => {
         const pair = await directory!.byContract(address);
         return pair ? adaptersOf(pair).console : undefined;
@@ -307,6 +354,92 @@ export async function configuredIssuer(
           status: async (contract, statusKey) =>
             adaptersOf((await directory!.byContract(contract))!).ledger.status(statusKey, ''),
         };
+    const expireOnChain = env.PLR_GOVERNANCE_EXPIRE_ON_CHAIN ?? 'true';
+    const lapseWarningSeconds = Number(env.PLR_GOVERNANCE_LAPSE_WARNING_SECONDS ?? 86_400);
+    const accreditationWarningDays = Number(env.PLR_ACCREDITATION_WARNING_DAYS ?? 30);
+    const keyWarningDays = Number(env.PLR_SIGNER_KEY_WARNING_DAYS ?? 30);
+    const gasAlertFactor = Number(env.PLR_GOVERNANCE_GAS_ALERT_FACTOR ?? 2);
+    if (
+      !['true', 'false'].includes(expireOnChain) ||
+      !Number.isSafeInteger(lapseWarningSeconds) ||
+      lapseWarningSeconds < 0 ||
+      !Number.isSafeInteger(accreditationWarningDays) ||
+      accreditationWarningDays < 0 ||
+      !Number.isSafeInteger(keyWarningDays) ||
+      keyWarningDays < 0 ||
+      !(gasAlertFactor >= 1)
+    )
+      throw new Error(
+        'Set PLR_GOVERNANCE_EXPIRE_ON_CHAIN to true or false, the warning periods to whole numbers and PLR_GOVERNANCE_GAS_ALERT_FACTOR to at least 1.',
+      );
+    // Reads every TAO's governance contract for what people must hear of, and closes what anyone
+    // may close: proposals that read EXPIRED, orphans of a key that lost its role.
+    const watcher = governanceWatch(database, {
+      chainId,
+      provider,
+      contracts: async () =>
+        (await directory!.all()).map((pair) => ({
+          governance: pair.governance,
+          block: pair.block,
+        })),
+      ledgerFor: (address) => consoleLedgers.forContract(address),
+      /**
+       * The TI's A and B keys, when the TI is one of this installation's on that contract.
+       * @param issuerDid - The TI.
+       * @param contract - The contract the proposal is on.
+       * @returns The keys, A first.
+       */
+      async closersFor(issuerDid, contract) {
+        const pair = await directory!.byContract(contract).catch(() => undefined);
+        if (!pair) return [];
+        const keys: Signer[] = [];
+        for (const role of ['A', 'B'] as const)
+          keys.push(
+            ...(await roleKey(issuerDid, role, pair).then(
+              (key) => [key],
+              () => [],
+            )),
+          );
+        return keys;
+      },
+      supervisorDid: env.PLR_SUPERVISOR_DID || undefined,
+      protection,
+      confirmations,
+      expireOnChain: expireOnChain === 'true',
+      lapseWarningSeconds,
+      accreditationWarningDays,
+      keyWarningDays,
+    });
+    const statusProposals = postgresStatusProposals(database, { protection });
+    const oversight = {
+      alerts: postgresAlerts(database),
+      cosigners: postgresCosigners(database, {
+        provider,
+        pairOf: (taoId) => directory!.ofOrganization(taoId),
+        /**
+         * The TAO's ledger key, as an audited signer limited to its pair: a key its DID lists is
+         * the TAO on its governance contract.
+         * @param taoId - TAO organization UUID.
+         * @param pair - Its pair.
+         * @returns The signer.
+         */
+        async taoSigner(taoId, pair) {
+          const key = await ebsi.ledgerSigner(taoId, 'ledger_transactions');
+          return auditedLedgerSigner(database, key, {
+            keyId: key.keyId,
+            purpose: 'ledger_transactions',
+            chainId,
+            deployment: { governance: pair.governance, registry: pair.registry },
+          });
+        },
+        watcher,
+        renew: renewAccreditation,
+        supervisorDid: env.PLR_SUPERVISOR_DID || undefined,
+        confirmations,
+      }),
+      requests: postgresSupervisorRequests(database, { proposals: statusProposals, protection }),
+      ledgerRevocation: postgresLedgerRevocation(database, protection),
+    };
     const deliverApprovedCases = postgresGovernanceDelivery(database, actions, protection);
     const authorization = postgresAuthorizationSigning(
       database,
@@ -350,18 +483,21 @@ export async function configuredIssuer(
         consoleRoles: (env.PLR_GOVERNANCE_CONSOLE_ROLES ?? 'A,B')
           .split(',')
           .map((role) => role.trim().toUpperCase()),
+        supervisorDid: env.PLR_SUPERVISOR_DID || undefined,
       }),
       auditProtection: protection,
       audit: postgresAudit(database, protection),
-      statusProposals: postgresStatusProposals(database, { protection }),
+      statusProposals,
+      oversight,
       deliverApprovedCases,
       emergencySuspend: postgresEmergencySuspension(database, { protection }),
       deliverEmergencySuspensions: postgresEmergencyDelivery(database, emergency, protection),
       listCertificates: postgresCertificateList(database, protection),
       refreshStanding: postgresStandingRefresh(database, {
-        status: (key, issuerDid) => ledger.status(key, issuerDid),
+        status: (key, issuerDid, organizationId) => ledger.status(key, issuerDid, organizationId),
       }),
       contracts: directory,
+      watchGovernance: watcher.watch,
       /**
        * Release resources owned by the configured issuance runtime.
        *

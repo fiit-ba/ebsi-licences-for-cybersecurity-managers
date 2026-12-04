@@ -92,8 +92,17 @@ export function factoryDeployments(provider: Provider, factory: string) {
   };
 }
 
-const rowColumns = `tao.id AS tao_id, tao.did AS tao_did, tao.governance_contract,
-  tao.certificate_registry, tao.contracts_block`;
+// A pair's TAO is a DID, fixed at deployment. A TAO accredited again after a revocation is another
+// organization with the same DID, and goes on with the pair its first one recorded.
+const rowColumns = `tao.id AS tao_id, tao.did AS tao_did, pair.governance_contract,
+  pair.certificate_registry, pair.contracts_block`;
+const pairJoin = `LEFT JOIN LATERAL (
+    SELECT p.governance_contract, p.certificate_registry, p.contracts_block
+    FROM accredited_organizations p
+    WHERE p.kind='tao' AND p.governance_contract IS NOT NULL
+      AND (p.id=tao.id OR (p.did<>'' AND p.did=tao.did))
+    ORDER BY p.id<>tao.id LIMIT 1
+  ) pair ON true`;
 
 /**
  * Turn a TAO row into its pair.
@@ -185,7 +194,9 @@ export function taoContractDirectory(
   }
 
   /**
-   * The pair deployed beforehand, when a live TAO of this installation is the one it serves.
+   * The pair deployed beforehand, when a TAO of this installation is the one it serves. The pair
+   * of a TAO whose accreditation was revoked still holds its TIs' certificates and their
+   * revocations, so it is read and watched like any other.
    * @returns The pair, or undefined.
    */
   async function existingPair() {
@@ -194,7 +205,8 @@ export function taoContractDirectory(
     const {
       rows: [tao],
     } = await database.query(
-      "SELECT id FROM accredited_organizations WHERE kind='tao' AND did=$1 AND revoked_at IS NULL",
+      `SELECT id FROM accredited_organizations WHERE kind='tao' AND did=$1
+       ORDER BY revoked_at DESC NULLS FIRST LIMIT 1`,
       [taoDid],
     );
     return tao ? existingOf(String(tao.id), taoDid) : undefined;
@@ -210,13 +222,15 @@ export function taoContractDirectory(
       const { rows } = await database.query(
         `SELECT ${rowColumns} FROM accredited_organizations o
          JOIN accredited_organizations tao ON tao.id = CASE WHEN o.kind='ti' THEN o.parent_id ELSE o.id END
+         ${pairJoin}
          WHERE o.id=$1 AND tao.kind='tao'`,
         [organizationId],
       );
       return resolved(rows[0]);
     },
     /**
-     * The pair a TI's certificates are recorded in.
+     * The pair a TI's certificates are recorded in now. One another TAO took over has older
+     * certificates in its former TAO's pair: ask for those by the organization that issued them.
      * @param issuerDid - The TI's DID.
      * @returns Its TAO's pair, or undefined.
      */
@@ -224,7 +238,8 @@ export function taoContractDirectory(
       const { rows } = await database.query(
         `SELECT ${rowColumns} FROM accredited_organizations ti
          JOIN accredited_organizations tao ON tao.id=ti.parent_id AND tao.kind='tao'
-         WHERE ti.did=$1 AND ti.kind='ti' ORDER BY ti.revoked_at NULLS FIRST LIMIT 1`,
+         ${pairJoin}
+         WHERE ti.did=$1 AND ti.kind='ti' ORDER BY ti.revoked_at DESC NULLS FIRST LIMIT 1`,
         [issuerDid],
       );
       return resolved(rows[0]);
@@ -236,8 +251,9 @@ export function taoContractDirectory(
      */
     async byContract(address: string) {
       const { rows } = await database.query(
-        `SELECT ${rowColumns} FROM accredited_organizations tao
-         WHERE tao.kind='tao' AND (lower(tao.governance_contract)=lower($1) OR lower(tao.certificate_registry)=lower($1))`,
+        `SELECT ${rowColumns} FROM accredited_organizations tao ${pairJoin}
+         WHERE tao.kind='tao' AND (lower(pair.governance_contract)=lower($1) OR lower(pair.certificate_registry)=lower($1))
+         ORDER BY tao.revoked_at DESC NULLS FIRST LIMIT 1`,
         [address],
       );
       const recorded = pairOf(rows[0]);
@@ -251,13 +267,20 @@ export function taoContractDirectory(
         : undefined;
     },
     /**
-     * Every TAO's recorded pair.
-     * @returns The pairs.
+     * Every TAO's recorded pair, once each, those of revoked TAOs included.
+     * @returns The pairs, each with its live TAO when it has one.
      */
     async all() {
       const { rows } = await database.query(
-        `SELECT ${rowColumns} FROM accredited_organizations tao
-         WHERE tao.kind='tao' AND tao.governance_contract IS NOT NULL ORDER BY tao.contracts_recorded_at`,
+        `SELECT ${rowColumns} FROM accredited_organizations recorded
+         JOIN LATERAL (
+           SELECT t.* FROM accredited_organizations t WHERE t.kind='tao'
+             AND (t.id=recorded.id OR (t.did<>'' AND t.did=recorded.did))
+           ORDER BY t.revoked_at DESC NULLS FIRST LIMIT 1
+         ) tao ON true
+         JOIN accredited_organizations pair ON pair.id=recorded.id
+         WHERE recorded.kind='tao' AND recorded.governance_contract IS NOT NULL
+         ORDER BY recorded.contracts_recorded_at`,
       );
       const pairs = rows.map((row) => pairOf(row)!);
       const existing = await existingPair();
@@ -276,13 +299,15 @@ const governanceInterface = new Interface(GOVERNANCE_ABI);
 
 /**
  * Deploy a TAO's pair through EBSI's Proxy Factory, from the registered templates, the first time
- * the TAO needs it. The RootTAO deploys (it holds the `ProxyFactory:deployProxy` policy), the
- * TAO's own key owns both contracts and points the registry at its governance. Addresses come
- * from the TAO's DID (CREATE2), so an interrupted deployment resumes where it stopped.
+ * the TAO needs it. The RootTAO deploys (it holds the `ProxyFactory:deployProxy` policy). The
+ * TAO's own ledger key owns the registry only until it links it to its governance, once: that
+ * call ends the registry's ownership. Governance has no owner; any key the DID Registry lists for
+ * the TAO's DID acts as the TAO. Addresses come from the TAO's DID (CREATE2), so an interrupted
+ * deployment resumes where it stopped.
  * @param database - Installation pool.
  * @param options - Provider, factory, templates, the RootTAO's deploying key and DID, the TAO's
- * owning key, and a pair deployed for its TAO beforehand (the installation's first, by
- * `Deploy.s.sol`), recorded rather than deployed again.
+ * ledger key (the registry's owner until it is linked), and a pair deployed for its TAO
+ * beforehand (the installation's first, by `Deploy.s.sol`), recorded rather than deployed again.
  * @returns `ensure(taoId)`, the TAO's pair once it exists.
  */
 export function taoContractDeployment(
@@ -374,7 +399,8 @@ export function taoContractDeployment(
   return {
     directory,
     /**
-     * The TAO's pair, deployed first if it has none.
+     * The TAO's pair, deployed first if it has none. A TAO accredited again keeps the pair of
+     * its DID.
      * @param taoId - TAO organization UUID.
      * @returns Its pair.
      * @throws Error for an unknown TAO; factory, KMS, RPC or database errors.
@@ -406,10 +432,12 @@ export function taoContractDeployment(
           salt('registry'),
           owner,
         );
+        // Governance has no owner: any key the DID Registry lists for the TAO's DID acts as the
+        // TAO. The registry is fixed here, at initialization.
         const governance = await proxy(
           deployer,
           options.templates.governance,
-          governanceInterface.encodeFunctionData('initialize', [owner, tao.did, registry.address]),
+          governanceInterface.encodeFunctionData('initialize', [tao.did, registry.address]),
           salt('governance'),
           owner,
         );

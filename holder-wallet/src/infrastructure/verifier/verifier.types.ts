@@ -11,6 +11,8 @@ export type LedgerEvidence = {
   certificate_number?: string | null
   registered_at?: string | null
   changed_at?: string | null
+  /** Whether the registry's governance counts the issuing TI as accredited now (`effectiveStatus`). */
+  issuer_accreditation?: 'unknown' | 'accredited' | 'not_accredited' | null
 }
 export type CertificationBody =
   | { recorded: false }
@@ -48,6 +50,8 @@ export type VerificationResult = {
   checks: Record<string, boolean | null>
   credentials: CredentialEvidence[]
   attributes_until: string | null
+  /** When the holder withdrew the presentation in the wallet, which erased the attributes. */
+  withdrawn_at?: string | null
   created_at: string
 }
 // `declined`: the holder refused in the wallet (OpenID4VP access_denied).

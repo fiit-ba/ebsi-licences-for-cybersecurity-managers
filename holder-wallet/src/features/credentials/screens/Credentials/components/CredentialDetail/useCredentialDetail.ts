@@ -55,15 +55,20 @@ const useCredentialDetail = (props: CredentialDetailProps): CredentialDetailView
     [credential],
   )
   const expiresAt = parsed.expirationDate ?? parsed.validUntil
-  const issuedAt = parsed.issued ?? parsed.issuanceDate
   const normalizedTypes = Array.isArray(parsed.type) ? parsed.type : parsed.type ? [String(parsed.type)] : []
   const displayCredentialType = filterCredentialType(normalizedTypes)
   const subject = parsed.credentialSubject
-  const licenceTitle = subject?.licenceTitle
-  const displayCertificateTitle =
-    (typeof licenceTitle === 'string' || typeof licenceTitle === 'number') && String(licenceTitle).trim()
-      ? String(licenceTitle).trim()
-      : displayCredentialType.join(', ')
+  // The licence's own date of issue when it states one: its schema makes it the day the licence's
+  // validity starts. `issued` is when the issuer signed it, at collection, which may be days later.
+  const ownIssueDate =
+    typeof subject?.issueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(subject.issueDate)
+      ? subject.issueDate
+      : undefined
+  const issuedAt = ownIssueDate ?? parsed.issued ?? parsed.issuanceDate
+  // The licence by its type's name in the holder's language, as every other screen names it
+  // (shared/utils/labels.ts). Its licenceTitle is what the issuer wrote, in the issuer's words and
+  // language; it stays among the licence's details below.
+  const displayCertificateTitle = displayCredentialType.join(', ')
   const reference = useMemo(() => {
     if (!subject || typeof subject !== 'object') return undefined
     for (const name of ['licenceNumber', 'registrationNumber']) {

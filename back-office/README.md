@@ -5,8 +5,27 @@ PostgreSQL owns domain state, immutable audit, retained delivery intent and shar
 rate admission. One Redis provides the DB-0 broker and DB-2 exchange cache.
 KMS owns signing keys and wraps the data-encryption/PIN/commitment secrets.
 The certificate registry owns each collected certificate's record and standing;
-its governance contract owns each TI's signers, quorum, vetoes and timelocks.
-Writes reach them, and EBSI's registries, through EBSI's Core API v1 Ledger API.
+its governance contract owns each TI's signers, cosigners, quorum, vetoes, timelocks
+and accreditation end. The TAO acts on its contract with any key its DID document
+lists; there is no owner. Writes reach them through EBSI's Ledger API, in the shape
+`PLR_EBSI_API` names: `pilot` (the default), as EBSI's pilot network serves its APIs
+today, where writes to EBSI's registries go to each registry's own JSON-RPC; or
+`core-v1`, where every write goes through `/v1/ledger` (see
+[configuration](docs/configuration.md)).
+
+Besides delivering decisions, the worker watches every governance contract. It
+raises alerts, shown in the console to each operator within their organization's
+scope; nothing is mailed. Alerts include what changes in EBSI's registries with no
+governance event: a TI's signer key that expires or leaves its DID document, a key two
+DIDs share, and a lost accreditation. The worker also expires on chain what reads
+EXPIRED, and closes the open proposals of a key without a role that no quorum backs any
+more. The supervisory authority asks a TI to suspend or revoke a licence instead of
+opening a decision itself. A TAO changes a TI's cosigners after confirming which open
+decisions the change ends.
+
+When a TAO loses its accreditation, its contracts only wind down: the licences recorded
+there are suspended and revoked through the quorum, and nothing else changes. Another
+TAO can take its TIs over; their new licences go to that TAO's contracts.
 
 See [installation](../docs/GUIDE.md), [architecture](docs/architecture.md),
 [configuration](docs/configuration.md), [background execution](docs/background.md) and [validation](docs/validation.md).
@@ -40,7 +59,7 @@ key load; warm processes can continue with keys already held in memory.
 
 Server modules/tests are grouped by domain; browser workflows live in
 `web/src/features/`, shared public types in `shared/`, migrations in
-`data/migrations/`. Scripts and checks are TypeScript. Follow [AGENTS.md](AGENTS.md).
+`data/migrations/`. Scripts and checks are TypeScript.
 
 ```sh
 npm run format:check

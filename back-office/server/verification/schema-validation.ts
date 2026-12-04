@@ -62,8 +62,9 @@ export async function referencedSchemas(
 /**
  * The schema a presented credential must meet. A holder may withhold any attribute it was given
  * selectively, so a presentation cannot tell a withheld attribute from a missing one: the
- * schema's `credentialSubject.required` says what the issuer must put in (issuance checks it),
- * and a verifier asks for what it needs with its DCQL query. Only the subject's `id` stays required.
+ * schema's `credentialSubject.required` and `dependentRequired` say what the issuer must put in
+ * (issuance checks them), and a verifier asks for what it needs with its DCQL query. Only the
+ * subject's `id` stays required; a training's details may be shown without its name.
  * @param schema - JSON Schema from the TSR.
  * @returns A copy without the subject's other required attributes, in the document and its
  * `allOf` parts.
@@ -72,8 +73,10 @@ export function presentedSchema(schema: Record<string, any>) {
   const copy = structuredClone(schema);
   for (const part of [copy, ...(Array.isArray(copy.allOf) ? copy.allOf : [])]) {
     const subject = part?.properties?.credentialSubject;
-    if (subject && typeof subject === 'object' && Array.isArray(subject.required))
+    if (!subject || typeof subject !== 'object') continue;
+    if (Array.isArray(subject.required))
       subject.required = subject.required.filter((key: unknown) => key === 'id');
+    delete subject.dependentRequired;
   }
   return copy;
 }

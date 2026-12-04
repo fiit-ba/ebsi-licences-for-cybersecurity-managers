@@ -50,6 +50,16 @@ interface CertificateListRow {
   collected: boolean;
   allowed_actions: string[];
   has_open_proposal: boolean;
+  /**
+   * Revoked before it was collected: its record started suspended, and the revocation that
+   * follows is still going through the quorum and the timelock.
+   */
+  ledger_revocation_pending: boolean;
+  /**
+   * Revoked before it was collected, and the revocation that followed on the ledger was vetoed:
+   * the record stays suspended until a status manager opens it again.
+   */
+  ledger_revocation_stopped: boolean;
   can_emergency_suspend: boolean;
   can_reoffer: boolean;
 }
@@ -127,6 +137,8 @@ export function postgresCertificateList(
             (${statusManagerAccess}) AS can_manage,
             (${emergencyAccess}) AS can_emergency,
             (${pendingEmergency}) AS emergency_pending,
+            COALESCE(LEAST(ti.revoked_at, tao.revoked_at, root.revoked_at, ti.accredited_until)
+              <= statement_timestamp(), false) AS issuer_unaccredited,
             EXISTS (
               SELECT 1 FROM operator_accounts a JOIN operator_roles role ON role.account_id = a.id
               WHERE a.id = $1 AND a.active AND role.role = 'plr_issuer' AND ti.account_id = a.id
@@ -138,7 +150,18 @@ export function postgresCertificateList(
             EXISTS (
               SELECT 1 FROM licence_status_proposals p WHERE p.licence_id = c.id
                 AND p.applied_at IS NULL AND p.closed_at IS NULL AND p.decision IS DISTINCT FROM 'rejected'
-            ) AS has_open_proposal
+            ) AS has_open_proposal,
+            c.local_standing = 'revoked' AND c.ledger_registered_at IS NOT NULL AND EXISTS (
+              SELECT 1 FROM licence_status_proposals p WHERE p.licence_id = c.id AND p.action = 'revoke'
+                AND p.requires_governance AND p.applied_at IS NULL AND p.closed_at IS NULL
+            ) AS ledger_revocation_pending,
+            c.local_standing = 'revoked' AND c.ledger_registered_at IS NOT NULL AND NOT EXISTS (
+              SELECT 1 FROM licence_status_proposals p WHERE p.licence_id = c.id AND p.action = 'revoke'
+                AND p.requires_governance AND (p.applied_at IS NOT NULL OR p.closed_at IS NULL)
+            ) AND EXISTS (
+              SELECT 1 FROM licence_status_proposals p WHERE p.licence_id = c.id AND p.action = 'revoke'
+                AND p.requires_governance AND p.closed_at IS NOT NULL
+            ) AS ledger_revocation_stopped
           ${scoped}
           AND ($2::text IS NULL OR (${displayedStates}) = $2)
           ORDER BY c.created_at DESC, c.id DESC LIMIT $3 OFFSET $4
@@ -181,8 +204,14 @@ export function postgresCertificateList(
             issued_at: row.created_at,
             valid_until: row.valid_until,
             collected: row.collected,
-            allowed_actions: statusActions(row.state),
+            // An issuer without accreditation lowers trust, never raises it: its certificates are
+            // still suspended and revoked, not reinstated.
+            allowed_actions: statusActions(row.state).filter(
+              (action) => action !== 'reinstate' || !row.issuer_unaccredited,
+            ),
             has_open_proposal: row.has_open_proposal,
+            ledger_revocation_pending: row.ledger_revocation_pending,
+            ledger_revocation_stopped: row.ledger_revocation_stopped,
             can_emergency_suspend: row.can_emergency,
             can_reoffer: row.can_reoffer,
           });

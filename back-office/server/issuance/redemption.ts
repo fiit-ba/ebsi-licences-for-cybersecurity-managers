@@ -1,6 +1,6 @@
 import { enqueueAfterCommit } from '../background/queue.ts';
 import type { Pool, PoolClient } from 'pg';
-import type { IssuanceProtocolResult, FinalizationInput } from './types.ts';
+import type { IssuanceProtocolResult, FinalizationInput, PreparedFinalization } from './types.ts';
 import type { Protection } from './protection.ts';
 import type { CredentialNonces } from './nonces.ts';
 
@@ -10,6 +10,8 @@ interface RedemptionOptions {
   protection: Protection;
   nonces: CredentialNonces;
   finalize(input: FinalizationInput): Promise<string>;
+  /** What finalizing needs from outside the transaction (finalizer.ts), found before it. */
+  prepare?(certificate: FinalizationInput['certificate']): Promise<PreparedFinalization>;
 }
 import { transaction } from '../adapters/transaction.ts';
 import { appendAudit } from '../audit/journal.ts';
@@ -64,7 +66,7 @@ async function eligibleCertificate(client: PoolClient, id: string) {
  * @returns The credential redemption operation.
  */
 export function postgresCredentialRedemption(database: Pool, options: RedemptionOptions) {
-  const { audience, protection, nonces, finalize } = options;
+  const { audience, protection, nonces, finalize, prepare } = options;
   const refusal = (error: string, description: string) => ({
     status: 400,
     body: { error, error_description: description },
@@ -99,6 +101,25 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
       )
         return invalidToken;
       const digest = secretDigest(token);
+      // What finalizing needs from outside the transaction - the TI's registry and the
+      // confirmation of its accreditation - is found first, each on a connection of its own:
+      // asking for one while the transaction holds another lets concurrent collections take every
+      // connection of the pool and wait on each other. A refusal found here is left for the
+      // transaction to meet again, so it answers as it always has.
+      const prepared = prepare
+        ? await transaction(database, async (client) => {
+            const {
+              rows: [grant],
+            } = await client.query(
+              `SELECT licence_id FROM credential_tokens
+               WHERE token_digest = $1 AND redeemed_at IS NULL AND expires_at > statement_timestamp()`,
+              [digest],
+            );
+            return grant ? eligibleCertificate(client, grant.licence_id) : undefined;
+          })
+            .then((certificate) => (certificate ? prepare(certificate) : undefined))
+            .catch(() => undefined)
+        : undefined;
       return transaction(database, async (client) => {
         const {
           rows: [grant],
@@ -141,9 +162,6 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
           return refusal('invalid_nonce', 'Request a fresh c_nonce from the Nonce Endpoint.');
         const subject = proof.did;
 
-        // Collection refuses an explicit start date before the issuance instant.
-        if (path.valid_from && +path.valid_from < Date.now())
-          throw new Error('"validFrom" can not be before "issuanceDate"');
         // The same root-to-leaf order is used by accreditation changes.
         for (const id of [path.root_id, path.tao_id, path.issuer_id]) {
           await client.query('SELECT id FROM accredited_organizations WHERE id = $1 FOR SHARE', [
@@ -185,6 +203,7 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
           claims,
           subject,
           client,
+          prepared,
         });
         if (typeof credential !== 'string' || !credential)
           throw new Error('Issuer returned no credential.');

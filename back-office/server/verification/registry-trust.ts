@@ -6,6 +6,7 @@ import {
   type ContractTemplates,
 } from '../lifecycle/tao-contracts.ts';
 import type { CertificateRegistries } from './types.ts';
+import { effectiveRecord } from '../issuance/governance-ledger.ts';
 
 /** A registry a credential names that is not a genuine registry of the issuing TI's TAO. */
 export class UntrustedRegistry extends Error {
@@ -98,14 +99,15 @@ export function certificateRegistries(options: {
         );
     },
     /**
-     * Read a record from a registry {@link CertificateRegistries.trust} accepted.
+     * Read a record from a registry {@link CertificateRegistries.trust} accepted, as a verifier
+     * does: `effectiveStatus`, the record with its TI's accreditation now and whether it is valid.
      * @param contract - The registry.
      * @param statusKey - The record's key.
-     * @returns The record.
+     * @returns The record, its TI's accreditation and its validity.
      */
     async status(contract, statusKey) {
-      return new Contract(getAddress(contract), REGISTRY_ABI, provider).certificateStatus(
-        statusKey,
+      return effectiveRecord(
+        await new Contract(getAddress(contract), REGISTRY_ABI, provider).effectiveStatus(statusKey),
       );
     },
   };
