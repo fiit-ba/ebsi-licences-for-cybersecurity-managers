@@ -11,6 +11,7 @@ import { IssuanceError, normalizeClaims } from './claims.ts';
 import { maxPinAttempts, preAuthorizedGrant, secretDigest } from './protection.ts';
 import { defaultCredentialType } from './schemes.ts';
 import { issuanceInput } from './input.ts';
+import { registeredValidity } from './validity.ts';
 import { trimIdentityField } from '../identity/input-text.ts';
 import { schemaText, schemaFlag } from '../schemas/input.ts';
 
@@ -197,7 +198,7 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
      * claims, authority, accreditation or duplicate number; database and adapter errors.
      */
     async register(accountId: number, input: Record<string, unknown>) {
-      const { holder, valid_from: validFrom, valid_until: validUntil } = issuanceInput(input);
+      const { holder, ...requestedValidity } = issuanceInput(input);
 
       if (options.ensureIssuer) {
         // Validate the caller and selected fields before any external key creation.
@@ -248,7 +249,9 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
           attribute: issuer.tir_attribute_id,
           schemaId: schemaAddress?.(schema.tsr_id),
         };
-        return { issuer, schema, claims, number, accreditation };
+        // A licence is valid from its date of issue (validity.ts).
+        const validity = registeredValidity(claims, requestedValidity);
+        return { issuer, schema, claims, number, accreditation, validity };
       };
       // The accreditation is confirmed before the transaction that registers the certificate. The
       // check reads, and may refresh, its record on a connection of its own: asking for that one
@@ -260,7 +263,8 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
         schemaId: confirmed.schemaId,
       });
       return transaction(database, async (client) => {
-        const { issuer, schema, claims, number, accreditation } = await prepare(client);
+        const { issuer, schema, claims, number, accreditation, validity } = await prepare(client);
+        const { valid_from: validFrom, valid_until: validUntil } = validity;
         // Issued only under what was confirmed: a TI or schema that changed meanwhile is refused.
         if (
           accreditation.did !== confirmed.did ||

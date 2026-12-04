@@ -55,8 +55,12 @@ const IssueScreenView = ({
     const fieldHint = hint(field)
     return (
       <View key={field.key}>
-        {field.organization ? (
-          <OrgReadOnlyField label={label(field)} value={values[field.key] ?? ''} {...highlight(field.key)} />
+        {field.organization || field.fixed ? (
+          <OrgReadOnlyField
+            label={label(field)}
+            value={field.fixed ? field.default : (values[field.key] ?? '')}
+            {...highlight(field.key)}
+          />
         ) : field.kind === 'date' ? (
           <OrgDateField
             label={label(field)}

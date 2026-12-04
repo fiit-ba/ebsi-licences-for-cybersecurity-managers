@@ -800,6 +800,12 @@ select:disabled {
   cursor: not-allowed;
   opacity: 0.65;
 }
+/* A value the certificate's schema fixes: shown, not edited. */
+input[readonly] {
+  background: var(--panel-2);
+  color: var(--muted);
+  cursor: default;
+}
 input::placeholder,
 textarea::placeholder {
   color: color-mix(in srgb, var(--muted) 75%, transparent);

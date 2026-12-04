@@ -1,7 +1,8 @@
 // Opening a card tells the list, which scrolls it into view: a card opened
 // near the bottom of the screen used to grow below the tab bar, out of sight.
 // A card is titled by its licence type in the holder's language, as the
-// presentation screens name it, not by the title the issuer wrote.
+// presentation screens name it, not by the title the issuer wrote. Its date of
+// issue is the licence's own, not the later instant the issuer signed it.
 import React from 'react'
 import { act, fireEvent, render } from '@testing-library/react-native'
 
@@ -50,5 +51,25 @@ describe('<CredentialDetail />', () => {
       fireEvent.press(getByText('Licencia manažéra kybernetickej bezpečnosti'))
     })
     expect(onExpand).toHaveBeenCalledTimes(1)
+  })
+
+  it("gives the licence's own date of issue, not when it was signed at collection", () => {
+    const collectedLater = JSON.stringify({
+      ...JSON.parse(license),
+      issued: '2026-12-04T17:28:22Z',
+      issuanceDate: '2026-12-02T00:00:00Z',
+      validFrom: '2026-12-02T00:00:00Z',
+      credentialSubject: { licenceNumber: 'SK-2', issueDate: '2026-12-02' },
+    })
+    const { getByText, queryByText } = render(
+      <CredentialDetail issuer="did:ebsi:zTest" credential={collectedLater} timestamp={new Date()} />,
+    )
+    expect(getByText(/02\/12\/2026/)).toBeTruthy()
+    expect(queryByText(/04\/12\/2026/)).toBeNull()
+    // Without a date of issue of its own, a licence's is when it was issued.
+    const { getByText: older } = render(
+      <CredentialDetail issuer="did:ebsi:zTest" credential={license} timestamp={new Date()} />,
+    )
+    expect(older(/25\/10\/2026/)).toBeTruthy()
   })
 })

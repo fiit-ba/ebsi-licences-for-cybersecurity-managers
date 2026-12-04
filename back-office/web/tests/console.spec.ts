@@ -201,6 +201,10 @@ test('issuance preserves schema fields, schema defaults, validity and separate Q
   await expect(page.getByLabel('Vydavateľ osvedčenia', { exact: true })).toHaveValue(
     'Odborná akadémia',
   );
+  // A value the schema fixes is shown, not edited.
+  const role = page.getByLabel('Rola', { exact: true });
+  await expect(role).toHaveValue('Cybersecurity Manager');
+  await expect(role).toHaveAttribute('readonly', '');
   await page.getByLabel('Platnosť do (voliteľné)').fill('2030-10-03');
   await page.getByRole('button', { name: 'Vydať certifikát', exact: true }).click();
   await expect(page.getByText('928417', { exact: true })).toBeVisible();
@@ -213,6 +217,7 @@ test('issuance preserves schema fields, schema defaults, validity and separate Q
         licenceNumber: 'AT-2026-0142',
         holderName: 'Test Holder',
         certificationBody: 'Odborná akadémia',
+        role: 'Cybersecurity Manager',
       },
       valid_until: '2030-10-03T21:59:59.000Z',
     },

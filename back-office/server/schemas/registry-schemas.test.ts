@@ -72,10 +72,24 @@ test('a registry schema gives the issuance form its type, title and attributes',
       'funding',
     ],
   );
-  // The role and its ECSF profile are fixed: the form starts with them.
-  assert.equal(
-    development.fields.find((field) => field.key === 'ecsfRoleProfile')?.default,
-    'Chief Information Security Officer (CISO)',
+  // The role and its ECSF profile are fixed (`const`): the form starts with them and takes no
+  // other value.
+  assert.deepEqual(
+    development.fields.filter((field) => field.fixed).map((field) => [field.key, field.default]),
+    [
+      ['role', 'Cybersecurity Manager'],
+      ['ecsfRoleProfile', 'Chief Information Security Officer (CISO)'],
+    ],
+  );
+  // A training's details need its name (`dependentRequired`).
+  assert.deepEqual(
+    development.fields
+      .filter((field) => field.requires)
+      .map((field) => [field.key, field.requires]),
+    ['trainingStart', 'trainingEnd', 'trainingDays', 'teachingHours', 'funding'].map((key) => [
+      key,
+      ['trainingName'],
+    ]),
   );
   assert.deepEqual(
     development.fields.find((field) => field.key === 'trainingDays')?.kind,
