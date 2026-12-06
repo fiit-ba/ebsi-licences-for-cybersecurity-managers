@@ -1,0 +1,110 @@
+/* --- Staff administration pages (/admin/) ----------------------------------
+ * These pages reuse the sidebar's brand and language switch on the light page
+ * background, so both get light-surface colours here, and the header puts the
+ * brand and language on one row, the title on the next and the links after it.
+ */
+
+.admin-page .page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+.admin-page .page-head .brand {
+  padding: 0;
+}
+.admin-page .page-head .lang {
+  margin-left: auto;
+  align-self: center;
+}
+.admin-page .page-head h1 {
+  flex-basis: 100%;
+  margin-top: 8px;
+}
+.admin-page .brand-name {
+  color: var(--text);
+}
+.admin-page .brand-sub {
+  color: var(--muted);
+}
+.admin-page .lang {
+  border-color: var(--border);
+}
+.admin-page .lang button {
+  color: var(--muted);
+}
+.admin-page .lang button[aria-checked='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.admin-page form,
+.admin-page form > fieldset {
+  display: grid;
+  gap: 16px;
+  justify-items: stretch;
+}
+.admin-page form > fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.admin-page form .btn,
+.admin-page form button {
+  justify-self: start;
+}
+.admin-page form fieldset fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.admin-page form fieldset fieldset > :not(.check) {
+  flex-basis: 100%;
+}
+.admin-page form fieldset fieldset > h3 {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.admin-page form fieldset legend {
+  padding: 0 6px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.admin-page .login-card {
+  max-width: 440px;
+}
+.admin-page > a {
+  display: inline-block;
+  margin: 0 0 14px;
+}
+.admin-page .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.admin-page .form-actions-end {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+.admin-page form.search-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.admin-page form.search-form .btn {
+  justify-self: stretch;
+}

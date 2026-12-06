@@ -49,11 +49,11 @@ This page explains the two ways you use a QR code. You scan one to store a licen
 
 Swipe left to continue.
 
-<img src="images/03-onboarding-3.png" alt="Tour 3: keep track of what you share" width="270">
+<img src="images/03-onboarding-3.png" alt="Tour 3: revoke access" width="270">
 
-*Figure 4. Tour 3: keep track of what you share*
+*Figure 4. Tour 3: revoke access*
 
-Every license you present to a verifier is recorded on the **Presentations** tab, so you can always see which organisation received which data. Entries you no longer need can be archived (see *Presentations and history*).
+Every license you present to a verifier is recorded on the **Presentations** tab. When you no longer want to share data with an organisation, you revoke its access there; the verification service then deletes the data and the verifier is told (see *Presentations and history*).
 
 Swipe left to continue.
 
@@ -109,7 +109,7 @@ The app has generated your 12-word recovery phrase. It stays hidden behind the c
 
 Make sure nobody is watching, then tap **Tap to show the recovery phrase**.
 
-> **Note:** The phrase is shown only during setup, so write it down now.
+> **Note:** The app cannot show the phrase again later, and it does not allow a screenshot of this screen. Write it down now.
 
 <img src="images/11-recovery-phrase.png" alt="Recovery phrase, shown" width="270">
 
@@ -117,7 +117,7 @@ Make sure nobody is watching, then tap **Tap to show the recovery phrase**.
 
 These 12 words are the only way to get your wallet back on a new phone, or after you forget your PIN. Anyone who has them can restore your wallet, including your licenses.
 
-Write the words down in this order and keep them somewhere safe and offline. Press and hold the card to copy the phrase. Then tap **Continue**.
+Write the words down in this order and keep them somewhere safe and offline; the phrase cannot be shown again after this screen. Press and hold the card to copy the phrase. Then tap **Continue**.
 
 <img src="images/13-confirm-phrase.png" alt="Confirm the phrase" width="270">
 
@@ -378,7 +378,7 @@ The **Licenses** tab lists every license in your wallet. From here you can open 
 
 *Figure 38. License list*
 
-Each card shows the title of the license, its **Number**, the date it was **Issued on** and the date it is **Valid until**. A valid license has a plain card; a suspended or revoked license has a red card with its status (see *Suspension and revocation*).
+Each card shows the license type, its **Number**, the date the license was **Issued on** (the date of issue stated on the license itself) and the date it is **Valid until**. A valid license has a plain card; a suspended or revoked license has a red card with its status (see *Suspension and revocation*).
 
 Tap a card to open its details. The app checks the status of your licenses each time you unlock the wallet and when you tap **Refresh licenses**.
 
@@ -440,7 +440,7 @@ Scan this code with **Scan** in the app.
 
 *Figure 45. What is being asked*
 
-The app has read the request and opens **Present licenses**. It explains that you choose which licenses to present, that the verifier sees only the data you give it, and that the verifier keeps presented data only for a limited time. If you opened the request from a link outside the app, you first unlock your wallet with your PIN.
+The app has read the request and opens **Present licenses**. It explains that you choose which licenses to present, that the verifier sees only the data you give it, and whether you can revoke access to the presented data later in the list of presentations (what the verifier has already written down cannot be taken back). If the verifier does not accept revocation from the app, it says so here instead. If you opened the request from a link outside the app, you first unlock your wallet with your PIN.
 
 While the app checks the current status of your licenses, it shows *Checking the licenses' current status…*. Then tap **Continue**. The ✕ at the top declines the request.
 
@@ -562,7 +562,7 @@ The **Presentations** tab lists the licenses you presented to verifiers through 
 
 *Figure 59. No presentations yet*
 
-You have not presented a license yet, so the **Presentations** tab shows only an explanation. Presentations you make appear here and stay until you archive them.
+You have not presented a license yet, so the **Presentations** tab shows only an explanation. Presentations you make appear here until you revoke access to them.
 
 **Scan QR code** at the top opens the scanner, just like **Scan** on the **Licenses** tab.
 
@@ -570,9 +570,9 @@ You have not presented a license yet, so the **Presentations** tab shows only an
 
 *Figure 60. Active presentations*
 
-**Active presentations** lists every presentation you have not archived, newest first; **Records** gives their number. Each entry shows the license you presented, when you presented it and the verifier that received it.
+**Active presentations** lists every presentation you have not revoked, newest first; **Records** gives their number. Each entry shows the license you presented, when you presented it and the verifier that received it.
 
-Tap an entry to see its details, or tap **Manage** to archive entries.
+Tap an entry to see its details, or tap **Manage** to revoke access to entries.
 
 <img src="images/57-presentation-detail.png" alt="Presentation details" width="270">
 
@@ -588,15 +588,15 @@ Tap the entry's header again to close it.
 
 After you tap **Manage**, each entry gets a checkbox and **Selected** shows how many you have ticked. **Select all** ticks every entry; it reads **All selected** when they all are.
 
-Tick the entries you no longer need and tap **Archive**. **Cancel** leaves the list unchanged.
+Tick the entries whose access you want to revoke and tap **Revoke**. **Cancel** leaves the list unchanged.
 
-<img src="images/59-presentation-archived.png" alt="Presentation archived" width="270">
+<img src="images/59-presentation-revoked.png" alt="Access revoked" width="270">
 
-*Figure 63. Presentation archived*
+*Figure 63. Access revoked*
 
-The app shows *The presentation has been archived*, and the entry leaves the list of active presentations. **History** records **Presentation archived**, so you keep a record that the presentation took place.
+The app shows *Access is revoked. The verification service no longer has the data you presented.* and the entry leaves the list of active presentations. **History** records **Access revoked**, so you keep a record that the presentation took place.
 
-Archiving tidies the list in your wallet; it does not contact the verifier and does not affect your license. The verifier keeps presented data only for a limited time and then deletes it.
+The verification service deletes the presented data and tells the verifier; the result of the check and its evidence stay with the verifier, and your license is not affected. If the app cannot reach the service, it shows *The selected presentations could not be revoked and the verifier was not told. Check your connection and try again.* and the entries stay selected. If the verifier does not accept revocation from the app, it shows *The verifier of the selected presentations does not accept revocation from the app. Ask it directly to delete your data.*
 
 <img src="images/60-history-empty.png" alt="Empty history" width="270">
 
@@ -610,9 +610,9 @@ Entries appear here as soon as you receive, present or verify a license.
 
 *Figure 65. History*
 
-The **History** tab lists events in the wallet, newest first. Each entry shows what happened, the **Organisation** involved and the date and time. Entries include **License added**, **Presentation made**, **Presentation archived**, **License suspended**, **License reinstated**, **License revoked**, **License expired** and **License verification** for checks you made while signed in.
+The **History** tab lists events in the wallet, newest first. Each entry shows what happened, the **Organisation** involved and the date and time. Entries include **License added**, **Presentation made**, **Access revoked**, **License suspended**, **License reinstated**, **License revoked**, **License expired** and **License verification** for checks you made while signed in.
 
-Press and hold an organisation to copy its full identifier. Phone-to-phone presentations appear here as **Presentation made** but not on the **Presentations** tab.
+Press and hold an organisation to copy its full identifier. Phone-to-phone presentations appear here as **Presentation made** but not on the **Presentations** tab, so access to them cannot be revoked from the app.
 
 ## Verifying someone else's license
 
@@ -622,23 +622,37 @@ Anyone can use the app to check a license, for example an employer checking an a
 
 *Figure 66. Verify tab*
 
-The **Verify** tab creates a verification request and shows it as a QR code. The holder scans it with **Scan** in their own Atest app and confirms what to share. The request is valid for 10 minutes; the exact time is under *Waiting for the holder…*.
+The **Verify** tab offers two ways to check a license. **Scan the holder's QR code** works without the verification service: the holder taps **Present to a verifier** on the **Licenses** tab, shows a QR code, and the phones connect over the same Wi-Fi (see *Phone to phone, over Wi-Fi*). **Show a request QR code** is for phones that are not on the same Wi-Fi: this phone asks the verification service for a request and shows it as a QR code, the holder scans it with **Scan** in their own Atest app and confirms what to share.
 
-Hold the screen so the holder can scan the code. **New request** creates a fresh code. **Scan the holder's QR code** at the top is the alternative over Wi-Fi, where the holder shows a code instead (see *Phone to phone, over Wi-Fi*).
+The request QR code is made only when you tap **Show a request QR code**, so the screen never waits for the service. After you tap it, the screen shows the code and *Waiting for the holder…* with the time until which the request is valid (10 minutes), as in the next figure. If the service cannot be reached, the app says so, points to **Scan the holder's QR code** and offers **Try the request QR code again**; verifying by scanning the holder's code still works.
 
 *How to get there:* bottom tab bar → **Verify**.
 
+<img src="images/62b-verify-request-qr.png" alt="Request QR code" width="270">
+
+*Figure 67. Request QR code*
+
+After **Show a request QR code** the screen shows the code for the holder to scan with **Scan** in their own Atest app. **New request** creates a fresh code.
+
+<img src="images/62c-verify-service-unavailable.png" alt="Verification service unavailable" width="270">
+
+*Figure 68. Verification service unavailable*
+
+The verification service cannot be reached, so no request QR code can be made. This is not an error of the check itself: **Scan the holder's QR code** still works, because it does not need the service.
+
+Tap **Try the request QR code again** when the connection is back. The same notice appears, with a note that the address of the service is missing, if this version of the app is not configured for it.
+
 <img src="images/65-verify-guest.png" alt="Verifying without signing in" width="270">
 
-*Figure 67. Verifying without signing in*
+*Figure 69. Verifying without signing in*
 
-This is the same verification screen, opened without a wallet. It works exactly like the **Verify** tab, but the result is not stored anywhere afterwards and does not appear in a history.
+This is the same verification screen, opened without a wallet. It offers the same two ways as the **Verify** tab, but the result is not stored anywhere afterwards and does not appear in a history.
 
 *How to get there:* registration screen → **Verify a license**, or sign-in screen → **Verify a license without signing in**. The arrow at the top left returns you there.
 
 <img src="images/63-verify-expired.png" alt="Request expired" width="270">
 
-*Figure 68. Request expired*
+*Figure 70. Request expired*
 
 Nobody answered the request before it expired, so the app shows *The request expired without an answer. Create a new one.* The old QR code no longer works.
 
@@ -646,7 +660,7 @@ Tap **New request** and let the holder scan the new code.
 
 <img src="images/64-verify-result.png" alt="Result: valid" width="270">
 
-*Figure 69. Result: valid*
+*Figure 71. Result: valid*
 
 The holder shared a license and the check is complete. The banner shows the outcome, here **Valid**, with a sentence explaining it, followed by the license type, the time of the check and, under **Presented data**, the attributes the holder chose to share.
 
@@ -654,7 +668,7 @@ Other outcomes are **Not valid**, **Suspended**, **Revoked**, **Expired**, **Not
 
 <img src="images/64b-verify-result-footer.png" alt="Validity and issuer" width="270">
 
-*Figure 70. Validity and issuer*
+*Figure 72. Validity and issuer*
 
 Further down are the validity dates, the **Issuer**, the **Certification body (TI)** that issued the license and whether its accreditation was in force when it did. A line under the presented data says until when the data is shown; after that it is deleted (15 minutes by default).
 
@@ -662,7 +676,7 @@ Tap **Show verification details** for the individual checks, or **Verify another
 
 <img src="images/64c-verify-details.png" alt="Verification details" width="270">
 
-*Figure 71. Verification details*
+*Figure 73. Verification details*
 
 **Show verification details** lists each condition the license had to meet, with a tick for each one that passed. It also shows the **Accreditation chain**, from the trusted root through the RootTAO and TAO to the TI that issued the license, and the license's **Record on the governance contract**, including its standing.
 
@@ -674,7 +688,7 @@ A certification body can suspend, reinstate or revoke a license in the web conso
 
 <img src="images/41-web-suspend-1-propose.png" alt="Web: first person proposes suspension" width="760">
 
-*Figure 72. Web: first person proposes suspension*
+*Figure 74. Web: first person proposes suspension*
 
 In the web console, a status manager has clicked **Suspend** next to your license on the **Lifecycle** page. In this form they choose a **Reason** and may add a **Note**.
 
@@ -684,7 +698,7 @@ They click **Propose**. A proposal on its own changes nothing: the license stays
 
 <img src="images/41-web-suspend-2-approve.png" alt="Web: second person approves" width="760">
 
-*Figure 73. Web: second person approves*
+*Figure 75. Web: second person approves*
 
 A second status manager, signed in with a different account, sees the proposal under **Pending proposals** with the action, the person who proposed it and the reason.
 
@@ -692,7 +706,7 @@ They click **Approve** to put the change into effect, or **Reject** to refuse it
 
 <img src="images/41-web-suspend-3-done.png" alt="Web: suspended" width="760">
 
-*Figure 74. Web: suspended*
+*Figure 76. Web: suspended*
 
 The suspension has taken effect. The license is now listed as **suspended** and counted under **Suspended**. Suspension is temporary: the row now offers **Reinstate**, which makes the license valid again through the same four-eyes procedure, and **Revoke**.
 
@@ -700,7 +714,7 @@ From now on, verifiers checking the license see it as suspended.
 
 <img src="images/42-license-suspended.png" alt="Phone: suspended license" width="270">
 
-*Figure 75. Phone: suspended license*
+*Figure 77. Phone: suspended license*
 
 After the next status check, when you unlock the wallet or tap **Refresh licenses**, the card turns red and shows **Status: Suspended**. **History** records **License suspended**.
 
@@ -708,7 +722,7 @@ The license stays in your wallet but cannot be presented while it is suspended. 
 
 <img src="images/54-present-none.png" alt="A suspended license cannot be shared" width="270">
 
-*Figure 76. A suspended license cannot be shared*
+*Figure 78. A suspended license cannot be shared*
 
 A verifier asked for a license while yours is suspended. The license is greyed out with *Suspended — cannot be presented*, and the app shows *None of your licenses can be presented now.* **Share** stays inactive.
 
@@ -716,7 +730,7 @@ Close the dialog with ✕. You can present the license again once it is reinstat
 
 <img src="images/43-web-revoke-1-propose.png" alt="Web: revocation proposed" width="760">
 
-*Figure 77. Web: revocation proposed*
+*Figure 79. Web: revocation proposed*
 
 To withdraw a license for good, a status manager clicks **Revoke**, chooses a **Reason**, may add a **Note** and clicks **Propose**. A license can be revoked whether it is valid or suspended.
 
@@ -724,13 +738,13 @@ As with suspension, nothing changes until a second status manager approves.
 
 <img src="images/43-web-revoke-2-approve.png" alt="Web: revocation approved" width="760">
 
-*Figure 78. Web: revocation approved*
+*Figure 80. Web: revocation approved*
 
 A second status manager sees the revocation under **Pending proposals** and clicks **Approve**, or **Reject** to refuse it.
 
 <img src="images/43-web-revoke-3-done.png" alt="Web: waiting for the time lock" width="760">
 
-*Figure 79. Web: waiting for the time lock*
+*Figure 81. Web: waiting for the time lock*
 
 The revocation is approved but has not yet taken effect. An approved revocation waits for a time lock, 24 hours by default, before it is carried out. Until then the license keeps its previous status (here **suspended**) and its row shows *awaiting approval*.
 
@@ -738,7 +752,7 @@ The waiting period gives the certification body time to notice and stop a mistak
 
 <img src="images/44-license-revoked.png" alt="Phone: revoked license" width="270">
 
-*Figure 80. Phone: revoked license*
+*Figure 82. Phone: revoked license*
 
 After the revocation takes effect and the app checks the status again, the card turns red and shows **Status: Revoked**. **History** records **License revoked**.
 
@@ -752,7 +766,7 @@ Your wallet has its own decentralised identifier (DID), created automatically wi
 
 <img src="images/70-dids.png" alt="My identities" width="270">
 
-*Figure 81. My identities*
+*Figure 83. My identities*
 
 **My identities** shows your wallet's DID, a long identifier that starts with `did:key:`. It stays on this phone and is never sent to anyone; you do not need it to receive or present licenses.
 
@@ -768,7 +782,7 @@ The organisation profile is separate from the personal wallet: it has its own PI
 
 <img src="images/72-org-signin.png" alt="Organisation sign-in" width="270">
 
-*Figure 82. Organisation sign-in*
+*Figure 84. Organisation sign-in*
 
 The **Organisation** screen links this phone to your certification body's account. The **Sign in** tab is for an account that already exists in the web console.
 
@@ -778,7 +792,7 @@ Enter the **Username** and **Password** of your web console account and tap **Si
 
 <img src="images/73-org-register.png" alt="Register with an invitation" width="270">
 
-*Figure 83. Register with an invitation*
+*Figure 85. Register with an invitation*
 
 The **Register** tab is for a certification body that has no account yet. The TAO that selected the organisation as a TI gives it an invitation; the invitation works once.
 
@@ -786,7 +800,7 @@ Enter the **Invitation from the TAO**, choose a **Username** and a **Password** 
 
 <img src="images/74-org-signin-error.png" alt="Wrong username or password" width="270">
 
-*Figure 84. Wrong username or password*
+*Figure 86. Wrong username or password*
 
 The account could not be signed in with the details you entered, so the app shows *Wrong username or password.* and stays on this screen.
 
@@ -794,7 +808,7 @@ Check the spelling and try again. If the account belongs to a TAO or the RootTAO
 
 <img src="images/75-org-pin.png" alt="Choose a profile PIN" width="270">
 
-*Figure 85. Choose a profile PIN*
+*Figure 87. Choose a profile PIN*
 
 You are signed in. The box at the top names your organisation and shows until when it is accredited. Now you choose the PIN that unlocks the organisation profile on this phone; it can differ from your personal wallet PIN.
 
@@ -802,7 +816,7 @@ Enter a PIN of at least four digits in **Organisation PIN** and **Repeat the PIN
 
 <img src="images/76-org-issue-signin.png" alt="Organisation password" width="270">
 
-*Figure 86. Organisation password*
+*Figure 88. Organisation password*
 
 The organisation profile has three tabs: **Issue**, **Verify** and **History**. Before you can issue, the **Issue** tab asks for your web console password again. The sign-in lasts 15 minutes and ends as soon as the app locks.
 
@@ -810,15 +824,15 @@ Enter the **Password** and tap **Sign in**.
 
 <img src="images/77-org-issue-form.png" alt="Issue a license" width="270">
 
-*Figure 87. Issue a license*
+*Figure 89. Issue a license*
 
-The issue form shows your organisation and its accreditation date at the top. **Internal holder reference** is your own key into your records, such as a file number; never enter the holder's name here. Under **License details** follow the attributes of the license, some of them filled in already.
+The issue form shows your organisation and its accreditation date at the top. **Internal holder reference** is your own key into your records, such as a file number; never enter the holder's name here. Under **License details** follow the attributes of the license. Some are fixed by the license type, such as **Role** and **ECSF role profile**; they are shown shaded and cannot be edited. **Date of issue** is the day the license's validity starts.
 
 Fill in all required fields; fields marked *(optional)* can stay empty. If the form shows **Kind of license**, choose the kind first. Then tap **Issue the license** at the bottom.
 
 <img src="images/77-org-issue-form-2.png" alt="Date fields" width="270">
 
-*Figure 88. Date fields*
+*Figure 90. Date fields*
 
 Tapping a date field, such as **Date of issue**, opens a calendar. The arrows change the month.
 
@@ -826,7 +840,7 @@ Tap the date and then **Done**. **Cancel** closes the calendar without changing 
 
 <img src="images/78-org-offer.png" alt="Offer ready" width="270">
 
-*Figure 89. Offer ready*
+*Figure 91. Offer ready*
 
 The license has been registered and is ready for the holder to collect. The screen shows the QR code of the offer, the **PIN for the holder** and the time until which the offer is valid. **History** records **License issued**.
 
@@ -834,7 +848,7 @@ Let the holder scan the code with **Scan** in their app, and tell them the PIN s
 
 <img src="images/80-org-login.png" alt="Unlocking the organisation profile" width="270">
 
-*Figure 90. Unlocking the organisation profile*
+*Figure 92. Unlocking the organisation profile*
 
 When the organisation profile is locked, the sign-in screen shows **Organisation login** with your organisation's name.
 
@@ -842,7 +856,7 @@ Enter the organisation profile's PIN in **Access PIN** and tap **Unlock**. **Swi
 
 <img src="images/81-org-verify.png" alt="Organisation: Verify tab" width="270">
 
-*Figure 91. Organisation: Verify tab*
+*Figure 93. Organisation: Verify tab*
 
 The organisation's **Verify** tab works like the holder's (see *Verifying someone else's license*): it shows a request as a QR code for the holder to scan, or scans the holder's code over Wi-Fi.
 
@@ -850,7 +864,7 @@ Checks you make here appear on the organisation's **History** tab.
 
 <img src="images/82-org-history.png" alt="Organisation: History tab" width="270">
 
-*Figure 92. Organisation: History tab*
+*Figure 94. Organisation: History tab*
 
 The organisation's **History** tab lists what was done in the organisation profile on this phone: **License issued** for each offer you created and **License verification** for each check. Here it is still empty.
 
@@ -858,7 +872,7 @@ Entries appear as soon as you issue or verify a license in the organisation prof
 
 <img src="images/79-org-menu.png" alt="Organisation menu" width="270">
 
-*Figure 93. Organisation menu*
+*Figure 95. Organisation menu*
 
 The ⋯ menu of the organisation profile has a violet header and fewer entries than the holder's, because the profile has no DIDs of its own.
 
@@ -866,7 +880,7 @@ It offers **Switch to license holder**, **Terms of use**, **Sign out**, **Switch
 
 <img src="images/79b-org-delete-dialog.png" alt="Remove the organisation profile" width="270">
 
-*Figure 94. Remove the organisation profile*
+*Figure 96. Remove the organisation profile*
 
 **Delete account** in the organisation profile asks *Do you really want to delete the organisation's profile?* Deleting removes the profile from this phone: its PIN and history.
 
@@ -874,7 +888,7 @@ Tap **Confirm** to delete or **Cancel** to keep it. The organisation's web conso
 
 <img src="images/84-org-revoked-login.png" alt="Accreditation revoked" width="270">
 
-*Figure 95. Accreditation revoked*
+*Figure 97. Accreditation revoked*
 
 The organisation's accreditation, or that of the TAO that selected it, has been revoked. The app locks the organisation profile at once and shows **Accreditation revoked** with the date. The profile can no longer sign in, and the licenses it issued have been withdrawn.
 
@@ -884,7 +898,7 @@ You can still tap **Switch to license holder** or **Verify a license without sig
 
 <img src="images/85-org-revoked-remove-alert.png" alt="Remove the revoked profile" width="270">
 
-*Figure 96. Remove the revoked profile*
+*Figure 98. Remove the revoked profile*
 
 The app asks *Remove the organisation profile?* Removing deletes the organisation profile and its history from this phone. The personal wallet stays.
 
@@ -892,7 +906,7 @@ Tap **Remove** to delete the profile, or **Cancel** to keep it.
 
 <img src="images/83-org-deeplink-warning.png" alt="License links need the personal wallet" width="270">
 
-*Figure 97. License links need the personal wallet*
+*Figure 99. License links need the personal wallet*
 
 You opened a license link, such as an offer or a request to present, on a phone that has only an organisation profile. Only the personal wallet receives and presents licenses, so the app shows *Only the license holder's wallet takes and presents licenses. Create it and open the link again.*
 

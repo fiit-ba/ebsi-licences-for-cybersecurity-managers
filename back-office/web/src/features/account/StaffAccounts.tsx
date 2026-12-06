@@ -122,7 +122,7 @@ export default function StaffAccounts() {
       />
     );
   return (
-    <main className="main">
+    <main className="main admin-page">
       <header className="page-head">
         <Brand />
         <LanguageSwitch />
@@ -173,7 +173,7 @@ export default function StaffAccounts() {
               )}
               {authority.can_view && (
                 <>
-                  <form onSubmit={submitSearch}>
+                  <form className="search-form" onSubmit={submitSearch}>
                     <Field id="account-search" label={t('Hľadať účet')}>
                       <TextInput
                         id="account-search"

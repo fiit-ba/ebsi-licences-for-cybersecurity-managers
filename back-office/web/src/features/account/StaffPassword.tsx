@@ -67,7 +67,7 @@ export default function StaffPassword() {
       />
     );
   return (
-    <main className="main">
+    <main className="main admin-page">
       <header className="page-head">
         <Brand />
         <LanguageSwitch />

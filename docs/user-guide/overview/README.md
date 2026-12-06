@@ -109,7 +109,7 @@ The organisation needs the relevant account role, authorised schemas and complet
 
 ### Ending accreditation and revoking it have different effects
 
-Ending or allowing the TI's issuance accreditation to expire stops it issuing new certificates. That action does not itself revoke certificates already issued; those still require their own validity, trust and status checks. The TAO can renew the TI's issuance accreditation by setting a new end date.
+Ending or allowing the TI's issuance accreditation to expire stops it issuing new certificates. That action does not itself revoke certificates already issued, but verifiers stop trusting them (the result is *untrusted issuer*) while the accreditation is ended, and the TI can no longer reinstate certificates or change its rules, keys and cosigners. The TAO can renew the TI's issuance accreditation by setting a new end date.
 
 Revoking an organisation's accreditation withdraws its authority and blocks its accounts. Atest initiates protective suspension and revocation cases for its affected certificates. Revoking a TAO also affects its TIs. Verification checks issuer and ancestor revocation independently of completion of each certificate's ledger update, so a pending update must not be read as continuing trust.
 
@@ -176,7 +176,7 @@ A result records the checks at that time; later suspension, revocation or expiry
 
 ### Presentations and history
 
-The wallet records presentations and other operations so that the holder can review activity. **Archive** organises the holder's presentation list. It does not revoke the underlying certificate or withdraw information that has already been disclosed. Certificate status changes follow the registry's lifecycle process.
+The wallet records presentations and other operations so that the holder can review activity. **Revoke** in the presentation list withdraws the holder's access to the presented data: the verification service deletes it and the verifier is told. It does not revoke the underlying certificate, and it cannot take back what the verifier has already written down; the verifier keeps the result and its evidence. A verifier that does not accept withdrawal from the app is named before the holder presents. Certificate status changes follow the registry's lifecycle process.
 
 ## Certificate status and governance
 
@@ -196,15 +196,15 @@ Collection, registry standing and the validity period describe different aspects
 
 Ordinary suspension, revocation and reinstatement use the **four-eyes principle**: one status manager proposes and a different status manager approves. For a collected certificate, ledger governance also requires signer approval and contract execution. Staff approval and contract signing are separate checks.
 
-The pilot's default policy requires two distinct signer roles. Roles A and B are the TI's signer roles; role C is a supervisory signer using an external blockchain wallet. Permanent revocation has a 24-hour time lock after quorum. Rules can be changed, so check the current **Governance** view. An authorised veto closes a pending proposal without executing it.
+The pilot's default policy requires two distinct signer roles. Roles A and B are the TI's signer roles; role C is a supervisory signer using an external blockchain wallet; further cosigners (roles D to H, set by the TAO) sign and veto in their role but do not open decisions. The supervisory authority does not open decisions either: it asks the TI, whose key opens the case. Permanent revocation has a 24-hour time lock after quorum, and a rule change waits at least as long. Rules can be changed, so check the current **Governance** view. An authorised veto closes a pending proposal without executing it.
 
-Check execution and effective status before assuming a change has taken effect. Before collection, status changes act on the local record because no collected certificate is on the ledger yet; a suspended or revoked record cannot be collected.
+Check execution and effective status before assuming a change has taken effect. Before collection, status changes act on the local record because no collected certificate is on the ledger yet; a suspended or revoked record cannot be collected. A certificate revoked before collection gets a suspended record on the ledger, and its revocation then goes through the quorum and time lock like any other.
 
 Emergency suspension is a separate protective route for the issuing TI's authorised status manager, its TAO or the RootTAO. A request may still await ledger delivery; an unknown or unavailable status is not valid evidence.
 
 ### Reinstatement and new certificates
 
-**Reinstatement** returns a suspended certificate to active standing. It cannot extend validity dates or reactivate a revoked certificate. Revocation of its issuer or an ancestor also prevents reinstatement.
+**Reinstatement** returns a suspended certificate to active standing. It cannot extend validity dates or reactivate a revoked certificate. Revocation of its issuer or an ancestor, or an ended accreditation of its issuer, also prevents reinstatement.
 
 **Correction or renewal** requires a new certificate when the signed data or validity period must change. The holder collects the new certificate through a new offer. The issuing organisation determines whether the previous certificate also needs revocation.
 
@@ -257,7 +257,7 @@ Keep the recovery phrase offline and separate from the phone. Never send it to s
 
 Before presenting, check the requester and requested information. Share optional fields only when appropriate to the purpose. Treat private QR codes, invitation codes and offer PINs as access data, and use demonstration values in screenshots or training materials.
 
-> **Note:** Deleting or archiving a wallet record is separate from a registry status change. Recovery also preserves the certificate's existing status: a restored copy of a revoked certificate remains revoked.
+> **Note:** Deleting a wallet record or revoking access to a presentation is separate from a registry status change. Recovery also preserves the certificate's existing status: a restored copy of a revoked certificate remains revoked.
 
 ## Common situations and limits
 

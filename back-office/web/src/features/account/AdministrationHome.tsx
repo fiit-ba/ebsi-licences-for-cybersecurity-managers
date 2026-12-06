@@ -8,6 +8,7 @@ import { staffGroupOptions } from '../../shared/api/staffGroups.ts';
 import { t } from '../../shared/i18n/index.ts';
 import Button from '../../shared/ui/Button.tsx';
 import Notice from '../../shared/ui/Notice.tsx';
+import '../../app/admin.css';
 
 /**
  * Render the administration entry point and retain safe local post-login destinations.
@@ -58,7 +59,7 @@ export default function AdministrationHome() {
       />
     );
   return (
-    <main className="main">
+    <main className="main admin-page">
       <header className="page-head">
         <Brand />
         <LanguageSwitch />

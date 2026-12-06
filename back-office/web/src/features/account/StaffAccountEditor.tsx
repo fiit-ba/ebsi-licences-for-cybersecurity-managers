@@ -229,29 +229,48 @@ export default function StaffAccountEditor(props: EditorProps) {
               </Checkbox>
             ))}
           </fieldset>
+        </fieldset>
+        {confirming && <Notice tone="warn">{t('Naozaj vymazať tento účet?')}</Notice>}
+        <div className="form-actions">
           {editable && (
             <Button type="submit" disabled={busy}>
               {busy ? t('Spracúvam…') : t('Uložiť účet')}
             </Button>
           )}
-        </fieldset>
-        {account &&
-          options.can_delete &&
-          (confirming ? (
-            <div>
-              <Notice>{t('Naozaj vymazať tento účet?')}</Notice>
-              <Button type="button" disabled={busy} onClick={() => void remove()}>
-                {t('Potvrdiť vymazanie')}
-              </Button>{' '}
-              <Button type="button" disabled={busy} onClick={() => setConfirming(false)}>
-                {t('Zrušiť')}
-              </Button>
+          {account && options.can_delete && (
+            <div className="form-actions-end">
+              {confirming ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => setConfirming(false)}
+                  >
+                    {t('Zrušiť')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="danger"
+                    disabled={busy}
+                    onClick={() => void remove()}
+                  >
+                    {t('Potvrdiť vymazanie')}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost danger"
+                  disabled={busy}
+                  onClick={() => setConfirming(true)}
+                >
+                  {t('Vymazať účet')}
+                </Button>
+              )}
             </div>
-          ) : (
-            <Button type="button" disabled={busy} onClick={() => setConfirming(true)}>
-              {t('Vymazať účet')}
-            </Button>
-          ))}
+          )}
+        </div>
         {account && (
           <p className="hint">
             {t('Dátum vytvorenia')}: {account.date_joined}
