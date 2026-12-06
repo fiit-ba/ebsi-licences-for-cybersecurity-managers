@@ -60,6 +60,8 @@ These checks complement one another. A certificate may have a correct signature 
 | Issuer | Checks certificate data and creates offers for holders. |
 | Verifier | Requests evidence and interprets the verification result. |
 | Status manager | Proposes or independently approves certificate status changes. |
+| Supervisory authority | Requests suspension or revocation from the TI and signs or vetoes ledger decisions in its governance role. |
+| Governance signer or cosigner | Signs or vetoes decisions in an assigned role; this authority is separate from staff account permissions. |
 | Organisation administrator | Maintains staff accounts, groups and permissions. |
 | Auditor | Reviews the registry's audit trail and relevant certificate information. |
 
@@ -123,6 +125,10 @@ The issuing TI needs suitable accreditation and an assigned certificate schema. 
 
 For example, a certification body prepares a professional qualification for a holder named Alex. Its operator selects an authorised type, enters the internal holder reference and required certificate information, and supplies a validity end date where appropriate.
 
+The **Cybersecurity Manager Licence V2** records the holder's name, licence number, certification body, knowledge standard, certification scheme and date of issue. Its **Role** and **ECSF role profile** are fixed by the schema. Optional training details require a training name. The examination and training end dates cannot be after the date of issue, and training cannot end before it starts. The internal holder reference is a separate file or case reference, not the holder's name.
+
+For this licence, validity starts on the recorded date of issue, even if the holder collects it later. Collection does not restart its validity period. For recertification, a new certificate can identify the earlier one through **Previous licence number**; it does not rewrite the earlier certificate.
+
 ### Creating and delivering the offer
 
 Atest creates a one-time offer, displayed as a QR code or link. By default it expires after one hour and requires a separate six-digit offer PIN; deployment settings can change that policy. The issuer delivers the offer and PIN privately, preferably through separate agreed channels.
@@ -157,7 +163,7 @@ In each case, the holder reviews the requested certificate and fields. Required 
 
 Continuing the example, Alex presents the qualification to an employer. The verifier checks the issuer's signature, the disclosed information and its schema, the holder's proof, the certificate's validity period, the issuer's accreditation and the certificate registry record. The presentation is checked against the verification request so that earlier evidence cannot simply be replayed as a fresh response.
 
-A result records the checks at that time; later suspension, revocation or expiry can change it. A credential-only check does not prove who presents it: use the presentation flow when holder proof is needed. The verifier assesses whether the evidence meets the purpose of the interaction.
+A result records the checks at that time. A later check can have a different result after suspension, revocation or expiry; the earlier result remains a historical record. A credential-only check does not prove who presents it: use the presentation flow when holder proof is needed. The verifier assesses whether the evidence meets the purpose of the interaction.
 
 ### Reading the result
 
@@ -176,7 +182,9 @@ A result records the checks at that time; later suspension, revocation or expiry
 
 ### Presentations and history
 
-The wallet records presentations and other operations so that the holder can review activity. **Revoke** in the presentation list withdraws the holder's access to the presented data: the verification service deletes it and the verifier is told. It does not revoke the underlying certificate, and it cannot take back what the verifier has already written down; the verifier keeps the result and its evidence. A verifier that does not accept withdrawal from the app is named before the holder presents. Certificate status changes follow the registry's lifecycle process.
+The wallet records presentations and other operations so that the holder can review activity. **Revoke** in the presentation list withdraws the verifier's access to the disclosed attributes: the verification service deletes those values and the verifier is told. The verification result and its evidence remain, and the underlying certificate is unchanged. Copies the recipient already made cannot be taken back.
+
+Withdrawal succeeds only when the verifier accepts it. If the service cannot be reached, the presentation stays selected so the holder can retry. A verifier that does not support withdrawal is identified before presentation. If several certificates were sent in one response, withdrawing one withdraws the disclosed data from that whole response. Certificate status changes follow the registry's lifecycle process.
 
 ## Certificate status and governance
 
@@ -196,11 +204,25 @@ Collection, registry standing and the validity period describe different aspects
 
 Ordinary suspension, revocation and reinstatement use the **four-eyes principle**: one status manager proposes and a different status manager approves. For a collected certificate, ledger governance also requires signer approval and contract execution. Staff approval and contract signing are separate checks.
 
-The pilot's default policy requires two distinct signer roles. Roles A and B are the TI's signer roles; role C is a supervisory signer using an external blockchain wallet; further cosigners (roles D to H, set by the TAO) sign and veto in their role but do not open decisions. The supervisory authority does not open decisions either: it asks the TI, whose key opens the case. Permanent revocation has a 24-hour time lock after quorum, and a rule change waits at least as long. Rules can be changed, so check the current **Governance** view. An authorised veto closes a pending proposal without executing it.
+The pilot's default policy requires two distinct signer roles. Roles A and B are the TI's signer roles; role C is a supervisory signer using an external blockchain wallet, separate from the holder's mobile wallet. Further cosigners, assigned by the TAO, sign and veto in their role but do not open decisions. Several keys in the same role still count as one role. Cosigners cannot meet a quorum alone.
+
+Permanent revocation has a 24-hour time lock after quorum, and a rule change waits at least as long. Rules can be changed, so check the current **Governance** view. An authorised veto closes a pending proposal without executing it.
 
 Check execution and effective status before assuming a change has taken effect. Before collection, status changes act on the local record because no collected certificate is on the ledger yet; a suspended or revoked record cannot be collected. A certificate revoked before collection gets a suspended record on the ledger, and its revocation then goes through the quorum and time lock like any other.
 
 Emergency suspension is a separate protective route for the issuing TI's authorised status manager, its TAO or the RootTAO. A request may still await ledger delivery; an unknown or unavailable status is not valid evidence.
+
+### From a supervisory request to an executed decision
+
+The supervisory authority uses the RootTAO account to ask the TI to suspend or revoke a certificate. A request is not a status change. The TI's status manager opens a case using the request's reason, or declines it with an explanation. Governance alerts tell the relevant organisations about the request and its answer.
+
+An opened case still needs a different status manager's approval, the contract's required signer roles, any time lock and execution. The supervisory authority signs or vetoes through its external signer wallet; it does not open the ledger decision itself. Follow the case's progress and effective certificate status even after the request has been answered.
+
+### Why an approved decision can need attention again
+
+A signature can stop counting after a key or role change. If a new signature restores quorum, the time lock starts again. Proposals also have deadlines; use the current state and execution time shown in **Governance**, since approval alone does not guarantee execution.
+
+Changing a TI's cosigners ends its open status proposals and rule changes, including approved revocations. The TAO must review that consequence before confirming. Restoring an ended accreditation ends open reinstatements and rule changes; suspension and revocation proposals continue. Reassess the certificate's effective status and open a fresh case where required.
 
 ### Reinstatement and new certificates
 

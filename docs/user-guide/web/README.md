@@ -259,7 +259,7 @@ This section is for certification bodies (TI) with the `plr_issuer` group. In **
 
 The **Issue certificate** form registers a new certificate under the number your organisation gives it. Above the form you see how long your organisation is accredited; some fields are fixed by the certificate schema (for example **Role** and **ECSF role profile**): they are shown shaded and cannot be edited.
 
-Enter your **Internal holder reference** (a file or case number, never the holder's name), optionally **Valid until**, then the certificate fields, and click **Issue certificate**. If **Valid until** is empty, the certificate is valid for 5 years.
+Enter your **Internal holder reference** (a file or case number, never the holder's name), optionally **Valid until**, then the certificate fields, and click **Issue certificate**. For the Cybersecurity Manager Licence, validity starts on **Date of issue**. If **Valid until** is empty, it ends three years after that date. Collecting the certificate later does not extend this period.
 
 *How to get there:* side menu → **Issuance**.
 
@@ -277,7 +277,7 @@ Fill in that field and any other required fields (those without *(optional)*), t
 
 **Valid until** is set to a date in the past. Such a certificate could never be collected, so the browser refuses the date and says from which day it may start.
 
-Choose today or a later date, or leave **Valid until** empty for the default 5 years.
+Choose today or a later date that is after the validity start, or leave **Valid until** empty for the default end date, three years after **Date of issue** for the Cybersecurity Manager Licence.
 
 <img src="images/21b-issue-invalid-fields.png" alt="Fields rejected by the schema" width="760">
 
@@ -366,7 +366,7 @@ Ask your TAO to renew the accreditation with a new end date; issuing is then pos
 
 ## Certificate lifecycle
 
-This section is for status managers (`plr_status_manager`) and for those who only view or emergency-suspend certificates: TIs, TAOs, the RootTAO and auditors. Suspension, revocation and reinstatement follow the **four-eyes principle**: one status manager proposes, another approves. An approved change takes effect when the governance contract executes it; revocation then waits at least 24 hours and is permanent. A TI whose accreditation has ended can still suspend and revoke, but cannot reinstate. The supervisory authority (the RootTAO) does not propose changes itself: it asks the TI, see *Supervisory authority requests* below. The list covers the whole register and the page refreshes itself every few seconds.
+This section is for status managers (`plr_status_manager`) and for those who only view or emergency-suspend certificates: TIs, TAOs, the RootTAO and auditors. Suspension, revocation and reinstatement follow the **four-eyes principle**: one status manager proposes, another approves. A collected certificate's status changes when the governance contract executes the decision. For permanent revocation, the time lock starts when the required signer quorum is reached, and must pass before execution; it is 24 hours by default. A TI whose accreditation has ended can still suspend and revoke, but cannot reinstate. The supervisory authority (the RootTAO) does not propose changes itself: it asks the TI, see *Supervisory authority requests* below. The list covers the whole register and the page refreshes itself every few seconds.
 
 <img src="images/31-lifecycle-list.png" alt="Overview" width="760">
 
@@ -712,7 +712,7 @@ Ask the holder to connect the phone to the same Wi-Fi as the console and show a 
 
 ## Governance
 
-This section is for everyone; **Governance** is in every side menu. It shows the governance contract that records status decisions on the ledger. Everyone can read it, but only signers vote. In **On-chain proposals** you click **Sign** to add your signature, **Execute** once enough roles have signed and any time lock has passed, or **Veto** to close the proposal. **Release** frees an expired proposal so that the certificate can be proposed again, and **Close** closes a rule change that has ended but is still open on the contract. A role signs a proposal only once. If a proposal that was already approved loses its quorum (for example because a signature stopped counting), **Sign** appears again and the time lock starts over. Each TAO has its own contract; the page shows the one of the TI you select.
+This section is for everyone; **Governance** is in every side menu. It shows the governance contract that records status decisions on the ledger. Everyone can read it, but only signers vote. In **On-chain proposals** you click **Sign** to add your signature, **Execute** once enough roles have signed and any time lock has passed, or **Veto** to close the proposal. **Release** frees an expired proposal so that the certificate can be proposed again, and **Close** closes a rule change that has ended but is still open on the contract. A role signs a proposal only once. If an approved proposal loses its quorum, **Sign** appears again. When a new signature restores quorum, the time lock starts over. Each TAO has its own contract; the page shows the one of the TI you select.
 
 <img src="images/80-governance-overview.png" alt="Overview" width="760">
 
@@ -808,13 +808,15 @@ Choose the **Role** and enter the **New key's address**. A key that was removed 
 
 Choose the key to remove.
 
+> **Note:** Removing a role's last key can leave it unable to veto a pending decision, even if the rules still give it that right. A removal approved before the decision reaches quorum may take effect during its time lock. To preserve the role's ability to veto, use **Replace a key (rotation)**.
+
 <img src="images/87-governance-rule-change-how-long-proposals-stay-open.png" alt="Change how long proposals stay open" width="760">
 
 *Figure 85. Change how long proposals stay open*
 
 This change sets how many days a proposal stays open for signatures before it expires.
 
-Enter **Proposal validity (days)** between 1 and 90.
+Enter **Proposal validity (days)** within the range shown, 1 to 90 days by default. The contract also requires at least one day beyond the longest time lock. An approved proposal can stay open longer to leave time for execution after its time lock; check the deadline shown on the proposal.
 
 <img src="images/88-governance-rule-ready.png" alt="Change ready to propose" width="760">
 
@@ -867,7 +869,7 @@ This section is for the RootTAO, TAOs and auditors. **Schemas** lists the kinds 
 
 *Figure 91. Certificate schemas*
 
-**Certificate schemas** lists each kind of certificate with its **Version**, **Status** (*in the TSR* or *retired*) and the number of **Organizations** allowed to issue it. A retired schema can no longer be used for new certificates; those already issued stay valid.
+**Certificate schemas** lists each kind of certificate with its **Version**, **Status** (*in the TSR* or *retired*) and the number of **Organizations** allowed to issue it. A retired schema can no longer be used for new certificates. Retirement alone does not revoke existing certificates; they must still pass the normal signature, trust, date and status checks.
 
 Click **Attributes** on a row to see its fields.
 
@@ -1129,7 +1131,7 @@ Click **Disclose** to continue, or cancel.
 
 *Figure 120. Record key*
 
-The console shows the issuer's DID, the certificate number, the certificate ID and the record key that the certificate registry computed from them. The same key appears on every on-chain proposal about this certificate.
+The console shows the issuer's DID, the certificate number, the certificate ID and the record key. The registry derives this key from the issuer's DID and the certificate ID, not the human-readable certificate number. The same key appears on every on-chain proposal about this certificate.
 
 To check a proposal, enter its number and click **Verify in the contract**.
 
