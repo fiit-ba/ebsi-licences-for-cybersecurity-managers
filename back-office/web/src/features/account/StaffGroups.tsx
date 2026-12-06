@@ -83,7 +83,7 @@ export default function StaffGroups() {
       />
     );
   return (
-    <main className="main">
+    <main className="main admin-page">
       <header className="page-head">
         <Brand />
         <LanguageSwitch />
@@ -128,6 +128,7 @@ export default function StaffGroups() {
             {options.can_view && (
               <>
                 <form
+                  className="search-form"
                   onSubmit={(event) => {
                     event.preventDefault();
                     navigate('/admin/auth/group/?' + new URLSearchParams({ q: search }));
