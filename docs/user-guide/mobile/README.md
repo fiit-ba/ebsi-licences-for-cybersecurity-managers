@@ -175,7 +175,7 @@ Use this section on a new phone, after reinstalling the app, or if you have forg
 
 On a phone without a wallet, tap **Restore from the security phrase** on the registration screen. To replace the wallet that is on the phone, tap **Create a new wallet** on the sign-in screen, then **Create new**, then **Restore from the security phrase**.
 
-The app keeps an encrypted backup of your licenses, presentations and history on the server and updates it after every change. Restoring downloads this backup before anything on the phone is changed, so if the server cannot be reached, the phone keeps the wallet it had.
+The app schedules an encrypted backup of your licenses, presentations and history after changes and sign-in. Only contents successfully uploaded to the server can be restored. Restoring downloads this backup before anything on the phone is changed, so if the server cannot be reached, the phone keeps the wallet it had.
 
 <img src="images/16-restore.png" alt="Restore your wallet" width="270">
 
@@ -684,7 +684,7 @@ Use these details to find out why a license was not valid. Tap **Hide verificati
 
 ## Suspension and revocation
 
-A certification body can suspend, reinstate or revoke a license in the web console. Every change follows the four-eyes principle: one status manager proposes it and a different status manager approves it. The holder sees the new status in the app after the next status check.
+A certification body can suspend, reinstate or revoke a license in the web console. Ordinary changes follow the four-eyes principle: one status manager proposes and a different status manager approves. For a collected license, the governance contract must also receive the required signer approvals and execute the decision. Emergency suspension is a separate protective route. The holder sees the new status in the app after the next status check.
 
 <img src="images/41-web-suspend-1-propose.png" alt="Web: first person proposes suspension" width="760">
 
@@ -692,7 +692,7 @@ A certification body can suspend, reinstate or revoke a license in the web conso
 
 In the web console, a status manager has clicked **Suspend** next to your license on the **Lifecycle** page. In this form they choose a **Reason** and may add a **Note**.
 
-They click **Propose**. A proposal on its own changes nothing: the license stays valid until a second person approves it.
+They click **Propose**. A proposal on its own changes nothing. A second status manager must approve it, and the required ledger decision must be executed before the license's status changes.
 
 *How to get there:* web console, signed in as a status manager of the TI, side menu → **Lifecycle** → **Suspend** (see the web console manual).
 
@@ -702,13 +702,13 @@ They click **Propose**. A proposal on its own changes nothing: the license stays
 
 A second status manager, signed in with a different account, sees the proposal under **Pending proposals** with the action, the person who proposed it and the reason.
 
-They click **Approve** to put the change into effect, or **Reject** to refuse it.
+They click **Approve** to complete the staff approval, or **Reject** to refuse it. Approval alone does not confirm that the governance contract has executed the change; the web console shows its progress.
 
 <img src="images/41-web-suspend-3-done.png" alt="Web: suspended" width="760">
 
 *Figure 76. Web: suspended*
 
-The suspension has taken effect. The license is now listed as **suspended** and counted under **Suspended**. Suspension is temporary: the row now offers **Reinstate**, which makes the license valid again through the same four-eyes procedure, and **Revoke**.
+The suspension has taken effect. The license is now listed as **suspended** and counted under **Suspended**. Suspension is temporary: the row now offers **Reinstate**, which also needs independent staff approval and the required ledger decision, and **Revoke**. Reinstatement does not extend the license's validity dates.
 
 From now on, verifiers checking the license see it as suspended.
 
@@ -734,7 +734,7 @@ Close the dialog with ✕. You can present the license again once it is reinstat
 
 To withdraw a license for good, a status manager clicks **Revoke**, chooses a **Reason**, may add a **Note** and clicks **Propose**. A license can be revoked whether it is valid or suspended.
 
-As with suspension, nothing changes until a second status manager approves.
+As with suspension, the proposal still needs a second status manager's approval and the required ledger decision.
 
 <img src="images/43-web-revoke-2-approve.png" alt="Web: revocation approved" width="760">
 
@@ -746,7 +746,7 @@ A second status manager sees the revocation under **Pending proposals** and clic
 
 *Figure 81. Web: waiting for the time lock*
 
-The revocation is approved but has not yet taken effect. An approved revocation waits for a time lock, 24 hours by default, before it is carried out. Until then the license keeps its previous status (here **suspended**) and its row shows *awaiting approval*.
+The revocation has staff approval but has not yet taken effect. The contract still needs its required signer roles. Once their quorum is reached, the time lock starts, 24 hours by default; the decision can be executed only after that delay. Until execution, the license keeps its previous status (here **suspended**) and its row shows *awaiting approval*.
 
 The waiting period gives the certification body time to notice and stop a mistaken revocation.
 
