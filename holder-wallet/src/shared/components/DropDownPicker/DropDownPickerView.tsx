@@ -25,10 +25,6 @@ const DropDownPickerView = ({
       onClose={notifyOpenChange}
       setOpen={setOpen}
       setValue={setValue}
-      // The picker sits in scrolling screens and modals: a FlatList there would nest a
-      // VirtualizedList in a ScrollView, which breaks windowing. Its few options fit a ScrollView.
-      listMode="SCROLLVIEW"
-      scrollViewProps={{ nestedScrollEnabled: true }}
     />
   )
 }

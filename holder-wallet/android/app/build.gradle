@@ -21,13 +21,6 @@ react {
     bundleCommand = "export:embed"
     // Replaces legacy manual dependency linking with React Native's app autolinking.
     autolinkLibrariesWithApp()
-    // A test build for a phone (-PplrTestVariant=true) carries its JavaScript too. It still loads
-    // from Metro when Metro is reachable, and otherwise starts from what it carries (React Native
-    // falls back to it), instead of stopping at "Unable to load script" whenever the phone has
-    // no way to Metro: unplugged, or its USB forwarding gone.
-    if ((findProperty('plrTestVariant') ?: 'false').toString() == 'true') {
-        debuggableVariants = []
-    }
 
     /* Folders */
     //   The root of your project, i.e. where "package.json" lives. Default is '..'

@@ -12,8 +12,6 @@
 // and until then nothing is uploaded: an empty wallet must never overwrite
 // the backup it is waiting for.
 import axios from 'axios'
-import { AppState } from 'react-native'
-import { isUnreachable } from '@infrastructure/network/reachability'
 import LocalStorageService, { STORAGE_KEYS } from '@infrastructure/storage'
 import { backofficeUrl, isBackofficeConfigured } from '@infrastructure/config/Backoffice'
 import { getKeychainDataObject, getPrivateKey, setKeychainDataObject } from '@infrastructure/persistence/keychain'
@@ -185,36 +183,13 @@ export const restoreBackup = async (): Promise<RestoreResult> => {
 
 let timer: ReturnType<typeof setTimeout> | null = null
 let started = false
-// Set while an upload waits for the back-office: the next time the app is in front, it is tried again.
-let retryWhenActive: { remove(): void } | null = null
 
-/**
- * An upload that did not reach the back-office. The wallet works without it: the upload waits,
- * and is tried again when the app is next in front (and with the next change), not only with the
- * next change. Only a refusal, or anything else that went wrong, is a warning.
- * @param error - What the upload threw.
- */
-const uploadFailed = (error: any) => {
-  if (!isUnreachable(error)) {
-    console.warn('[wallet] backup not uploaded:', error?.message ?? error)
-    return
-  }
-  console.info('[wallet] the backup will be uploaded when the back-office is reachable:', error?.message ?? error)
-  retryWhenActive ??= AppState.addEventListener('change', (state) => {
-    if (state === 'active') scheduleBackup()
-  })
-}
-
-/** Upload a little after the last change; one that cannot reach the back-office waits for it. */
+/** Upload a little after the last change; a failure is tried again with the next. */
 export const scheduleBackup = (): void => {
   if (timer) clearTimeout(timer)
   timer = setTimeout(() => {
     timer = null
-    uploadBackup().then((result) => {
-      if (result !== 'uploaded') return
-      retryWhenActive?.remove()
-      retryWhenActive = null
-    }, uploadFailed)
+    uploadBackup().catch((error) => console.warn('[wallet] backup not uploaded:', error?.message ?? error))
   }, DEBOUNCE_MS)
 }
 
@@ -235,8 +210,6 @@ export const resumeBackups = async (): Promise<void> => {
     if (await isRestorePending()) await restoreBackup()
     scheduleBackup()
   } catch (error: any) {
-    // Without the back-office the restore waits for the next sign-in; that is no warning.
-    if (isUnreachable(error)) console.info('[wallet] the backup resumes when the back-office is reachable')
-    else console.warn('[wallet] backup not resumed:', error?.message ?? error)
+    console.warn('[wallet] backup not resumed:', error?.message ?? error)
   }
 }

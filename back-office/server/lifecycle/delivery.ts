@@ -1,4 +1,4 @@
-import { GovernanceOvertaken, GovernanceUnavailable, GovernanceWaiting } from './governance.ts';
+import { GovernanceUnavailable } from './governance.ts';
 import { openReason } from './reason-storage.ts';
 import { anchorDecision } from '../audit/decisions.ts';
 import { postgresRejectionDelivery } from './rejection-delivery.ts';
@@ -11,8 +11,6 @@ import type { Protection } from '../issuance/protection.ts';
 import { reasonCommitment } from '../issuance/protection.ts';
 import type { GovernanceActions } from './governance.ts';
 import { postgresOrganizationCancellations } from '../accreditation/cancellations.ts';
-import { raiseAlert } from './alerts.ts';
-import { reopenCase } from './reopen.ts';
 
 /**
  * The TI a status case is about.
@@ -129,10 +127,8 @@ export function postgresGovernanceDelivery(
           await client.query('SAVEPOINT delivery');
           try {
             const withdrawing = Boolean(record.withdrawal_requested_at);
-            // A TI without accreditation lowers trust, never raises it: the contract still takes
-            // its suspensions and revocations, through its quorum, and refuses a reinstatement.
-            if (!withdrawing && revoked && record.action === 'reinstate') {
-              throw new Error('A reinstatement cannot be delivered for a withdrawn issuer.');
+            if (!withdrawing && revoked && record.action !== 'revoke') {
+              throw new Error('Only revocation can be delivered for a withdrawn issuer.');
             }
             if (
               record.onchain_contract &&
@@ -189,20 +185,15 @@ export function postgresGovernanceDelivery(
             } else {
               try {
                 result = await governance.advance(proposal);
-              } catch (error) {
-                if (error instanceof GovernanceWaiting || error instanceof GovernanceOvertaken)
-                  throw error;
+              } catch {
                 throw new GovernanceUnavailable();
               }
             }
             progress = result;
-            // The revocation that follows the record of a licence revoked before it was
-            // collected: the record starts suspended, and only this case revokes it on chain.
-            const ledgerCatchUp = record.action === 'revoke' && record.registry_state === 'revoked';
             const canApply =
               (!phase || phase === 'reconcile') &&
               record.decision === 'approved' &&
-              (statusActions(record.registry_state).includes(record.action) || ledgerCatchUp);
+              statusActions(record.registry_state).includes(record.action);
             await client.query(
               `
               UPDATE licence_status_proposals SET onchain_proposal_id = $2, onchain_contract = $3,
@@ -239,7 +230,7 @@ export function postgresGovernanceDelivery(
                   [record.licence_id],
                 );
             }
-            if (result.state === 'executed' && canApply && !ledgerCatchUp) {
+            if (result.state === 'executed' && canApply) {
               const authorNames = (
                 await client.query(
                   'SELECT id,username FROM operator_accounts WHERE id=ANY($1::int[])',
@@ -287,9 +278,7 @@ export function postgresGovernanceDelivery(
                   : result.state === 'cancelled'
                     ? 'governance.cancelled'
                     : result.state === 'expired'
-                      ? result.overtaken
-                        ? 'governance.overtaken'
-                        : 'governance.expired'
+                      ? 'governance.expired'
                       : 'governance.progress';
               await appendAudit(client, {
                 event,
@@ -316,71 +305,10 @@ export function postgresGovernanceDelivery(
                 },
               });
             }
-            // A decision the ledger ended without the back-office asking: vetoed by a role that
-            // holds the veto, or lapsed (its lifetime, a cosigner change, a restored
-            // accreditation). The follow-up revocation of a licence revoked before collection
-            // must not end quietly: the record stays suspended until it executes, so one that
-            // lapsed is put to the contract again, and a vetoed one waits for people to decide.
-            if (
-              record.onchain_state !== result.state &&
-              !withdrawing &&
-              (result.state === 'cancelled' || (result.state === 'expired' && !result.overtaken))
-            ) {
-              const reopened =
-                ledgerCatchUp && result.state === 'expired'
-                  ? await reopenCase(client, protection, record, 'follow_up_expired')
-                  : undefined;
-              await raiseAlert(client, {
-                kind: result.state === 'cancelled' ? 'case_vetoed' : 'case_expired',
-                subject: `${contract}:status:${result.id}`,
-                organizationId: target.issuer_id,
-                audience: ledgerCatchUp ? ['ti', 'tao', 'supervisor'] : ['ti'],
-                detail: {
-                  action: record.action,
-                  credential_id: record.credential_id,
-                  onchain_proposal_id: result.id,
-                  contract,
-                  follow_up_revocation: ledgerCatchUp,
-                  ...(reopened ? { reopened_case: reopened } : {}),
-                },
-              });
-            }
             await client.query('RELEASE SAVEPOINT delivery');
           } catch (error) {
-            await client.query('ROLLBACK TO SAVEPOINT delivery');
-            if (error instanceof GovernanceWaiting) {
-              // Not a failure: the sweep asks again once the earlier decision is on the ledger.
-              await client.query(
-                'UPDATE licence_status_proposals SET delivery_attempted_at = clock_timestamp() WHERE id = $1',
-                [id],
-              );
-              return;
-            }
-            if (error instanceof GovernanceOvertaken) {
-              // Done, not failed: the certificate already has the standing this case asked for,
-              // or is revoked. Close it without retrying.
-              await client.query(
-                `UPDATE licence_status_proposals SET delivery_attempted_at = clock_timestamp(),
-                  delivery_failed = false, delivery_uncertain = false, closed_at = clock_timestamp(),
-                  withdrawal_completed_at = CASE WHEN withdrawal_requested_at IS NOT NULL
-                    THEN clock_timestamp() END
-                WHERE id = $1`,
-                [id],
-              );
-              await appendAudit(client, {
-                event: 'governance.overtaken',
-                credentialId: record.credential_id,
-                proposalId: id,
-                detail: {
-                  action: record.action,
-                  standing: ['none', 'active', 'suspended', 'revoked'][Number(error.standing)],
-                  chain_id: governance.chainId,
-                  contract,
-                },
-              });
-              return;
-            }
             failure = error;
+            await client.query('ROLLBACK TO SAVEPOINT delivery');
             await client.query(
               `
               UPDATE licence_status_proposals SET delivery_attempted_at = clock_timestamp(), delivery_failed = true

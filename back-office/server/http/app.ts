@@ -33,16 +33,6 @@ const trustChainCommands = new Map<
 ]);
 
 /**
- * Whether a request failed only because its client closed the connection while it was read.
- * @param error - What handling the request threw.
- * @returns True for Node's abort of an incoming request whose socket closed.
- */
-function clientGone(error: unknown) {
-  const failure = error as { code?: unknown; message?: unknown } | undefined;
-  return failure?.code === 'ECONNRESET' && failure.message === 'aborted';
-}
-
-/**
  * Create the Back Office HTTP server with explicitly enabled domain adapters.
  *
  * @param options - Account/token services, optional domain/static handlers, registration flag,
@@ -79,7 +69,6 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
     registrationThrottle,
     governanceProfile = { contract: '', consoleRoles: ['A', 'B'] },
     governance,
-    oversight = undefined,
     ready = undefined,
     reportError = console.error,
   } = options;
@@ -339,7 +328,6 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
     const auditLog = audit && request.method === 'GET' && path === '/registry/audit/';
     const governanceRoute =
       governance && /^\/registry\/governance\/(roles|vote|admin|admin\/check|sync)\/$/.exec(path);
-    const oversightRoute = oversight?.owns(request.method, path);
     const anchors = listAnchors && request.method === 'GET' && path === '/registry/anchors/';
     const auditDisclosure =
       audit &&
@@ -374,8 +362,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
       auditLog ||
       auditDisclosure ||
       anchors ||
-      governanceRoute ||
-      oversightRoute
+      governanceRoute
     ) {
       const token = /^Bearer (\S+)$/.exec(request.headers.authorization ?? '')?.[1];
       const id = token && (await tokens.accountId(token));
@@ -389,10 +376,6 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
         });
       }
       if (notificationList) return send(response, 200, await notifications!(account.id));
-      if (oversightRoute) {
-        const result = await oversight!.handle(account.id, request, path);
-        return send(response, result.status, result.body);
-      }
       if (governanceRoute) {
         const operation = governanceRoute[1];
         if (operation === 'roles' && request.method === 'GET')
@@ -701,9 +684,6 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
 
   return createServer((request, response) => {
     handle(request, response).catch((error) => {
-      // The client went away while its request was read - a phone sent to the background, a
-      // dropped connection: no one is left to answer, and nothing failed here.
-      if (clientGone(error)) return response.destroy();
       if (error instanceof OperatorManagementError && error.body.reason === 'SessionChanged')
         return send(response, 401, { code: 'token_not_valid', detail: error.body.detail });
       if (error instanceof PasswordRecoveryError) {

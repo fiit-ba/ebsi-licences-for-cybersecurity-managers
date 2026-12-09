@@ -48,22 +48,21 @@ transport attempt; pending database work is rediscovered by safety sweeps, and
 
 ## Periodic reconciliation
 
-The worker registers seven stable scheduler IDs with BullMQ. Repeated registration
+The worker registers six stable scheduler IDs with BullMQ. Repeated registration
 preserves one schedule per ID. New schedules first run after their interval;
 Redis reconnect restores missing schedules without requiring an API restart.
 
-| Scheduler                       | Default interval | Responsibility                                                                                                                   |
-| ------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `sweep-governance`              | 120 seconds      | Queue pending cases, withdrawals and recovery messages; purge expired recovery state and reconcile signature evidence.           |
-| `sweep-standing`                | 60 seconds       | Queue collected certificates with missing registration or pending emergencies, then refresh ledger observations.                 |
-| `sweep-timestamps`              | 600 seconds      | Queue unconfirmed anchors with retained signed bytes or fewer than 50 attempts.                                                  |
-| `purge-signing-intents`         | 3,600 seconds    | Delete only expired, unused signing intents.                                                                                     |
-| `purge-presentation-attributes` | 300 seconds      | Remove expired encrypted attributes and spent/expired request state while retaining public evidence.                             |
-| `revalidate-accreditation`      | 86,400 seconds   | Revalidate configured issuer accreditation for supported schemas.                                                                |
-| `watch-governance`              | 120 seconds      | Read every governance contract's events and open ballots into alerts; expire what reads EXPIRED; close orphans of a rotated key. |
+| Scheduler                       | Default interval | Responsibility                                                                                                         |
+| ------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `sweep-governance`              | 120 seconds      | Queue pending cases, withdrawals and recovery messages; purge expired recovery state and reconcile signature evidence. |
+| `sweep-standing`                | 60 seconds       | Queue collected certificates with missing registration or pending emergencies, then refresh ledger observations.       |
+| `sweep-timestamps`              | 600 seconds      | Queue unconfirmed anchors with retained signed bytes or fewer than 50 attempts.                                        |
+| `purge-signing-intents`         | 3,600 seconds    | Delete only expired, unused signing intents.                                                                           |
+| `purge-presentation-attributes` | 300 seconds      | Remove expired encrypted attributes and spent/expired request state while retaining public evidence.                   |
+| `revalidate-accreditation`      | 86,400 seconds   | Revalidate configured issuer accreditation for supported schemas.                                                      |
 
-`PLR_GOVERNANCE_RECONCILE_SECONDS`, `PLR_STANDING_SWEEP_SECONDS` and
-`PLR_GOVERNANCE_WATCH_SECONDS` override the first two intervals and the last. The standing sweep inspects at most 400 candidates and
+`PLR_GOVERNANCE_RECONCILE_SECONDS` and `PLR_STANDING_SWEEP_SECONDS` override the
+first two intervals. The standing sweep inspects at most 400 candidates and
 submits at most 200 jobs. BullMQ deduplication gives each certificate a 300-second
 sweep lease; immediate urgent submissions do not wait for that lease.
 
@@ -111,7 +110,7 @@ docker compose up --build -d
 
 Host-native operation requires `npm start` and `npm run worker` in separate
 terminals with the same domain environment. `npm run health:worker` checks the
-worker's named Redis connection, all seven schedulers and PostgreSQL. HTTP readiness
+worker's named Redis connection, six schedulers and PostgreSQL. HTTP readiness
 checks database/schema availability.
 
 Both Compose templates run Valkey 9.1.4 (`valkey/valkey:9.1.4`, BSD-3-Clause), the

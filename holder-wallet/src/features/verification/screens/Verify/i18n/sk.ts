@@ -14,14 +14,7 @@ const localeSK = {
   VERIFY_ANOTHER: 'Overiť ďalšiu licenciu',
   RETRY: 'Skúsiť znova',
   QR_LABEL: 'QR kód so žiadosťou o predloženie',
-  NOT_CONFIGURED:
-    'QR žiadosť nie je v tejto verzii aplikácie nastavená: chýba adresa overovacej služby. Licenciu overíte bez nej tlačidlom vyššie.',
-  SERVICE_UNREACHABLE:
-    'Overovacia služba je teraz nedostupná, preto QR žiadosť nevznikne. Licenciu overíte aj bez nej tlačidlom vyššie: držiteľ ukáže QR kód zo svojej peňaženky a licencia sa overí v registroch EBSI a v kontrakte.',
-  RETRY_SERVICE: 'Skúsiť znova vytvoriť QR žiadosť',
-  SERVICE_REQUEST: 'Ukázať QR žiadosť',
-  SERVICE_HINT:
-    'Ak telefóny nie sú v rovnakej Wi-Fi: tento telefón ukáže QR žiadosť, držiteľ ju naskenuje a licenciu overí overovacia služba. Potrebuje pripojenie k nej.',
+  NOT_CONFIGURED: 'Overovanie nie je v tejto verzii aplikácie nastavené: chýba adresa overovacej služby.',
   ERROR_REQUEST: 'Žiadosť o predloženie sa nepodarilo vytvoriť',
   ERROR_RESULT: 'Výsledok overenia sa nepodarilo načítať',
   RECORDED: 'Overenie je zapísané v histórii.',

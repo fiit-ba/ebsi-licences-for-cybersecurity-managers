@@ -318,14 +318,6 @@ export function credentialVerifier(options: CredentialVerifierOptions): VerifyCr
       if (record.standing === 2n) throw new BoundCredentialRefusal('Suspended', 'SUSPENDED');
       if (record.standing === 3n) throw new BoundCredentialRefusal('Revoked', 'REVOKED');
       requireCredential(record.standing === 1n, 'LedgerRecordMismatch');
-      // Read through `effectiveStatus`: the registry's governance must count the TI as
-      // accredited now; an answer it could not give is no answer.
-      if (record.accreditation === 'not_accredited')
-        throw new BoundCredentialRefusal('NotAccredited', 'UNTRUSTED_ISSUER');
-      if (record.accreditation !== undefined && record.accreditation !== 'accredited')
-        throw new BoundCredentialRefusal('AccreditationUnknown', 'STATUS_UNAVAILABLE');
-      if (record.valid === false)
-        throw new BoundCredentialRefusal('LedgerNotValid', 'INDETERMINATE');
     }
 
     return { credentialId: vc.id, issuer, subject: subject.id, type, claims, statusKey };

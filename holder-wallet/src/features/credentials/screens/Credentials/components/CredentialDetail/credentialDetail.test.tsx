@@ -1,7 +1,5 @@
 // Opening a card tells the list, which scrolls it into view: a card opened
 // near the bottom of the screen used to grow below the tab bar, out of sight.
-// A card is titled by its licence type in the holder's language, as the
-// presentation screens name it, not by the title the issuer wrote.
 import React from 'react'
 import { act, fireEvent, render } from '@testing-library/react-native'
 
@@ -34,20 +32,19 @@ const license = JSON.stringify({
 describe('<CredentialDetail />', () => {
   it('asks the list to show it when it opens, and only then', async () => {
     const onExpand = jest.fn()
-    const { getByText, queryByText, queryByTestId } = render(
+    const { getByText, queryByTestId } = render(
       <CredentialDetail issuer="did:ebsi:zTest" credential={license} timestamp={new Date()} onExpand={onExpand} />,
     )
     expect(queryByTestId('license-details')).toBeNull()
-    expect(queryByText('Licencia manažéra KB')).toBeNull()
 
     await act(async () => {
-      fireEvent.press(getByText('Licencia manažéra kybernetickej bezpečnosti'))
+      fireEvent.press(getByText('Licencia manažéra KB'))
     })
     expect(onExpand).toHaveBeenCalledTimes(1)
     expect(queryByTestId('license-details')).not.toBeNull()
 
     await act(async () => {
-      fireEvent.press(getByText('Licencia manažéra kybernetickej bezpečnosti'))
+      fireEvent.press(getByText('Licencia manažéra KB'))
     })
     expect(onExpand).toHaveBeenCalledTimes(1)
   })

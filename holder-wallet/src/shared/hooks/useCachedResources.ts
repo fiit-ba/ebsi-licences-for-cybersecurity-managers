@@ -9,7 +9,7 @@ import { restoreLanguage } from '@app/localization/Language'
 // Whether this is an organization's wallet (design decisions D15).
 import { restoreOrganization } from '@infrastructure/organization/OrganizationService'
 // The certificate schemas' names (domain/credentials/schemaCatalog.ts).
-import { keepSchemaNamesFresh, restoreSchemaNames } from '@infrastructure/credentials/schemaCatalog.repository'
+import { refreshSchemaNames, restoreSchemaNames } from '@infrastructure/credentials/schemaCatalog.repository'
 
 export default function useCachedResources() {
   const [isLoadingComplete, setLoadingComplete] = useState(false)
@@ -33,11 +33,10 @@ export default function useCachedResources() {
         // The organization's profile, if the app has one, and which profile
         // it shows: the organization's opens in its colours (D18).
         await restoreOrganization()
-        // The kept schema names at once; the current ones in the background, again whenever
-        // the app is in front until they arrive, so a slow or absent back-office never holds
-        // up the start and names missed offline still come.
+        // The kept schema names at once; the current ones in the background,
+        // so a slow or absent back-office never holds up the start.
         await restoreSchemaNames()
-        keepSchemaNamesFresh()
+        refreshSchemaNames()
       } catch (e) {
         // We might want to provide this error information to an error reporting service
         console.error(e)

@@ -8,11 +8,6 @@ import { postgresEmergencyDelivery } from '../lifecycle/emergency-delivery.ts';
 import { emergencyLedger } from '../lifecycle/emergency-ledger.ts';
 import { postgresEmergencySuspension, postgresPendingSuspension } from '../lifecycle/emergency.ts';
 import { governanceActions } from '../lifecycle/governance.ts';
-import { governanceWatch } from '../lifecycle/governance-watch.ts';
-import { postgresAlerts } from '../lifecycle/alerts.ts';
-import { postgresCosigners } from '../lifecycle/cosigners.ts';
-import { postgresLedgerRevocation } from '../lifecycle/reopen.ts';
-import { postgresSupervisorRequests } from '../lifecycle/supervisor-requests.ts';
 import { postgresStatusProposals } from '../lifecycle/proposals.ts';
 import { postgresCertificateList } from '../lifecycle/certificates.ts';
 import { postgresStandingRefresh } from '../lifecycle/standing.ts';
@@ -312,87 +307,6 @@ export async function configuredIssuer(
           status: async (contract, statusKey) =>
             adaptersOf((await directory!.byContract(contract))!).ledger.status(statusKey, ''),
         };
-    const expireOnChain = env.PLR_GOVERNANCE_EXPIRE_ON_CHAIN ?? 'true';
-    const lapseWarningSeconds = Number(env.PLR_GOVERNANCE_LAPSE_WARNING_SECONDS ?? 86_400);
-    const accreditationWarningDays = Number(env.PLR_ACCREDITATION_WARNING_DAYS ?? 30);
-    const gasAlertFactor = Number(env.PLR_GOVERNANCE_GAS_ALERT_FACTOR ?? 2);
-    if (
-      !['true', 'false'].includes(expireOnChain) ||
-      !Number.isSafeInteger(lapseWarningSeconds) ||
-      lapseWarningSeconds < 0 ||
-      !Number.isSafeInteger(accreditationWarningDays) ||
-      accreditationWarningDays < 0 ||
-      !(gasAlertFactor >= 1)
-    )
-      throw new Error(
-        'Set PLR_GOVERNANCE_EXPIRE_ON_CHAIN to true or false, the warning periods to whole numbers and PLR_GOVERNANCE_GAS_ALERT_FACTOR to at least 1.',
-      );
-    // Reads every TAO's governance contract for what people must hear of, and closes what anyone
-    // may close: proposals that read EXPIRED, orphans of a rotated key.
-    const watcher = governanceWatch(database, {
-      chainId,
-      provider,
-      contracts: async () =>
-        (await directory!.all()).map((pair) => ({
-          governance: pair.governance,
-          block: pair.block,
-        })),
-      ledgerFor: (address) => consoleLedgers.forContract(address),
-      /**
-       * The TI's A and B keys, when the TI is one of this installation's on that contract.
-       * @param issuerDid - The TI.
-       * @param contract - The contract the proposal is on.
-       * @returns The keys, A first.
-       */
-      async closersFor(issuerDid, contract) {
-        const pair = await directory!.ofIssuer(issuerDid).catch(() => undefined);
-        if (!pair || pair.governance !== getAddress(contract)) return [];
-        const keys: Signer[] = [];
-        for (const role of ['A', 'B'] as const)
-          keys.push(
-            ...(await roleKey(issuerDid, role).then(
-              (key) => [key],
-              () => [],
-            )),
-          );
-        return keys;
-      },
-      supervisorDid: env.PLR_SUPERVISOR_DID || undefined,
-      protection,
-      confirmations,
-      expireOnChain: expireOnChain === 'true',
-      lapseWarningSeconds,
-      accreditationWarningDays,
-    });
-    const statusProposals = postgresStatusProposals(database, { protection });
-    const oversight = {
-      alerts: postgresAlerts(database),
-      cosigners: postgresCosigners(database, {
-        provider,
-        pairOf: (taoId) => directory!.ofOrganization(taoId),
-        /**
-         * The TAO's ledger key, as an audited signer limited to its pair: a key its DID lists is
-         * the TAO on its governance contract.
-         * @param taoId - TAO organization UUID.
-         * @param pair - Its pair.
-         * @returns The signer.
-         */
-        async taoSigner(taoId, pair) {
-          const key = await ebsi.ledgerSigner(taoId, 'ledger_transactions');
-          return auditedLedgerSigner(database, key, {
-            keyId: key.keyId,
-            purpose: 'ledger_transactions',
-            chainId,
-            deployment: { governance: pair.governance, registry: pair.registry },
-          });
-        },
-        watcher,
-        supervisorDid: env.PLR_SUPERVISOR_DID || undefined,
-        confirmations,
-      }),
-      requests: postgresSupervisorRequests(database, { proposals: statusProposals, protection }),
-      ledgerRevocation: postgresLedgerRevocation(database, protection),
-    };
     const deliverApprovedCases = postgresGovernanceDelivery(database, actions, protection);
     const authorization = postgresAuthorizationSigning(
       database,
@@ -436,12 +350,10 @@ export async function configuredIssuer(
         consoleRoles: (env.PLR_GOVERNANCE_CONSOLE_ROLES ?? 'A,B')
           .split(',')
           .map((role) => role.trim().toUpperCase()),
-        supervisorDid: env.PLR_SUPERVISOR_DID || undefined,
       }),
       auditProtection: protection,
       audit: postgresAudit(database, protection),
-      statusProposals,
-      oversight,
+      statusProposals: postgresStatusProposals(database, { protection }),
       deliverApprovedCases,
       emergencySuspend: postgresEmergencySuspension(database, { protection }),
       deliverEmergencySuspensions: postgresEmergencyDelivery(database, emergency, protection),
@@ -450,7 +362,6 @@ export async function configuredIssuer(
         status: (key, issuerDid) => ledger.status(key, issuerDid),
       }),
       contracts: directory,
-      watchGovernance: watcher.watch,
       /**
        * Release resources owned by the configured issuance runtime.
        *

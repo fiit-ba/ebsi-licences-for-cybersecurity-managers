@@ -50,16 +50,6 @@ interface CertificateListRow {
   collected: boolean;
   allowed_actions: string[];
   has_open_proposal: boolean;
-  /**
-   * Revoked before it was collected: its record started suspended, and the revocation that
-   * follows is still going through the quorum and the timelock.
-   */
-  ledger_revocation_pending: boolean;
-  /**
-   * Revoked before it was collected, and the revocation that followed on the ledger was vetoed:
-   * the record stays suspended until a status manager opens it again.
-   */
-  ledger_revocation_stopped: boolean;
   can_emergency_suspend: boolean;
   can_reoffer: boolean;
 }
@@ -148,18 +138,7 @@ export function postgresCertificateList(
             EXISTS (
               SELECT 1 FROM licence_status_proposals p WHERE p.licence_id = c.id
                 AND p.applied_at IS NULL AND p.closed_at IS NULL AND p.decision IS DISTINCT FROM 'rejected'
-            ) AS has_open_proposal,
-            c.local_standing = 'revoked' AND c.ledger_registered_at IS NOT NULL AND EXISTS (
-              SELECT 1 FROM licence_status_proposals p WHERE p.licence_id = c.id AND p.action = 'revoke'
-                AND p.requires_governance AND p.applied_at IS NULL AND p.closed_at IS NULL
-            ) AS ledger_revocation_pending,
-            c.local_standing = 'revoked' AND c.ledger_registered_at IS NOT NULL AND NOT EXISTS (
-              SELECT 1 FROM licence_status_proposals p WHERE p.licence_id = c.id AND p.action = 'revoke'
-                AND p.requires_governance AND (p.applied_at IS NOT NULL OR p.closed_at IS NULL)
-            ) AND EXISTS (
-              SELECT 1 FROM licence_status_proposals p WHERE p.licence_id = c.id AND p.action = 'revoke'
-                AND p.requires_governance AND p.closed_at IS NOT NULL
-            ) AS ledger_revocation_stopped
+            ) AS has_open_proposal
           ${scoped}
           AND ($2::text IS NULL OR (${displayedStates}) = $2)
           ORDER BY c.created_at DESC, c.id DESC LIMIT $3 OFFSET $4
@@ -204,8 +183,6 @@ export function postgresCertificateList(
             collected: row.collected,
             allowed_actions: statusActions(row.state),
             has_open_proposal: row.has_open_proposal,
-            ledger_revocation_pending: row.ledger_revocation_pending,
-            ledger_revocation_stopped: row.ledger_revocation_stopped,
             can_emergency_suspend: row.can_emergency,
             can_reoffer: row.can_reoffer,
           });

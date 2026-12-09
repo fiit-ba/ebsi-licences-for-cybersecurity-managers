@@ -161,15 +161,13 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
       const roles = await call('governance/roles', 'second');
       assert.deepEqual(roles.body.roles, ['B']);
       assert.equal(roles.body.addresses.C, undefined);
-      // A new key loosens the multisig. Only the TI's own keys open a rule change, so the body's
-      // key may open it; the supervisory authority signs before the body's second key.
       const check = await call('governance/admin/check', 'outsider', {
         change: { action: 'add_signer', subject: Wallet.createRandom().address, signer_role: 'A' },
         role: 'A',
         ti: f.did,
       });
-      assert.equal(check.body.allowed, true);
-      assert.equal(check.body.supervisor_first, true);
+      assert.equal(check.body.allowed, false);
+      assert.equal(check.body.reason, 'SupervisorFirst');
       const proposed = await call('governance/admin', 'mixed', {
         vote: 'propose',
         role: 'A',
@@ -198,66 +196,21 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
         ).status,
         200,
       );
-      // The quorum approves it; it applies once the rule-change timelock has passed.
-      assert.equal((await contract.getAdminProposal(id)).state, 2n);
-      assert.notEqual(Number((await contract.getTi(tiId)).proposalTtl), 31 * 86400);
-      assert.equal(
-        (
-          await call('governance/admin', 'second', {
-            vote: 'execute',
-            role: 'B',
-            admin_proposal_id: id,
-          })
-        ).body.reason,
-        'TimelockNotElapsed',
-      );
-      await f.network.increaseTime(86401);
-      assert.equal(
-        (
-          await call('governance/admin', 'second', {
-            vote: 'execute',
-            role: 'B',
-            admin_proposal_id: id,
-          })
-        ).status,
-        200,
-      );
       assert.equal(Number((await contract.getTi(tiId)).proposalTtl), 31 * 86400);
-      // A signer is a key of the TI's DID. The body's key opens the change, the supervisory
-      // authority signs it from its own wallet, and only then may the body's second key join.
+      // A signer is a key of the TI's DID; the supervisory authority's key proposes it.
       const newAddress = (await f.network.newTiKey(f.ti)).address;
-      const opened = await call('governance/admin', 'proposer', {
-        vote: 'propose',
-        role: 'A',
-        change: { action: 'add_signer', subject: newAddress, signer_role: 'A' },
-        ti: f.did,
-      });
-      assert.equal(opened.status, 200, JSON.stringify(opened));
-      const externalId = opened.body.admin_proposal_id;
-      const early = await call('governance/admin/check', 'second', {
-        admin_proposal_id: externalId,
-        role: 'B',
-      });
-      assert.equal(early.body.allowed, false);
-      assert.equal(early.body.reason, 'SupervisorFirst');
-      // A cosigner's key only signs and vetoes; it opens nothing.
-      await assert.rejects(
-        contract.connect(f.supervisor).proposeAddSigner.staticCall(tiId, newAddress, 1),
-        (error: { revert?: { name?: string } }) => error.revert?.name === 'NotAnOwnSigner',
-      );
-      await (await contract.connect(f.supervisor).signAdminProposal(externalId)).wait();
+      await (await contract.connect(f.supervisor).proposeAddSigner(tiId, newAddress, 1)).wait();
+      const externalId = String(await contract.adminProposalCount());
       const permitted = await call('governance/admin/check', 'second', {
         admin_proposal_id: externalId,
         role: 'B',
       });
+      assert.equal(permitted.body.allowed, true);
       assert.equal(permitted.body.supervisor_first, true);
-      // A and C met the quorum: the change waits out its timelock, and the body executes it.
-      assert.equal((await contract.getAdminProposal(externalId)).state, 2n);
-      await f.network.increaseTime(86401);
       assert.equal(
         (
           await call('governance/admin', 'second', {
-            vote: 'execute',
+            vote: 'sign',
             role: 'B',
             admin_proposal_id: externalId,
           })
@@ -524,13 +477,10 @@ test('actual configured quorum, removed signer keys, external execution and expi
   const proposals = postgresStatusProposals(f.database, { protection: f.protection });
   const tiId = await f.contract.computeTiId(f.did);
   // The unchanged contract governs its own policy; the server does not substitute two signatures.
-  // The TI's key opens the change and the supervisory authority signs it; it applies once the
-  // rule-change timelock has passed.
-  await (await f.contract.connect(f.keys[0]).proposePolicy(tiId, 0, 3, 0, 7, 0)).wait();
-  const tightened = await f.contract.adminProposalCount();
-  await (await f.contract.connect(f.supervisor).signAdminProposal(tightened)).wait();
-  await f.network.increaseTime(86401);
-  await (await f.contract.connect(f.keys[0]).executeAdminProposal(tightened)).wait();
+  await (await f.contract.connect(f.supervisor).proposePolicy(tiId, 0, 3, 0, 7, 0)).wait();
+  await (
+    await f.contract.connect(f.keys[0]).signAdminProposal(await f.contract.adminProposalCount())
+  ).wait();
   const opened = await proposals.propose(f.accounts.proposer, {
     credential_id: f.credential,
     action: 'suspend',
@@ -568,13 +518,12 @@ test('actual configured quorum, removed signer keys, external execution and expi
   const replacement = await f.network.newTiKey(f.ti);
   await (
     await f.contract
-      .connect(f.keys[0])
+      .connect(f.supervisor)
       .proposeReplaceSigner(tiId, f.keys[1].address, replacement.address)
   ).wait();
-  const rotation = await f.contract.adminProposalCount();
-  await (await f.contract.connect(f.supervisor).signAdminProposal(rotation)).wait();
-  await f.network.increaseTime(86401);
-  await (await f.contract.connect(f.keys[0]).executeAdminProposal(rotation)).wait();
+  await (
+    await f.contract.connect(f.keys[0]).signAdminProposal(await f.contract.adminProposalCount())
+  ).wait();
   await f.retry();
   await f.deliver();
   row = (

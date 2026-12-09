@@ -189,6 +189,8 @@ export default {
   Podpísané: 'Signed',
   'Čaká na dohľad': 'Waiting for the supervisor',
   Podpísať: 'Sign',
+  ' Hlasujete ako orgán dohľadu, takže každú z týchto zmien môžete otvoriť.':
+    ' You vote as the supervisory authority, so you can open any of these changes.',
   'Back-office nemá nakonfigurovaný kontrakt (': 'The back-office has no contract configured (',
   '), takže cez back-office hlasovať nemožno. Externou peňaženkou signatára áno.':
     '), so you cannot vote through the back-office. You can with an external signer wallet.',
@@ -633,8 +635,12 @@ export default {
   'Zadajte platnosť v dňoch.': 'Enter the validity in days.',
   'Certifikačný orgán môže túto zmenu navrhnúť sám.':
     'The certification body may propose this change on its own.',
+  'Zmena uvoľňuje pravidlá ({0}). Ako orgán dohľadu ju môžete otvoriť; certifikačný orgán sa pripojí podpisom po vás.':
+    'The change loosens the rules ({0}). As the supervisory authority you may open it; the certification body co-signs after you.',
   'Orgán dohľadu už podpísal ({0}), certifikačný orgán sa môže pripojiť.':
     'The supervisory authority has signed ({0}); the certification body may co-sign.',
+  'Otvoriť ju môže len orgán dohľadu — {0}. Certifikačný orgán sa pripojí podpisom až po ňom.':
+    'Only the supervisory authority can open it — {0}. The certification body co-signs only after it has.',
   'Vetovať zmenu pravidiel #{0}?': 'Veto rule change #{0}?',
   'Vetovať zmenu': 'Veto change',
   'Veto jedného oprávneného signatára zmenu pravidiel okamžite uzavrie.':
@@ -662,12 +668,19 @@ export default {
   'Právo veta': 'May veto',
   'Kľúč nemôže vetovať vlastné odobratie ani výmenu.':
     'A key cannot veto its own removal or replacement.',
+  'Ak má zmena pravidiel časový zámok, po dosiahnutí kvóra čaká a vetovať ju môže signatár roly s právom veta alebo ten, kto ju navrhol — okrem kľúča, ktorý sa odoberá alebo vymieňa. Pri vykonaní sa kvórum overuje znova podľa platných pravidiel a počítajú sa len podpisy kľúčov, ktoré sú stále signatármi; odobratý kľúč sa signatárom už nestane. Kvórum, ktoré sa stratí a znova obnoví podpisom, spustí časový zámok odznova. Štvor-oký princíp v back-office ostáva dvaja ľudia bez ohľadu na pravidlá na chaine — je to iná kontrola (komponent 10.4).':
+    'When rule changes have a timelock, a change waits after reaching quorum and may be vetoed by a signer whose role may veto, or withdrawn by whoever proposed it — except by the key it removes or replaces. At execution the quorum is checked again under the rules then in force, and only signatures of keys that are still signers count; a removed key never becomes a signer again. A quorum that is lost and regained by a signature starts the timelock over. The four-eyes principle in the back-office stays at two people whatever the rules on chain — it is a different control (component 10.4).',
   'povinná rola': 'required role',
+  'Podpisy kľúčov, ktoré už nie sú signatármi; kvórum ich nepočíta.':
+    'Signatures of keys that are no longer signers; the quorum does not count them.',
+  '+ bývalé kľúče: {0}': '+ former keys: {0}',
   'Pre tento certifikát už je na chaine otvorený iný návrh.':
     'Another proposal for this certificate is already open on chain.',
   'Časový zámok ešte platí. Vykonať sa dá až po jeho uplynutí.':
     'The timelock is still running. It can be executed only once it has elapsed.',
   'Neznáma rola.': 'Unknown role.',
+  'Takéto pravidlo sa nedá splniť — povinných rolí je viac než prah, rola nemá žiadny kľúč, alebo časový zámok nenechá v platnosti návrhu aspoň deň na podpisy a vykonanie.':
+    'Such a rule cannot be met — more roles are required than the threshold counts, a role holds no key, or the timelock leaves less than a day of the proposal validity to sign and execute.',
   'Platnosť návrhu je mimo rozsahu, ktorý kontrakt pripúšťa: aspoň o deň dlhšia než najdlhší časový zámok TI a najviac 365 dní.':
     "The proposal validity is outside the range the contract allows: at least a day longer than the TI's longest timelock, and at most 365 days.",
   'Bez tohto kľúča by sa niektoré pravidlo už nedalo splniť.':
@@ -686,6 +699,8 @@ export default {
     'A required role holds no key — every such decision would be blocked.',
   'Právo veta musí mať aspoň jedna rola s kľúčom — časový zámok, ktorý nikto nemôže prerušiť, nechráni pred ničím (komponent 10.4).':
     'At least one role that holds a key must be able to veto — a timelock nobody can interrupt protects against nothing (component 10.4).',
+  'Túto zmenu pravidiel môže otvoriť len orgán dohľadu a certifikačný orgán sa k nej pripojí až po jeho podpise.':
+    'Only the supervisory authority can open this rule change, and the certification body co-signs only after it has signed.',
   'Časový zámok je mimo povoleného rozsahu: trvalé odňatie 24 – 48 h (komponent 10.4), pozastavenie a obnovenie bez časového zámku.':
     'The timelock is outside the allowed range: 24 – 48 h for permanent revocation (component 10.4), none for suspension and reinstatement.',
   'Platnosť návrhu je mimo rozsahu, ktorý back-office podpíše.':
@@ -920,6 +935,8 @@ export default {
   'Certifikát vydala iná TI.': 'Another TI issued the certificate.',
   'Odňatý certifikát zostáva odňatý.': 'A revoked certificate stays revoked.',
   'Táto TI nie je v kontrakte nastavená.': 'This TI is not set up on the contract.',
+  'Akreditácia TI v registri dôveryhodných vydavateľov nie je platná — TI nemôže navrhovať ani vykonávať.':
+    "The TI's accreditation in the Trusted Issuers Registry is not valid — the TI can neither propose nor execute.",
   'Kľúč nie je platným kľúčom DID v registri DID.':
     'The key is not a valid key of the DID in the DID Registry.',
   'Kľúč záznamu v registri certifikátov': 'Record key in the certificate registry',
@@ -953,11 +970,11 @@ export default {
     "It must be a valid key of this TI's DID in the DID Registry.",
   'Každá TI má v kontrakte vlastné kľúče a pravidlá. Každý kľúč patrí jednej role — A a B sú kľúče DID samotnej TI, C podpisuje ktorýkoľvek platný kľúč DID orgánu dohľadu — a kvórum počíta roly, nie kľúče. Každý druh rozhodnutia má vlastné pravidlo: koľko rolí, ktoré z nich povinne, ktoré môžu vetovať a aký časový zámok. Pravidlá mení kontrakt vlastným kvórom podľa pravidla zmeny pravidiel (komponent 10.4).':
     "Each TI has its own keys and rules on the contract. Every key holds one role — A and B are keys of the TI's own DID, and any valid key of the supervisory authority's DID signs as C — and the quorum counts roles, not keys. Each kind of decision has its own rule: how many roles, which of them are required, which may veto, and what timelock. The contract changes its rules through its own quorum, under the rule for rule changes (component 10.4).",
+  'Pravidlo pre kľúče certifikačného orgánu: sprísniť multisig môže sám, uvoľniť ho alebo zmeniť signatárov len po podpise orgánu dohľadu — ten istý princíp ako pri vete, kde je zastavenie ľahké a rozhodnutie ťažké. Vlastné kľúče (A, B) môže vymeniť sám. Kľúče orgánu dohľadu sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.':
+    "The rule for the certification body's keys: it may make the multisig stricter on its own, but loosen it or change the signers only after the supervisory authority has signed — the same principle as the veto, where stopping is easy and deciding is hard. It may replace its own keys (A, B) on its own. The supervisory authority's keys are in its own DID and only it changes them; the TAO sets a TI's cosigners. Never below 2 roles. One person gives at most one of the certification body's signatures per change.",
   'Certifikát s týmto číslom ste už vydali. Každý certifikát TI má vlastné číslo.':
     'You have already issued a certificate with this number. Every certificate of a TI has its own number.',
   'Certifikát potrebuje číslo.': 'The certificate needs a number.',
-  'Vaša TI alebo jej schéma sa počas vydávania zmenila. Vydajte certifikát znova.':
-    'Your TI or its schema changed while the certificate was being issued. Issue it again.',
   'Zaregistruje certifikát s jeho atribútmi pod číslom, ktoré mu TI dáva — každé číslo raz — a vráti ponuku OpenID4VCI pre peňaženku držiteľa (komponent 5). Keď si ho držiteľ vyzdvihne, zapíše sa do registra certifikátov.':
     "Registers the certificate with its attributes under the number the TI gives it — each number once — and returns an OpenID4VCI offer for the holder's wallet (component 5). When the holder collects it, it is recorded in the certificate registry.",
   'a záznam v registri certifikátov ho uvádza (komponent 1.1).':
@@ -1025,185 +1042,4 @@ export default {
   'Akreditácia v EBSI': 'Accreditation in EBSI',
   'Vaša TI ešte nie je akreditovaná v EBSI: pridajte kľúče back-office do svojho DID dokumentu a uložte svoju akreditáciu do TIR svojou peňaženkou (nižšie).':
     "Your TI is not accredited in EBSI yet: add the back-office's keys to your DID document and store your accreditation in the TIR with your wallet (below).",
-  'Toto môže len vlastný kľúč TI, ktorý register DID stále uvádza v DID tejto TI. Kľúč spolupodpisovateľa (orgánu dohľadu) návrhy neotvára, nezapisuje ani okamžite nepozastavuje — iba podpisuje a vetuje.':
-    "Only one of the TI's own keys, still listed by the DID registry in the TI's DID, can do this. A cosigner's key (the supervisory authority's) does not open proposals, register or suspend at once — it only signs and vetoes.",
-  'Za túto rolu už návrh podpísal iný kľúč.':
-    'Another key has already signed the proposal for this role.',
-  'Takéto pravidlo sa nedá splniť — prah je nižší než 2 (TI potrebuje aspoň dve roly), povinných rolí je viac než prah, rola nemá žiadny kľúč, alebo časový zámok nenechá v platnosti návrhu aspoň deň na podpisy a vykonanie.':
-    'Such a rule cannot be met — the threshold is below 2 (a TI needs at least two roles), more roles are required than the threshold, a role holds no key, or the timelock leaves the proposal less than a day to be signed and executed.',
-  'Pravidlá pre zmenu pravidiel musia byť aspoň také prísne ako pravidlá rozhodnutí: rovnako dlhý časový zámok, veto pre každú rolu, ktorá môže vetovať rozhodnutie alebo ktorú rozhodnutie vyžaduje, a časový zámok vždy, keď rozhodnutie nejakú rolu vyžaduje.':
-    'The rule for changing the rules must be at least as strict as the rules for decisions: a timelock as long, a veto for every role that may veto a decision or that a decision requires, and a timelock whenever a decision requires a role.',
-  'Spolupodpisovateľ nemôže mať rolu, ktorú má vlastný kľúč TI.':
-    "A cosigner cannot hold a role that one of the TI's own keys holds.",
-  'Spolupodpisovatelia by sami dosiahli kvórum. Prah politiky musí byť vyšší ako počet ich rolí.':
-    "The cosigners alone would reach the quorum. The policy's threshold must be higher than the number of their roles.",
-  'Kľúč nemôže byť zároveň kľúčom TI a kľúčom spolupodpisovateľa.':
-    'A key cannot be both a key of the TI and a key of a cosigner.',
-  'Koniec akreditácie TI musí byť v budúcnosti. Nastavuje ho TAO, rovnaký ako v osvedčení o akreditácii.':
-    "The end of the TI's accreditation must be in the future. The TAO sets it, the same as in the accreditation credential.",
-  'Pozastaviť možno iba platný certifikát.': 'Only a valid certificate can be suspended.',
-  'Obnoviť možno iba pozastavený certifikát.': 'Only a suspended certificate can be reinstated.',
-  'Akreditácia TI v registri dôveryhodných vydavateľov nie je platná alebo uplynula — TI nemôže zapisovať certifikáty, obnovovať ich ani meniť pravidlá. Pozastaviť a odňať ich môže aj bez akreditácie.':
-    "The TI's accreditation in the Trusted Issuers Registry is not valid or has ended — the TI cannot register or reinstate certificates or change its rules. It can still suspend and revoke them without accreditation.",
-  'Táto zmena uvoľňuje pravidlá alebo mení signatárov: druhý kľúč certifikačného orgánu ju podpíše až po orgáne dohľadu.':
-    "This change loosens the rules or changes the signers: the certification body's second key signs it only after the supervisory authority.",
-  'Rolu C (orgán dohľadu) drží DID {0}, nie nakonfigurovaný orgán dohľadu {1}. Kto ovláda tento DID, má hlas a veto orgánu dohľadu — overte to s TAO.':
-    "Role C (supervisory authority) is held by DID {0}, not by the configured supervisory authority {1}. Whoever controls that DID has the supervisory authority's vote and veto — check this with the TAO.",
-  'Orgán dohľadu ({0}) nie je spolupodpisovateľom tejto TI.':
-    'The supervisory authority ({0}) is not a cosigner of this TI.',
-  'Kontrakt TI teraz nepovažuje za akreditovanú: nezapíše certifikát, neobnoví ho ani nezmení pravidlá. Pozastaviť a odňať certifikáty môže.':
-    'The contract does not consider the TI accredited now: it registers no certificate, reinstates none and changes no rules. It can suspend and revoke certificates.',
-  'Akreditácia TI na kontrakte končí {0}. Po tomto dátume TI nezapíše certifikát ani ho neobnoví, kým ju TAO nepredĺži.':
-    "The TI's accreditation on the contract ends {0}. After that date the TI registers and reinstates no certificate until the TAO renews it.",
-  akreditácia: 'accreditation',
-  'nedá sa overiť': 'cannot be checked',
-  platná: 'valid',
-  neplatná: 'not valid',
-  'bez dátumu konca na kontrakte': 'no end date on the contract',
-  'Podpisy, ktoré kvórum už nepočíta: kľúč bol odobratý, vymenený, register DID ho už neuvádza, alebo patrí inej role než tej, za ktorú podpísal.':
-    'Signatures the quorum no longer counts: the key was removed or replaced, the DID registry no longer lists it, or it now belongs to another role than the one it signed for.',
-  '+ nepočítané podpisy: {0}': '+ uncounted signatures: {0}',
-  'Za rolu {0} už návrh podpísal iný kľúč; rola podpisuje raz.':
-    'Another key has already signed the proposal for role {0}; a role signs once.',
-  'Rola podpísala': 'Role signed',
-  'ukončený pred lehotou': 'ended early',
-  'Návrh skončil skôr, než mu uplynula lehota: certifikát už má iný stav, to isté pravidlo neskôr zmenila iná zmena, TAO zmenil spolupodpisovateľov alebo TI znova získala akreditáciu. Rozhodnúť treba znova, novým návrhom.':
-    "The proposal ended before its lifetime did: the certificate's standing changed, a later change set the same rule, the TAO changed the cosigners, or the TI was accredited again. Decide again with a new proposal.",
-  'predĺžený do {0}': 'extended until {0}',
-  'platný do {0}': 'open until {0}',
-  'Lehota návrhu čoskoro uplynie; potom sa už nedá podpísať ani vykonať.':
-    "The proposal's lifetime ends soon; after that it can no longer be signed or executed.",
-  'Schválený návrh ostáva otvorený aspoň deň po tom, ako sa dá vykonať, aj za pôvodnou lehotou.':
-    'An approved proposal stays open at least a day after it becomes executable, even past its original lifetime.',
-  'Zmena toho istého pravidla je už otvorená (#{0}). Ktorá sa vykoná, tá prekoná tú druhú: staršia sa potom už vykonať nedá.':
-    'A change of the same rule is already open (#{0}). Whichever is executed overtakes the other: the older one can then no longer be executed.',
-  'Uvoľnenie odloží {0} schválených rozhodnutí tohto druhu (#{1}): po vykonaní zmeny čakajú celý časový zámok odznova a ich lehota sa predĺži s ním.':
-    'Loosening postpones {0} approved decisions of this kind (#{1}): once the change runs, they wait out a full timelock again and their lifetime is extended with it.',
-  'Pravidlo pre kľúče certifikačného orgánu: sprísniť multisig môže sám; zmenu, ktorá ho uvoľňuje alebo mení signatárov, otvorí jeho kľúč, no druhý kľúč certifikačného orgánu sa k nej pripojí až po podpise orgánu dohľadu — ten istý princíp ako pri vete, kde je zastavenie ľahké a rozhodnutie ťažké. Zmeny pravidiel otvárajú len vlastné kľúče TI; orgán dohľadu ich podpisuje alebo vetuje. Vlastné kľúče (A, B) môže vymeniť sám. Kľúče orgánu dohľadu sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.':
-    "The rule for the certification body's keys: it may tighten the multisig on its own; a change that loosens it or changes the signers is opened by its key, but its second key joins only after the supervisory authority has signed — the same principle as the veto, where stopping is easy and deciding is hard. Only the TI's own keys open rule changes; the supervisory authority signs or vetoes them. It may rotate its own keys (A, B) on its own. The supervisory authority's keys are in its own DID and only it changes them; the TAO sets the TI's cosigners. Never below 2 roles. One person gives at most one of the certification body's signatures on a change.",
-  ' Hlasujete ako orgán dohľadu: zmeny pravidiel podpisujete alebo vetujete, otvára ich kľúč certifikačného orgánu.':
-    " You vote as the supervisory authority: you sign or veto rule changes; the certification body's key opens them.",
-  'Zmena pravidiel čaká po dosiahnutí kvóra aspoň tak dlho ako rozhodnutia, ktorých sa týka (v pilote 24 h), a vetovať ju môže signatár roly s právom veta alebo ten, kto ju navrhol — okrem kľúča, ktorý sa odoberá alebo vymieňa. Vykoná ju ktorýkoľvek signatár po uplynutí časového zámku. Pri vykonaní sa kvórum overuje znova podľa platných pravidiel a počítajú sa len podpisy kľúčov, ktoré sú stále signatármi; odobratý kľúč sa signatárom už nestane. Kvórum, ktoré sa stratí a znova obnoví podpisom, spustí časový zámok odznova, rovnako ako uvoľnenie pravidla. Schválené rozhodnutie si drží aj časový zámok a veto pravidla, ktoré platilo pri jeho kvóre. Neskoršia zmena toho istého pravidla prekoná staršiu, ešte nevykonanú. Štvor-oký princíp v back-office ostáva dvaja ľudia bez ohľadu na pravidlá na chaine — je to iná kontrola (komponent 10.4).':
-    "Once its quorum is reached, a rule change waits at least as long as the decisions it governs (24 h in the pilot), and a signer of a role with the veto, or the key that proposed it, may veto it — except the key being removed or replaced. Any signer executes it once the timelock has passed. At execution the quorum is checked again under the current rules, and only signatures of keys that are still signers count; a removed key never becomes a signer again. A quorum lost and regained by a signature restarts the timelock, as does a loosened rule. An approved decision also keeps the timelock and the veto of the rule in force at its quorum. A later change of the same rule overtakes an earlier one not yet executed. The back office's four-eyes principle stays two people whatever the rules on chain — it is a different control (component 10.4).",
-  'Orgán dohľadu zmenu pravidiel neotvára — otvorí ju kľúč certifikačného orgánu a orgán dohľadu ju potom podpíše alebo vetuje.':
-    "The supervisory authority does not open rule changes — the certification body's key opens one, and the supervisory authority then signs or vetoes it.",
-  'Zmena uvoľňuje pravidlá ({0}). Kľúč certifikačného orgánu ju môže otvoriť; druhý kľúč certifikačného orgánu ju podpíše až po orgáne dohľadu.':
-    "The change loosens the rules ({0}). The certification body's key may open it; the certification body's second key signs it only after the supervisory authority.",
-  'Zmena uvoľňuje pravidlá — {0}. Druhý kľúč certifikačného orgánu ju podpíše až po orgáne dohľadu.':
-    "The change loosens the rules — {0}. The certification body's second key signs it only after the supervisory authority.",
-  'Zmena uvoľňuje pravidlo: po vykonaní odloží schválené rozhodnutia tohto druhu o celý časový zámok. Vetovať ju možno do jej vykonania.':
-    'The change loosens a rule: once executed it postpones the approved decisions of its kind by a full timelock. It can be vetoed until it is executed.',
-  'uvoľňuje pravidlo': 'loosens a rule',
-  ' Obnova po skončení ukončí na kontrakte riadenia otvorené návrhy TI na obnovenie certifikátov a jej otvorené zmeny pravidiel; rozhodnúť o nich treba znova. Pozastavenia a odňatia pokračujú.':
-    " Renewing after the end ends the TI's open reinstatement proposals and its open rule changes on the governance contract; they must be decided again. Suspensions and revocations go on.",
-  'Licencia bola odňatá pred vyzdvihnutím. Záznam v registri certifikátov začína ako pozastavený a odňatie prechádza kvórom a časovým zámkom kontraktu.':
-    "The licence was revoked before it was collected. Its record in the certificate registry starts suspended, and the revocation goes through the contract's quorum and timelock.",
-  'odňatie čaká na ledger': 'revocation pending on the ledger',
-  'Spolupodpisovatelia TI {0} sa zmenili. Zmena ukončila otvorené návrhy: {1}, zmeny pravidiel: {2}, z toho schválené odňatia: {3}.':
-    'The cosigners of TI {0} changed. The change ended open proposals: {1}, rule changes: {2}, approved revocations among them: {3}.',
-  'Dozorný orgán už nie je v role C.': 'The supervisory authority no longer holds role C.',
-  'V role C TI {0} nie je dozorný orgán ({1}). Jeho hlas a veto má niekto iný.':
-    'Role C of TI {0} is not held by the supervisory authority ({1}). Someone else holds its vote and veto.',
-  'Podpis roly {0} na schválenom rozhodnutí #{1} prestal platiť: jeho kľúč už nie je platný kľúč roly.':
-    'The signature of role {0} on approved decision #{1} stopped counting: its key is no longer a valid key of the role.',
-  'Kvórum trvá.': 'The quorum holds.',
-  'Kvórum už nie je splnené.': 'The quorum is no longer met.',
-  'Podpis roly {0} na rozhodnutí #{1} opäť platí: kvórum sa môže vrátiť s pôvodným časovým zámkom (vykonateľné od {2}). Ak nemá platiť, vetujte ho.':
-    'The signature of role {0} on decision #{1} counts again: the quorum may return on the original timelock (executable from {2}). If it should not stand, veto it.',
-  'Schválené rozhodnutie #{0} vyprší {1}, ak sa dovtedy nevykoná.':
-    'Approved decision #{0} lapses on {1} unless it is executed before then.',
-  'Zmena pravidiel #{0} pre TI {1} uvoľňuje pravidlo. Vetovať ju možno, kým sa nevykoná.':
-    'Rule change #{0} for TI {1} loosens a rule. It can be vetoed until it is executed.',
-  'Odňatie na ledgeri pre certifikát {0}, odňatý pred vyzdvihnutím, bolo vetované (návrh #{1}). Záznam zostáva pozastavený, kým ho niekto neotvorí znova.':
-    'The ledger revocation of certificate {0}, revoked before it was collected, was vetoed (proposal #{1}). The record stays suspended until someone opens it again.',
-  'Rozhodnutie #{0} ({1}) o certifikáte {2} bolo na ledgeri vetované.':
-    'Decision #{0} ({1}) on certificate {2} was vetoed on the ledger.',
-  'Odňatie na ledgeri pre certifikát {0}, odňatý pred vyzdvihnutím, vypršalo (návrh #{1}). Navrhlo sa znova.':
-    'The ledger revocation of certificate {0}, revoked before it was collected, lapsed (proposal #{1}). It has been proposed again.',
-  'Rozhodnutie #{0} ({1}) o certifikáte {2} na ledgeri vypršalo; rozhodnúť treba znova.':
-    'Decision #{0} ({1}) on certificate {2} lapsed on the ledger; it must be decided again.',
-  'Návrh #{0}, ktorý otvoril vymenený alebo odobratý kľúč, bol uzavretý.':
-    'Proposal #{0}, opened by a key that was replaced or removed, was closed.',
-  'Rozhodnutie sa navrhlo znova súčasnými kľúčmi TI.':
-    "The decision was proposed again with the TI's current keys.",
-  'Akreditácia TI {0} končí {1}. Potom ju kontrakt riadenia nepovažuje za akreditovanú.':
-    'The accreditation of TI {0} ends on {1}. After that the governance contract does not treat it as accredited.',
-  'Dozorný orgán žiada {0} certifikátu {1}.':
-    'The supervisory authority asks for the {0} of certificate {1}.',
-  'TI odmietla žiadosť dozorného orgánu o {0} certifikátu {1}.':
-    "The TI declined the supervisory authority's request for the {0} of certificate {1}.",
-  'TI otvorila konanie o {0} certifikátu {1} podľa žiadosti dozorného orgánu.':
-    "The TI opened a case for the {0} of certificate {1} at the supervisory authority's request.",
-  'Transakcia {0} potrebuje viac plynu ({1}), než zvyčajne potrebuje ({2}).':
-    'Transaction {0} needs more gas ({1}) than it usually does ({2}).',
-  'Upozornenia z riadenia: {0}': 'Governance alerts: {0}',
-  'Označiť všetky ako prečítané': 'Mark all as read',
-  Prečítané: 'Read',
-  'Zmena ukončí otvorené návrhy TI: {0}, z toho schválené odňatia: {1}, a otvorené zmeny pravidiel: {2}. Rozhodnúť o nich bude treba znova, s novými podpismi.':
-    "The change ends the TI's open proposals: {0}, approved revocations among them: {1}, and open rule changes: {2}. They will have to be decided again, with new signatures.",
-  'Spolupodpisovatelia sú zmenení (transakcia {0}). Ukončené návrhy: {1}, zmeny pravidiel: {2}.':
-    'The cosigners are changed (transaction {0}). Ended proposals: {1}, rule changes: {2}.',
-  'Medzitým sa zmenilo, čo zmena ukončí. Skontrolujte to a potvrďte znova.':
-    'What the change ends has changed in the meantime. Check it and confirm again.',
-  'Spolupodpisovatelia podpisujú a vetujú rozhodnutia TI vo svojej role; neotvárajú ich. Rola C patrí dozornému orgánu ({0}).':
-    "Cosigners sign and veto the TI's decisions in their role; they do not open them. Role C belongs to the supervisory authority ({0}).",
-  'DID spolupodpisovateľa': 'Cosigner DID',
-  Odobrať: 'Remove',
-  'Pridať spolupodpisovateľa': 'Add a cosigner',
-  'Zmeniť spolupodpisovateľov': 'Change cosigners',
-  'Rolu C by nemal dozorný orgán: jeho hlas a veto by mal niekto iný. Dozorný orgán dostane upozornenie.':
-    'The supervisory authority would not hold role C: someone else would hold its vote and veto. The supervisory authority will be alerted.',
-  'Back-office ešte neprečítal všetky udalosti kontraktu; zoznam nižšie nemusí byť úplný.':
-    "The back office has not read all of the contract's events yet; the list below may be incomplete.",
-  'Zmeniť spolupodpisovateľov TI?': "Change the TI's cosigners?",
-  'Mení sa…': 'Changing…',
-  'Zmeniť a ukončiť návrhy': 'Change and end the proposals',
-  'návrh #{0}: {1}, {2}': 'proposal #{0}: {1}, {2}',
-  'zmena pravidiel #{0}: {1}, {2}': 'rule change #{0}: {1}, {2}',
-  Spolupodpisovatelia: 'Cosigners',
-  'čaká na odpoveď TI': "awaiting the TI's answer",
-  'TI odmietla: {0}': 'The TI declined: {0}',
-  vykonané: 'done',
-  'konanie skončilo bez zmeny': 'the case ended without a change',
-  'návrh #{0} na chaine ({1}) — podpíšte alebo vetujte ho v Riadení':
-    'proposal #{0} on chain ({1}) — sign or veto it in Governance',
-  'schválené, čaká na kontrakt': 'approved, awaiting the contract',
-  'TI otvorila konanie, čaká na druhého schvaľovateľa':
-    'the TI opened a case, awaiting the second approver',
-  'Žiadosti dozorného orgánu': 'Supervisory authority requests',
-  'Dozorný orgán rozhodnutie na chaine neotvára: požiada TI. TI z žiadosti otvorí konanie (schvaľuje ho druhý správca statusov a potom kvórum kontraktu, kde ho dozorný orgán podpíše alebo vetuje), alebo ju odmietne s odôvodnením.':
-    "The supervisory authority does not open decisions on chain: it asks the TI. The TI opens a case from the request (a second status manager approves it, then the contract's quorum, where the supervisory authority signs or vetoes it), or declines it, saying why.",
-  Požiadal: 'Requested by',
-  Odpoveď: 'Answer',
-  Prečo: 'Why',
-  'Žiadosť je odmietnutá; dozorný orgán dostane upozornenie.':
-    'The request is declined; the supervisory authority will be alerted.',
-  Odmietnuť: 'Decline',
-  'Konanie je otvorené. Schváliť ho musí iný správca statusov.':
-    'The case is open. Another status manager must approve it.',
-  'Otvoriť konanie': 'Open a case',
-  'Odmietnuť…': 'Decline…',
-  'Odňatie, ktoré na ledgeri nasleduje po odňatí pred vyzdvihnutím, bolo vetované. Záznam v registri certifikátov ostáva pozastavený, kým odňatie neprejde.':
-    'The ledger revocation that follows a revocation before collection was vetoed. The record in the certificate registry stays suspended until a revocation goes through.',
-  'odňatie na ledgeri zastavené': 'ledger revocation stopped',
-  'Otvoriť odňatie znova': 'Open the revocation again',
-  'Požiadať TI o pozastavenie': 'Ask the TI to suspend',
-  'Požiadať TI o odňatie': 'Ask the TI to revoke',
-  'Žiadosť dostane TI. Konanie otvorí jej kľúč a po schválení na chaine ho dozorný orgán podpíše alebo vetuje v roli C.':
-    'The TI receives the request. Its key opens the case, and once it is approved, the supervisory authority signs or vetoes it on chain in role C.',
-  'Požiadať TI': 'Ask the TI',
-  'Žiadosť pre {0} je odoslaná TI.': 'The request for {0} has been sent to the TI.',
-  'Odňatie {0} na ledgeri je otvorené znova.': 'The ledger revocation of {0} is open again.',
-  'Žiadosť TI: {0}': 'Request to the TI: {0}',
-  'Zmena skončila (uplynula jej lehota, predbehla ju neskoršia zmena toho istého pravidla alebo ju ukončila zmena spolupodpisovateľov), no na kontrakte ešte nie je uzavretá.':
-    'The change has ended (its lifetime passed, a later change of the same rule overtook it, or a cosigner change ended it), but it is not closed on the contract yet.',
-  'Uzatvára sa…': 'Closing…',
-  Uzavrieť: 'Close',
-  'Skončená zmena pravidiel je na kontrakte uzavretá.':
-    'The ended rule change is closed on the contract.',
-  'pridanie kľúča': 'adding a key',
-  'odobratie kľúča': 'removing a key',
-  'výmena kľúča': 'replacing a key',
-  'zmena pravidla': 'a rule change',
-  'zmena platnosti návrhov': 'changing how long proposals stay open',
 };

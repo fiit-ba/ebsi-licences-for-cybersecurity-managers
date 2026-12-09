@@ -7,12 +7,11 @@ Atest is a professional-licence platform with three connected parts:
 - the **Atest Wallet** stores holder keys and credentials on iOS or Android;
 - the **ledger** keeps each collected credential's record on the certificate
   registry, and each issuer's suspension and revocation decisions on the
-  governance contract: opened and signed by the issuer's own keys, co-signed or
-  vetoed by the supervisory authority.
+  governance contract, signed by the issuer's own keys and the supervisory
+  authority.
 
 The repository also contains EBSI's registry contracts with a development service
-that serves EBSI's APIs over them, both as EBSI's pilot network serves them and as
-Core API v1, the certificate registry and its
+that serves EBSI's Core API v1 over them, the certificate registry and its
 governance, and the infrastructure needed to run the complete development
 environment.
 
@@ -27,39 +26,14 @@ environment.
 - **The record on chain:** once collected, the licence's record (standing, validity,
   hash of the signed credential) is registered on the certificate registry. It is
   the only status there is; suspension, revocation and reinstatement go through
-  the governance contract, under the issuing TI's own rules. Under the pilot rules a
-  decision needs two of three roles: the TI's two keys (A, B) and the supervisory
-  authority (C) as cosigner. Revocations and rule changes also wait out a 24-hour
-  timelock, during which any of the three may veto them. Only the TI's own keys open a
-  decision or a rule change; the supervisory authority signs or vetoes, and asks the
-  TI when it wants a licence suspended or revoked. A licence revoked before it was
-  collected is recorded suspended, then revoked through the same quorum.
-- **Trust in the issuer:** each TAO has its own certificate registry and governance
-  contract, which serve all its TIs; the back-office deploys a new TAO's pair through
-  EBSI's Proxy Factory, and verifiers recognise it there. The TAO acts on its
-  contract with any key its DID document lists, and states there when each TI's
-  accreditation ends. Past that date, or once the Trusted Issuers Registry no longer
-  accredits it, a TI can still suspend and revoke, but no longer record or reinstate a
-  licence. Verifiers, the back office's and the Wallet's, refuse its licences.
+  the governance contract, under the issuing TI's own quorum (two of its signers, a
+  24-hour timelock with veto for revocation, and the supervisory authority as
+  cosigner). Each TAO has its own certificate registry and governance contract,
+  which serve all its TIs; the back-office deploys a new TAO's pair through EBSI's
+  Proxy Factory, and verifiers recognise it there.
 - **Presentation:** a verifier asks with OpenID4VP 1.0 and a DCQL query; the holder
   chooses what to share among the combinations the verifier accepts, or declines,
   which the verifier learns at once.
-- **Oversight:** the back office watches every governance contract and shows alerts in
-  the console, each operator seeing their own organization's:
-  - cosigner changes, and the open decisions they ended;
-  - a TI whose role C is not held by the supervisory authority;
-  - signatures that stopped counting, or count again;
-  - approvals about to lapse, and rule changes that loosen a policy;
-  - decisions vetoed or lapsed on the ledger;
-  - proposals it closed because the key that opened them was replaced;
-  - accreditations about to end;
-  - the supervisory authority's requests to a TI, and the TI's answers;
-  - transactions that need more gas than usual (by default, over twice as much).
-
-  It also does what any signer may: it expires lapsed proposals and closes those left
-  behind by a replaced key. A TAO changes a TI's cosigners from the console only after
-  seeing which open decisions the change will end.
-
 - **Without the back office:** a holder presents phone to phone over Wi-Fi, and the
   verifying phone checks the licence against EBSI's registries and the ledger alone.
   Holding and presenting licences need no server; issuing does, since the back

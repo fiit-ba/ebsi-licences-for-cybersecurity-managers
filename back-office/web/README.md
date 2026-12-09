@@ -15,22 +15,9 @@ and primitives in `src/shared`. Generated ledger ABI remains at
 `src/blockchain/certificateGovernanceContract.ts`, owned by the contract exporter.
 Issuer, lifecycle, verification, governance, accreditation/schema, audit and account
 screens retain their existing routes. The governance screen shows one TI at a time:
-its signers, cosigners, rules, accreditation end and proposals, read from the
-contract. Each proposal shows the role every signature was given in and the end of
-its lifetime. A role that has signed is not offered the signature again, and a rule
-change that reads EXPIRED but is still open on the contract can be closed. Audit
-evidence and contract standing remain independent of local registry state. Console API
-prefixes work in both built and dev operation; Wallet/public protocols use direct
-issuer URLs.
-
-The governance alerts of the operator's scope are listed above every page until
-marked read (`src/app/AlertsPanel.tsx`). In Akreditácia a TAO opens a TI's
-cosigners (`features/accreditation/Cosigners.tsx`), sees which open proposals and
-rule changes a change would end, and confirms them. In Životný cyklus the
-supervisory authority asks the TI to suspend or revoke a licence. The TI's status
-manager opens a case from the request or declines it
-(`features/lifecycle/SupervisorRequests.tsx`). A vetoed ledger revocation of a
-licence revoked before collection can be opened again there.
+its signers, cosigners, rules and proposals, read from the contract. Audit evidence and contract standing remain
+independent of local registry state. Console API prefixes work in both built and
+dev operation; Wallet/public protocols use direct issuer URLs.
 
 The backend serves the console with a strict Content-Security-Policy:
 `script-src` and `style-src` are `'self'`, and `img-src` is `'self' data:`. Nothing

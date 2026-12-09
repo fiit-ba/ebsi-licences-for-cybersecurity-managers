@@ -14,8 +14,10 @@ const pilot = (): boolean => (process.env.EBSI_API ?? 'pilot') !== 'core-v1'
 export const ebsi = {
   isConfigured: (): boolean => Boolean(base()),
   didRegistry: (): string => `${base()}${pilot() ? '/did-registry/v5' : '/v1/did-registry'}`,
-  trustedIssuersRegistry: (): string => `${base()}${pilot() ? '/trusted-issuers-registry/v5' : '/v1/issuers-registry'}`,
-  trustedSchemasRegistry: (): string => `${base()}${pilot() ? '/trusted-schemas-registry/v3' : '/v1/schemas-registry'}`,
+  trustedIssuersRegistry: (): string =>
+    `${base()}${pilot() ? '/trusted-issuers-registry/v5' : '/v1/issuers-registry'}`,
+  trustedSchemasRegistry: (): string =>
+    `${base()}${pilot() ? '/trusted-schemas-registry/v3' : '/v1/schemas-registry'}`,
   ledger: (): string => `${base()}${pilot() ? '/ledger/v4/blockchains/besu' : '/v1/ledger'}`,
 }
 

@@ -14,7 +14,7 @@ components only build, test or run it locally.
 
 | Licence | Production | Development |
 | --- | ---: | ---: |
-| MIT | 101 | 224 |
+| MIT | 101 | 222 |
 | Apache-2.0 | 26 | 4 |
 | ISC | 10 | 3 |
 | BSD-2-Clause | 6 | 0 |
@@ -208,14 +208,13 @@ components only build, test or run it locally.
 | aes-js | 3.0.0 | MIT | development |
 | aes-js | 3.1.2 | MIT | development |
 | aes-js | 4.0.0-beta.5 | MIT | production |
-| agent-base | 6.0.2 | MIT | development |
 | ajv | 8.20.0 | MIT | production |
 | ajv-formats | 3.0.1 | MIT | production |
 | ansi-regex | 5.0.1 | MIT | production |
 | ansi-styles | 4.3.0 | MIT | production |
 | asynckit | 0.4.0 | MIT | development |
 | available-typed-arrays | 1.0.7 | MIT | development |
-| axios | 1.21.1 | MIT | development |
+| axios | 1.4.0 | MIT | development |
 | base-x | 3.0.11 | MIT | development |
 | base-x | 4.0.1 | MIT | development |
 | bech32 | 1.1.4 | MIT | development |
@@ -296,7 +295,6 @@ components only build, test or run it locally.
 | hash.js | 1.1.7 | MIT | development |
 | hasown | 2.0.4 | MIT | development |
 | hmac-drbg | 1.0.1 | MIT | development |
-| https-proxy-agent | 5.0.1 | MIT | development |
 | inherits | 2.0.4 | ISC | development |
 | ioredis | 5.10.1 | MIT | production |
 | is-callable | 1.2.7 | MIT | development |
@@ -360,7 +358,7 @@ components only build, test or run it locally.
 | prelude-ls | 1.1.2 | MIT | production |
 | prettier | 3.9.10 | MIT | development |
 | process-nextick-args | 2.0.1 | MIT | development |
-| proxy-from-env | 2.1.0 | MIT | development |
+| proxy-from-env | 1.1.0 | MIT | development |
 | qrcode | 1.5.4 | MIT | production |
 | randombytes | 2.1.0 | MIT | development |
 | react | 18.3.1 | MIT | production |

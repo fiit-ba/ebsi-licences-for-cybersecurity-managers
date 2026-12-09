@@ -8,7 +8,7 @@ import EmptyState from '../../../shared/ui/EmptyState.tsx';
 import Panel from '../../../shared/ui/Panel.tsx';
 import Table from '../../../shared/ui/Table.tsx';
 import { t } from '../../../shared/i18n/index.ts';
-import { actionLabel, lifetimeNote, vetoRefusal, when } from '../governanceFormat.ts';
+import { actionLabel, vetoRefusal, when } from '../governanceFormat.ts';
 
 const NO_REASON = '0x' + '0'.repeat(64);
 import Progress from './Progress.tsx';
@@ -89,20 +89,16 @@ export default function ProposalTable(options) {
                 <td>
                   <Tally p={p} policy={info?.policies[p.action]} info={info} />
                 </td>
-                <td className="mono">
-                  {p.executableAt ? when(p.executableAt) : '—'}
-                  <Lifetime p={p} ttl={info?.proposalTtl} />
-                </td>
+                <td className="mono">{p.executableAt ? when(p.executableAt) : '—'}</td>
                 <td>
                   <VoteButtons
                     p={p}
                     voter={voter}
-                    voterRole={voterRole}
                     canAct={canAct}
                     isSigner={isSigner}
                     busy={busy}
                     onVote={onVote}
-                    vetoBlocked={vetoRefusal(info?.policies[p.action], voterRole, p, voter, info)}
+                    vetoBlocked={vetoRefusal(info?.policies[p.action], voterRole, p, voter)}
                   />
                 </td>
               </tr>
@@ -117,21 +113,5 @@ export default function ProposalTable(options) {
         )}
       </p>
     </Panel>
-  );
-}
-
-/**
- * A proposal's lifetime as the chain states it (`expiresAt`), under its executable time.
- * @param options - Component inputs: {p, ttl}.
- * @returns The rendered React content, or nothing.
- */
-export function Lifetime(options) {
-  const note = lifetimeNote(options.p, options.ttl ?? 0);
-  if (!note) return null;
-  return (
-    <div className="muted" title={note.title}>
-      {note.soon ? '⚠ ' : ''}
-      {note.text}
-    </div>
   );
 }

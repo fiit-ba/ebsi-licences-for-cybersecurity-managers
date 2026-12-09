@@ -66,16 +66,12 @@ export interface TestPolicy {
   timelock: number;
 }
 
-/**
- * The pilot rules (contracts/config/pilot.json): two of three roles, a 24 h revocation timelock,
- * and as long a one on a rule change, which the contract requires (`AdminPolicyTooWeak`): a rule
- * change reaches APPROVED and applies with `executeAdminProposal` a day later.
- */
+/** The pilot rules (contracts/config/pilot.json): two of three roles, a 24 h revocation timelock. */
 export const pilotPolicies: TestPolicy[] = [
   { threshold: 2, requiredRoleMask: 0, vetoRoleMask: 7, timelock: 0 },
   { threshold: 2, requiredRoleMask: 0, vetoRoleMask: 7, timelock: 86400 },
   { threshold: 2, requiredRoleMask: 0, vetoRoleMask: 7, timelock: 0 },
-  { threshold: 2, requiredRoleMask: 0, vetoRoleMask: 7, timelock: 86400 },
+  { threshold: 2, requiredRoleMask: 0, vetoRoleMask: 7, timelock: 0 },
 ];
 
 /**
@@ -367,13 +363,10 @@ async function connect() {
      * Register a fresh TI as SeedEbsi.s.sol registers the development one, and set it up on
      * the governance contract as the TAO: its DID with two keys, its accreditation by the TAO,
      * the supervisory authority as role C.
-     * @param options - Optional policies, proposal lifetime and the accreditation's end (a year
-     * from the chain's clock by default).
+     * @param options - Optional policies and proposal lifetime.
      * @returns The TI.
      */
-    async newTi(
-      options: { policies?: TestPolicy[]; proposalTtl?: number; accreditedUntil?: number } = {},
-    ): Promise<TestTi> {
+    async newTi(options: { policies?: TestPolicy[]; proposalTtl?: number } = {}): Promise<TestTi> {
       const keys: [Wallet, Wallet] = [
         new Wallet(Wallet.createRandom().privateKey, provider),
         new Wallet(Wallet.createRandom().privateKey, provider),
@@ -434,7 +427,6 @@ async function connect() {
           cosigners: [{ did: record.supervisorDid, role: 3 }],
           policies: options.policies ?? pilotPolicies,
           proposalTtl: options.proposalTtl ?? 30 * 86400,
-          accreditedUntil: options.accreditedUntil ?? now + year,
         })
       ).wait();
       return { did, attributeId, keys };

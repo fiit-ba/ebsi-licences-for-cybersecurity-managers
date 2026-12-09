@@ -943,7 +943,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
   );
 
   await context.test(
-    'an issuer without accreditation still suspends through its quorum, and cannot reinstate',
+    'issuer revocation blocks delivery of an approved reinstatement or suspension',
     async () => {
       assert.equal((await post('approve', { proposal_id: proposalId }, second)).status, 200);
       await database.query(
@@ -966,19 +966,16 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
         },
         protection,
       );
-      // A TI without accreditation lowers trust, never raises it: the contract takes its
-      // suspension through the quorum, so the approved suspension is delivered.
       await deliver();
-      assert.equal(called, true);
+      assert.equal(called, false);
       const {
-        rows: [delivered],
+        rows: [pending],
       } = await database.query(
         'SELECT applied_at, delivery_failed FROM licence_status_proposals WHERE id = $1',
         [proposalId],
       );
-      assert.ok(delivered.applied_at);
-      assert.equal(delivered.delivery_failed, false);
-      assert.equal((await read('certificates', outside)).results[0].state, 'suspended');
+      assert.equal(pending.applied_at, null);
+      assert.equal(pending.delivery_failed, true);
       await database.query(
         "UPDATE registered_licences SET local_standing = 'suspended', ledger_standing = 'suspended', ledger_observed_at = now() WHERE id = $1",
         [certificate],

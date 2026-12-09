@@ -14,7 +14,6 @@ import { GOVERNANCE_ABI, REGISTRY_ABI } from '../../shared/governance-contract.t
 import { Interface } from 'ethers';
 import { transaction } from '../adapters/transaction.ts';
 import { appendAudit } from '../audit/journal.ts';
-import { raiseAlert } from '../lifecycle/alerts.ts';
 
 /** Attribution supplied by a trusted governance owner, never by arbitrary signing input. */
 interface SigningContext {
@@ -333,24 +332,6 @@ export function postgresLedgerSigning(
   };
 }
 
-/**
- * Past which gas limit a call is far above what it usually needs here: `factor` times the median
- * of the limits it was sent with lately on this installation. A call's gas depends on the
- * installation (the trust chain's depth, the accreditations stored in the Trusted Issuers
- * Registry, the DID documents' keys), so it is compared with its own history, not with figures
- * measured elsewhere. A jump means a longer trust chain, a DID document that grew, or a ballot
- * that grew, and someone should look.
- * @param history - Gas limits of the same call's earlier sends.
- * @param factor - How many times its usual gas a call may need (default 2, at least 1).
- * @returns The usual (median) limit and the threshold, or undefined with fewer than three sends.
- */
-export function gasAlertThreshold(history: readonly bigint[], factor = 2) {
-  if (history.length < 3 || !(factor >= 1)) return undefined;
-  const sorted = [...history].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  const usual = sorted[Math.floor(sorted.length / 2)];
-  return { usual, above: (usual * BigInt(Math.round(factor * 100))) / 100n };
-}
-
 /** Purpose-bound ledger signer that journals each outbound signature and retains uncertain bytes. */
 class AuditedLedgerSigner extends AbstractSigner {
   readonly signer: Signer;
@@ -422,59 +403,6 @@ class AuditedLedgerSigner extends AbstractSigner {
     throw new Error('Use the committed ledger signing intent.');
   }
   /**
-   * Alert when a call needs far more gas than the same call usually needed on this
-   * installation; the call is still sent: a decision is never held back for its gas.
-   * @param intentId - The call's signing intent.
-   * @param functionName - The contract function.
-   * @param gasLimit - The limit it is sent with.
-   * @param contract - The contract.
-   * @returns Completion; an alert that cannot be stored is only logged.
-   */
-  async overBudget(
-    intentId: string,
-    functionName: string,
-    gasLimit: bigint | number | string | null | undefined,
-    contract: string,
-  ) {
-    if (gasLimit === undefined || gasLimit === null) return;
-    try {
-      // The limits the same call was signed with lately, read from the signed transactions kept.
-      const { rows } = await this.database.query<{ raw_transaction: string }>(
-        `SELECT raw_transaction FROM ledger_signing_intents
-         WHERE contract_function=$1 AND id<>$2 AND raw_transaction IS NOT NULL
-         ORDER BY consumed_at DESC LIMIT 20`,
-        [functionName, intentId],
-      );
-      const threshold = gasAlertThreshold(
-        rows.map((row) => Transaction.from(row.raw_transaction).gasLimit),
-        Number(process.env.PLR_GOVERNANCE_GAS_ALERT_FACTOR ?? 2),
-      );
-      if (threshold === undefined || BigInt(gasLimit) <= threshold.above) return;
-      const {
-        rows: [key],
-      } = await this.database.query<{ organization_id: string }>(
-        'SELECT organization_id FROM issuer_signing_keys WHERE kms_key_id=$1 LIMIT 1',
-        [this.options.keyId],
-      );
-      await raiseAlert(this.database, {
-        kind: 'gas_above_budget',
-        subject: 'intent:' + intentId,
-        organizationId: key?.organization_id ?? null,
-        audience: ['ti', 'tao'],
-        detail: {
-          function: functionName,
-          gas_limit: BigInt(gasLimit).toString(),
-          usual: threshold.usual.toString(),
-          alert_above: threshold.above.toString(),
-          contract: getAddress(contract),
-          key_purpose: this.options.purpose,
-        },
-      });
-    } catch (error) {
-      console.error('The gas alert was not stored:', (error as Error).message);
-    }
-  }
-  /**
    * Serialize signing and sending, committing signed bytes before the external broadcast.
    * @param request - Exact transaction from a trusted domain-selected contract call.
    * @returns The submitted or reconciled provider transaction response.
@@ -517,7 +445,6 @@ class AuditedLedgerSigner extends AbstractSigner {
         if (!decoded || BigInt(populated.value ?? 0) !== 0n)
           throw new Error('Unapproved governance transaction.');
         const id = await intents.create(randomUUID(), decoded.call.name, [...decoded.call.args]);
-        await this.overBudget(id, decoded.call.name, populated.gasLimit, String(populated.to));
         await intents.sign(id, populated);
         return await intents.broadcast(id);
       } finally {

@@ -10,13 +10,6 @@ import { postgresEmergencySuspension } from '../server/lifecycle/emergency.ts';
 import { postgresNotifications } from '../server/lifecycle/notifications.ts';
 import { postgresAudit } from '../server/audit/service.ts';
 import { postgresDecisionAnchors } from '../server/audit/decisions.ts';
-import { oversightRoutes } from '../server/http/oversight.ts';
-import { postgresAlerts } from '../server/lifecycle/alerts.ts';
-import { postgresSupervisorRequests } from '../server/lifecycle/supervisor-requests.ts';
-import { postgresLedgerRevocation } from '../server/lifecycle/reopen.ts';
-import { postgresCosigners } from '../server/lifecycle/cosigners.ts';
-import { governanceWatch } from '../server/lifecycle/governance-watch.ts';
-import { postgresTrustChain } from '../server/accreditation/chain.ts';
 import pg from 'pg';
 
 const fixture = await lifecycleFixture('browser.lifecycle');
@@ -26,49 +19,10 @@ await fixture.database.query(`CREATE SCHEMA stage5_browser_audit;
   CREATE VIEW stage5_browser_audit.audit_entries AS SELECT * FROM public.audit_entries;
   CREATE VIEW stage5_browser_audit.audit_head AS SELECT * FROM public.audit_head`);
 const auditDatabase = new pg.Pool({ options: '-c search_path=stage5_browser_audit,public' });
-const statusProposals = postgresStatusProposals(fixture.database, {
-  protection: fixture.protection,
-});
-const { network } = fixture;
-// The TAO's view of its TI's cosigners: what a change ends is read by the watcher.
-const watcher = governanceWatch(fixture.database, {
-  chainId: network.chainId,
-  provider: network.provider,
-  contracts: async () => [{ governance: network.governance, block: 0 }],
-  ledgerFor: async () => fixture.ledger,
-  supervisorDid: network.supervisorDid,
-  protection: fixture.protection,
-  blocksPerRun: 1_000_000,
-});
-const cosigners = postgresCosigners(fixture.database, {
-  provider: network.provider,
-  pairOf: async (taoId) => ({
-    taoId,
-    taoDid: network.taoDid,
-    governance: network.governance,
-    registry: network.registry,
-    block: 0,
-  }),
-  // The development TAO key, a key of the TAO DID the governance contract was deployed for.
-  taoSigner: async () => network.tao,
-  watcher,
-  supervisorDid: network.supervisorDid,
-});
 const inner = backOfficeServer({
   accounts: postgresAccounts(fixture.database),
   tokens: operatorTokens('browser-stage5-only-session-secret-value'),
-  statusProposals,
-  // Alerts, the supervisory authority's requests and reopening a stopped ledger revocation.
-  trustChain: postgresTrustChain(fixture.database),
-  oversight: oversightRoutes({
-    alerts: postgresAlerts(fixture.database),
-    cosigners,
-    requests: postgresSupervisorRequests(fixture.database, {
-      proposals: statusProposals,
-      protection: fixture.protection,
-    }),
-    ledgerRevocation: postgresLedgerRevocation(fixture.database, fixture.protection),
-  }),
+  statusProposals: postgresStatusProposals(fixture.database, { protection: fixture.protection }),
   governance: fixture.governance,
   governanceProfile: { contract: await fixture.contract.getAddress(), consoleRoles: ['A', 'B'] },
   listCertificates: postgresCertificateList(fixture.database, fixture.protection),

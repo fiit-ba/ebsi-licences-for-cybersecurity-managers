@@ -31,50 +31,41 @@ const menu = () => (
 )
 const opened = (screen: ReturnType<typeof render>) => screen.UNSAFE_getByType(Menu).props.visible
 const confirming = (screen: ReturnType<typeof render>) => screen.UNSAFE_getByType(ConfirmationDialog).props.visible
-// Paper's Menu shows or hides itself in a promise after each change: let it run inside act. Its
-// animations stay on the fake clock, unrun.
-const settle = () => act(async () => {})
 
 describe('the header menu of a locked wallet', () => {
   beforeEach(() => {
     mockFocused = true
   })
 
-  it('closes when the sign-in screen covers the tabs, and stays closed', async () => {
+  it('closes when the sign-in screen covers the tabs, and stays closed', () => {
     const screen = render(menu())
     fireEvent.press(screen.getAllByRole('button')[0])
-    await settle()
     expect(opened(screen)).toBe(true)
 
     mockFocused = false
     screen.rerender(menu())
-    await settle()
     expect(opened(screen)).toBe(false)
 
     // Unlocked again: the menu does not reopen by itself.
     mockFocused = true
     screen.rerender(menu())
-    await settle()
     expect(opened(screen)).toBe(false)
   })
 
-  it('closes the delete confirmation when the wallet locks', async () => {
+  it('closes the delete confirmation when the wallet locks', () => {
     const screen = render(menu())
     fireEvent.press(screen.getAllByRole('button')[0])
-    await settle()
     const items = screen.UNSAFE_getAllByType(Menu.Item)
     // The last item deletes the wallet; it only asks for a confirmation.
     fireEvent.press(items[items.length - 1])
-    await settle()
     expect(confirming(screen)).toBe(true)
 
     mockFocused = false
     screen.rerender(menu())
-    await settle()
     expect(confirming(screen)).toBe(false)
   })
 
-  it('closes when the app goes to the background, before the lock screen appears', async () => {
+  it('closes when the app goes to the background, before the lock screen appears', () => {
     const listeners: ((state: AppStateStatus) => void)[] = []
     const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
       listeners.push(listener as (state: AppStateStatus) => void)
@@ -82,11 +73,9 @@ describe('the header menu of a locked wallet', () => {
     })
     const screen = render(menu())
     fireEvent.press(screen.getAllByRole('button')[0])
-    await settle()
     expect(opened(screen)).toBe(true)
 
     act(() => listeners.forEach((listener) => listener('background')))
-    await settle()
     expect(opened(screen)).toBe(false)
     spy.mockRestore()
   })

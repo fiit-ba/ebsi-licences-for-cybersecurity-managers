@@ -123,13 +123,6 @@ export async function checkCertificateStatus(
     }
     if (record.standing === 'revoked') return { valid: false, state: 'revoked' }
     if (record.standing === 'suspended') return { valid: false, state: 'suspended' }
-    // The registry's governance must count the issuing TI as accredited now (`effectiveStatus`).
-    if (record.issuerAccreditation === 'not_accredited')
-      return { valid: false, state: 'unknown', error: 'The certification body that issued it is no longer accredited' }
-    if (record.issuerAccreditation !== 'accredited')
-      return { valid: false, state: 'unknown', error: "The issuer's accreditation could not be checked" }
-    if (!record.valid)
-      return { valid: false, state: 'unknown', error: 'The certificate registry does not count it as valid now' }
     return { valid: true, state: 'valid' }
   } catch (error) {
     return { valid: false, state: 'unknown', error: (error as Error)?.message ?? 'The ledger could not be read' }

@@ -17,13 +17,7 @@ const localeEN: typeof localeSK = {
   RETRY: 'Try again',
   QR_LABEL: 'QR code with the presentation request',
   NOT_CONFIGURED:
-    'The request QR code is not set up in this version of the app: the address of the verification service is missing. Verify a license without it with the button above.',
-  SERVICE_UNREACHABLE:
-    "The verification service can't be reached right now, so no request QR code can be made. You can still verify a license without it with the button above: the holder shows a QR code from their wallet, and the license is checked in EBSI's registries and the contract.",
-  RETRY_SERVICE: 'Try the request QR code again',
-  SERVICE_REQUEST: 'Show a request QR code',
-  SERVICE_HINT:
-    "When the phones aren't on the same Wi-Fi: this phone shows a request QR code, the holder scans it, and the verification service checks the license. It needs a connection to that service.",
+    'Verification is not set up in this version of the app: the address of the verification service is missing.',
   ERROR_REQUEST: 'The presentation request could not be created',
   ERROR_RESULT: 'The verification result could not be loaded',
   RECORDED: 'The verification is recorded in the history.',

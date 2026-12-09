@@ -28,14 +28,10 @@ rm -rf ./data
 docker compose up -d
 ```
 
-A reset removes deployed contracts and their history. Deploy them again as in
-step 2 of `docs/GUIDE.md` at the repository root: first EBSI's registries
-(`DeployEBSI.s.sol`), then the certificate registry and its governance for the TAO
-(`Deploy.s.sol`, which also links the registry to its governance once and for all).
-Then update `PLR_CERTIFICATE_REGISTRY`, `PLR_GOVERNANCE_CONTRACT` and
-`PLR_PROXY_FACTORY` in `infra/.env` and the Wallet configuration, and continue with
-the normal product Compose/bootstrap. `mvp-scripts/start-mvp.sh` does all of this
-itself whenever the contract sources change.
+A reset removes deployed contracts and their history. Deploy the governance
+contract again from `contracts/` with `npm run deploy:besu`, then update its address
+in `infra/.env` and the Wallet configuration. Continue with the normal product
+Compose/bootstrap described in `docs/GUIDE.md` at the repository root.
 
 ## Block explorer
 

@@ -21,10 +21,6 @@ export default function RuleChangeForm(options) {
   const { bounds, form, info, label, onForm } = options;
 
   const n = info.rolesPresent.length;
-  // A threshold the cosigners could meet alone is refused (`CosignersMeetAQuorum`), and so is one
-  // below two roles: the lowest offered is above both.
-  const cosignerRoles = new Set((info.cosigners ?? []).map((c) => c.role)).size;
-  const lowest = Math.max(2, cosignerRoles + 1);
   const set = (fields) => onForm((current) => ({ ...current, ...fields }));
   const timelockBounds = bounds?.timelock?.[form.kind];
   const noTimelock = timelockBounds && timelockBounds[1] === 0;
@@ -67,18 +63,16 @@ export default function RuleChangeForm(options) {
               value={form.threshold}
               onChange={(e) => set({ threshold: e.target.value })}
             >
-              {Array.from({ length: Math.max(0, n - lowest + 1) }, (_, i) => i + lowest).map(
-                (v) => (
-                  <option key={v} value={v}>
-                    {t('{0} z {1} rolí', [v, n])}
-                    {v === info.policies[form.kind].threshold
-                      ? t(' (súčasný)')
-                      : v === n
-                        ? t(' (všetky)')
-                        : ''}
-                  </option>
-                ),
-              )}
+              {Array.from({ length: Math.max(0, n - 1) }, (_, i) => i + 2).map((v) => (
+                <option key={v} value={v}>
+                  {t('{0} z {1} rolí', [v, n])}
+                  {v === info.policies[form.kind].threshold
+                    ? t(' (súčasný)')
+                    : v === n
+                      ? t(' (všetky)')
+                      : ''}
+                </option>
+              ))}
             </SelectField>
             <Field
               id="r-timelock"

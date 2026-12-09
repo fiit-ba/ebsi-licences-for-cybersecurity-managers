@@ -102,24 +102,6 @@ Omit `--no-bundler` when Expo should start Metro. Confirm Android devices with
 `atestwallet` target. In Xcode always open `ios/atestwallet.xcworkspace`, not the
 `.xcodeproj`.
 
-### A test build beside an installed wallet (Android)
-
-To test on a phone that already holds a wallet, build the test variant:
-
-```sh
-cd android
-./gradlew :app:assembleDebug -PplrTestVariant=true
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb reverse tcp:8081 tcp:8081
-```
-
-It installs as `com.atestwallet.app.plrtest`, beside the wallet, with its own keychain
-and storage. Unlike an ordinary development build it also carries its JavaScript: it
-loads from Metro while the phone reaches it, and otherwise starts on its own with the
-configuration it was built with, instead of stopping at "Unable to load script". Over
-USB the phone reaches Metro through `adb reverse`, which a reconnected cable clears;
-run it again after reconnecting.
-
 ## Validate changes
 
 Run the complete Wallet check:

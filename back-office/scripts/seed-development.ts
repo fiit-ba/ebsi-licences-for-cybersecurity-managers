@@ -215,9 +215,8 @@ try {
   await wallets.tao.complete(tao.id);
   if (!(await integrations.onboarding.check(tao.id)).accredited)
     throw new Error('The demonstration TAO is not accredited in EBSI.');
-  // The governance contract was deployed for this TAO's DID and has no owner: any key the DID
-  // Registry lists for that DID acts as the TAO. The TAO's ledger key, listed in its DID by
-  // `wallets.tao.complete`, sets its TIs up there when bootstrap synchronizes.
+  // The governance contracts were deployed for this TAO's DID; its ledger key must own them
+  // before its TIs can be set up there (bootstrap transfers ownership, then synchronizes).
   const taoIdentity = {
     did: wallets.tao.did,
     address: await (

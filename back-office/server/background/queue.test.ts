@@ -21,7 +21,6 @@ test('broker DB isolation, configured retry limits, integer full jitter and sche
       ['purge-presentation-attributes', 300000],
       ['sweep-timestamps', 600000],
       ['revalidate-accreditation', 86400000],
-      ['watch-governance', 120000],
     ],
   );
   assert.throws(() => backgroundSchedules({ PLR_STANDING_SWEEP_SECONDS: 'NaN' }));

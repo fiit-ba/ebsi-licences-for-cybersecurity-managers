@@ -1,47 +1,12 @@
 import { Contract, getAddress, ZeroAddress, type Provider, type Signer } from 'ethers';
 import type { LedgerRegistration, LedgerStatus, CertificateLedger } from './types.ts';
 import { certificateIdHash } from './protection.ts';
-import { requireOwnKey } from '../lifecycle/own-signer.ts';
 
 const abi = [
   'function certificateStatus(bytes32 statusKey) view returns (tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid))',
   'function registerCertificate(bytes32 certificateIdHash, string issuerDid, uint64 validFrom, uint64 validUntil, bytes32 credentialHash, uint8 standing) returns (bytes32)',
-  'function effectiveStatus(bytes32 statusKey) view returns (tuple(tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid) record, uint8 issuer, bool valid))',
 ];
-
-/** The registry's `Accreditation` enum, by index. */
-const accreditations = ['unknown', 'accredited', 'not_accredited'] as const;
-
-/**
- * A record as `effectiveStatus` returns it: the raw record with the issuing TI's accreditation now
- * and whether the licence is valid. An index outside the enum reads as unknown.
- * @param value - The `EffectiveStatus` tuple.
- * @returns The record, with `accreditation` and `valid`.
- */
-export function effectiveRecord(value: {
-  record: LedgerStatus;
-  issuer: bigint;
-  valid: boolean;
-}): LedgerStatus {
-  const record = value.record;
-  return {
-    standing: record.standing,
-    validFrom: record.validFrom,
-    validUntil: record.validUntil,
-    registeredAt: record.registeredAt,
-    changedAt: record.changedAt,
-    credentialHash: record.credentialHash,
-    issuerDid: record.issuerDid,
-    accreditation: accreditations[Number(value.issuer)] ?? 'unknown',
-    valid: value.valid === true,
-  };
-}
-/**
- * The standing a record starts in. No record starts revoked (`InvalidStanding`): a licence revoked
- * before collection starts suspended, and its revocation follows through the quorum, the timelock
- * and the veto like any other (issuance/ledger-delivery.ts).
- */
-const standingCodes = { active: 1n, suspended: 2n };
+const standingCodes = { active: 1n, suspended: 2n, revoked: 3n };
 
 /**
  * Compare the intended standing and every immutable field with a registry record.
@@ -134,16 +99,15 @@ export function governanceLedger(options: {
      */
     contractFor: async () => contract,
     /**
-     * Read a certificate's record, as verifiers do (`effectiveStatus`).
+     * Read a certificate's record.
      *
      * @param statusKey - Hex record key.
-     * @returns The record, the issuing TI's accreditation now and whether the licence is valid;
-     * standing 0 when there is none.
+     * @returns The record; standing 0 when there is none.
      * @throws Error for wrong chain; RPC errors.
      */
     async status(statusKey: string) {
       await assertNetwork();
-      return effectiveRecord(await reader.effectiveStatus(statusKey));
+      return reader.certificateStatus(statusKey);
     },
     /**
      * Record a collected certificate, or reconcile its exact confirmed record.
@@ -167,11 +131,7 @@ export function governanceLedger(options: {
       if (await existingRegistration(record))
         throw new Error('The certificate record is awaiting confirmations.');
 
-      const signer = await signerFor(record.issuer);
-      // Only one of the TI's own keys registers, while the TI is accredited (`NotAnOwnSigner`,
-      // `TiNotActive`): asked before signing anything.
-      await requireOwnKey(provider, contract, record.issuer, await signer.getAddress(), true);
-      const writer = new Contract(contract, abi, signer);
+      const writer = new Contract(contract, abi, await signerFor(record.issuer));
       try {
         const tx = await writer.registerCertificate(
           '0x' + certificateIdHash(record.id).toString('hex'),

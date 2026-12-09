@@ -315,7 +315,6 @@ export function postgresStatusProposals(
           `
           SELECT c.id, c.credential_id, ${standing} AS state, ${statusManagerAccess} AS can_manage,
             COALESCE(LEAST(ti.revoked_at, tao.revoked_at, root.revoked_at) <= statement_timestamp(), false) AS issuer_revoked,
-            COALESCE(ti.accredited_until <= statement_timestamp(), false) AS accreditation_ended,
             token.redeemed_at IS NOT NULL AS collected
           FROM registered_licences c ${certificateOrganizations}
           LEFT JOIN credential_tokens token ON token.licence_id = c.id
@@ -337,15 +336,6 @@ export function postgresStatusProposals(
               'The certification body that issued certificate ' +
               certificate.credential_id +
               ' was revoked; it cannot be reinstated.',
-          });
-        // A TI without accreditation lowers trust, never raises it: past the end of its
-        // accreditation the contract refuses its reinstatements (`TiNotActive`).
-        if (selected === 'reinstate' && certificate.accreditation_ended)
-          throw lifecycleRefusal(409, {
-            detail:
-              'The accreditation of the certification body that issued certificate ' +
-              certificate.credential_id +
-              ' has ended; it cannot be reinstated until the accreditation is renewed.',
           });
 
         const salt = randomBytes(32);

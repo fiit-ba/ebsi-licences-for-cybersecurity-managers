@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Contract } from 'ethers';
 import { governanceFixture } from './governance-fixture.ts';
-import { testLedger } from '../../server/lifecycle/fixtures/ledger.ts';
 
 // Proposal states as the contract numbers them.
 const PROPOSED = 1;
@@ -102,38 +101,28 @@ test('back-office rule administration preserves the proposal payload and current
   );
 });
 
-test('external supervisory wallet co-signs a rule change the TI opened, and opens none itself', async ({
+test('external wallet proposes and co-signs an existing rule change through the contract', async ({
   page,
 }) => {
   const fixture = await governanceFixture(page, { wallet: true });
-  // Only the TI's own keys open a rule change: its key A opens it, the supervisory authority signs.
-  const id = Number(await fixture.governance.adminProposalCount()) + 1;
-  await (
-    await (fixture.governance.connect(fixture.keys.a) as Contract).proposeProposalTtl(
-      fixture.tiId,
-      31 * 86400,
-    )
-  ).wait();
+  const before = Number(await fixture.governance.adminProposalCount());
   await page.goto('/governance');
   await page.getByRole('button', { name: 'Pripojiť peňaženku', exact: true }).click();
   await page.getByLabel('Zmena', { exact: true }).selectOption('set_proposal_ttl');
-  await page.locator('#r-ttl').fill('32');
-  await expect(
-    page.getByText('Orgán dohľadu zmenu pravidiel neotvára', { exact: false }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Navrhnúť zmenu', exact: true })).toBeDisabled();
-  const change = page.getByRole('row').filter({ hasText: 'platnosť návrhov 31 dní' });
-  await change.getByRole('button', { name: 'Podpísať', exact: true }).click();
-  // A and C meet the quorum; the change waits out the rule-change timelock (24 h in the pilot).
+  await page.locator('#r-ttl').fill('31');
+  await page.getByRole('button', { name: 'Navrhnúť zmenu', exact: true }).click();
+  await expect
+    .poll(async () => Number(await fixture.governance.adminProposalCount()))
+    .toBe(before + 1);
+  const id = before + 1;
+  expect((await fixture.governance.getAdminProposal(id)).tiId).toBe(fixture.tiId);
+  // The TI's key A completes the supervisory authority's proposal; with no timelock it applies.
+  await (
+    await (fixture.governance.connect(fixture.keys.a) as Contract).signAdminProposal(id)
+  ).wait();
   await expect
     .poll(async () => Number((await fixture.governance.getAdminProposal(id)).state))
-    .toBe(APPROVED);
-  expect(Number((await fixture.governance.getTi(fixture.tiId)).proposalTtl)).not.toBe(31 * 86400);
-  await (await testLedger()).increaseTime(86401);
-  await (
-    await (fixture.governance.connect(fixture.keys.a) as Contract).executeAdminProposal(id)
-  ).wait();
-  expect(Number((await fixture.governance.getAdminProposal(id)).state)).toBe(EXECUTED);
+    .toBe(EXECUTED);
   expect(Number((await fixture.governance.getTi(fixture.tiId)).proposalTtl)).toBe(31 * 86400);
   expect(fixture.state.calls.some((call) => call.path === '/registry/governance/admin')).toBe(
     false,

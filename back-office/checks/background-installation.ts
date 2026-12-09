@@ -137,7 +137,7 @@ try {
   );
   assert.equal(docker('ps', '-q', 'worker'), id, 'Redis recovery replaced worker.');
   inspect(
-    `import {backgroundQueue} from './server/background/queue.ts';import {backgroundSchedules} from './server/background/schedules.ts';const q=backgroundQueue(process.env.REDIS_BROKER_URL);try{if(await q.getJobSchedulersCount()!==backgroundSchedules().length)throw new Error('Schedules not restored.');}finally{await q.close();}`,
+    `import {backgroundQueue} from './server/background/queue.ts';const q=backgroundQueue(process.env.REDIS_BROKER_URL);try{if(await q.getJobSchedulersCount()!==6)throw new Error('Schedules not restored.');}finally{await q.close();}`,
   );
   const deployment = JSON.parse(
     inspect(
@@ -159,7 +159,7 @@ try {
   docker('restart', 'worker');
   docker('up', '-d', '--no-deps', '--wait', '--wait-timeout', '90', 'worker');
   inspect(
-    `import {backgroundQueue,enqueue} from './server/background/queue.ts';import {backgroundSchedules} from './server/background/schedules.ts';const q=backgroundQueue(process.env.REDIS_BROKER_URL);try{for(let i=0;i<2;i++)await enqueue(q,{operation:'reconcile-governance-proposal',proposalId:'${proposed.proposal_id}'});for(let i=0;i<100;i++){if(await q.getActiveCount()===0 && await q.getPrioritizedCount()===0)break;await new Promise(r=>setTimeout(r,100));}if(await q.getJobSchedulersCount()!==backgroundSchedules().length)throw new Error('Duplicate schedules.');}finally{await q.close();}`,
+    `import {backgroundQueue,enqueue} from './server/background/queue.ts';const q=backgroundQueue(process.env.REDIS_BROKER_URL);try{for(let i=0;i<2;i++)await enqueue(q,{operation:'reconcile-governance-proposal',proposalId:'${proposed.proposal_id}'});for(let i=0;i<100;i++){if(await q.getActiveCount()===0 && await q.getPrioritizedCount()===0)break;await new Promise(r=>setTimeout(r,100));}if(await q.getJobSchedulersCount()!==6)throw new Error('Duplicate schedules.');}finally{await q.close();}`,
   );
   assert.equal(
     inspect(

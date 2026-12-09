@@ -118,11 +118,6 @@ export const encryptData = (data: string, password: BinaryLike) => {
   return encryptedData
 }
 
-/**
- * Open data encrypted with `encryptData`.
- * @returns The data, or undefined when this password does not open it. That is an answer, not an
- * error: a PIN is checked by trying it (identity.repository.ts checkPin), so a wrong PIN ends here.
- */
 export const decryptData = (encryptedData: string | ArrayBuffer, password: string): any => {
   try {
     // Mirrors encryption's legacy derivation so pre-migration ciphertext remains compatible.
@@ -131,10 +126,8 @@ export const decryptData = (encryptedData: string | ArrayBuffer, password: strin
     let decryptedData = decipher.update(encryptedData, 'hex', 'utf8')
     decryptedData += decipher.final('utf8')
     return JSON.parse(decryptedData as string)
-  } catch {
-    // A wrong password fails the padding check ("bad decrypt"), or rarely yields bytes that are
-    // not the JSON written: either way this password does not open the data.
-    return undefined
+  } catch (error) {
+    console.error('Error decrypting data: ' + error)
   }
 }
 

@@ -27,8 +27,6 @@ import { proposalStateLabel } from '../../blockchain/governance.ts';
 import { REASON_NOTE_MAX, REASONS_FOR, reasonLabel } from '../../shared/statusReasons.ts';
 import { formatDate, t } from '../../shared/i18n/index.ts';
 import { useHighlightedRow } from '../../shared/useHighlightedRow.ts';
-import { reopenLedgerRevocation, requestDecision } from '../../shared/api/oversight.ts';
-import SupervisorRequests from './SupervisorRequests.tsx';
 
 /**
  * Build the existing localized lifecycle action labels.
@@ -109,25 +107,12 @@ function emergencyScopeHint(scope, managesStatus) {
 }
 
 /**
- * Render the existing per-certificate status, emergency and replacement-offer actions, the
- * supervisory authority's requests to the TI, and the reopening of a vetoed ledger revocation.
- * @param options - Existing component inputs: {actions, busy, issues, managesStatus, supervises, onEmergency, onNewOffer, onPropose, onRequest, onReopenRevocation, row}.
+ * Render the existing per-certificate status, emergency and replacement-offer actions.
+ * @param options - Existing component inputs: {actions, busy, issues, managesStatus, onEmergency, onNewOffer, onPropose, row}.
  * @returns The rendered React content.
  */
 function RowActions(options) {
-  const {
-    actions,
-    busy,
-    issues,
-    managesStatus,
-    supervises,
-    onEmergency,
-    onNewOffer,
-    onPropose,
-    onRequest,
-    onReopenRevocation,
-    row,
-  } = options;
+  const { actions, busy, issues, managesStatus, onEmergency, onNewOffer, onPropose, row } = options;
 
   const canChangeStatus = row.collected && !row.has_open_proposal;
   const transitionActions = managesStatus && canChangeStatus ? row.allowed_actions : [];
@@ -135,56 +120,11 @@ function RowActions(options) {
   const canEmergency = row.can_emergency_suspend && canChangeStatus && row.state === 'active';
   const canReoffer = issues && !row.collected && row.effective_state === 'active';
 
-  if (row.ledger_revocation_pending) {
-    return (
-      <span
-        className="muted"
-        title={t(
-          'Licencia bola odňatá pred vyzdvihnutím. Záznam v registri certifikátov začína ako pozastavený a odňatie prechádza kvórom a časovým zámkom kontraktu.',
-        )}
-      >
-        {t('odňatie čaká na ledger')}
-      </span>
-    );
-  }
-  if (row.ledger_revocation_stopped) {
-    return (
-      <div className="row-actions">
-        <span
-          className="muted"
-          title={t(
-            'Odňatie, ktoré na ledgeri nasleduje po odňatí pred vyzdvihnutím, bolo vetované. Záznam v registri certifikátov ostáva pozastavený, kým odňatie neprejde.',
-          )}
-        >
-          {t('odňatie na ledgeri zastavené')}
-        </span>
-        {managesStatus && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={busy === `${row.credential_id}:ledger-revocation`}
-            onClick={() => onReopenRevocation(row)}
-          >
-            {t('Otvoriť odňatie znova')}
-          </Button>
-        )}
-      </div>
-    );
-  }
   if (row.has_open_proposal) {
     return <span className="muted">{t('čaká na schválenie')}</span>;
   }
-  // The supervisory authority opens nothing on chain: it asks the TI to (audit §10, §16).
-  const requestActions = supervises
-    ? row.allowed_actions.filter((name) => name === 'suspend' || name === 'revoke')
-    : [];
 
-  if (
-    transitionActions.length === 0 &&
-    !canEmergency &&
-    !canReoffer &&
-    requestActions.length === 0
-  ) {
+  if (transitionActions.length === 0 && !canEmergency && !canReoffer) {
     return <span className="muted">—</span>;
   }
 
@@ -222,18 +162,6 @@ function RowActions(options) {
           {t('Nová ponuka')}
         </Button>
       )}
-      {requestActions.map((name) => (
-        <Button
-          key={'request-' + name}
-          className="wide"
-          size="sm"
-          variant="ghost"
-          disabled={busy === `${row.credential_id}:request-${name}`}
-          onClick={() => onRequest(row, name)}
-        >
-          {name === 'suspend' ? t('Požiadať TI o pozastavenie') : t('Požiadať TI o odňatie')}
-        </Button>
-      ))}
     </div>
   );
 }
@@ -247,15 +175,7 @@ function RowActions(options) {
  * @returns The rendered React content.
  */
 function DecisionRow(options) {
-  const {
-    action,
-    actionLabel,
-    busy,
-    certificate,
-    onCancel,
-    onSubmit,
-    requesting = false,
-  } = options;
+  const { action, actionLabel, busy, certificate, onCancel, onSubmit } = options;
 
   const reasons = REASONS_FOR[action];
   const [reason, setReason] = useState(action === 'emergency' ? 'key_compromise' : reasons[0]);
@@ -280,13 +200,6 @@ function DecisionRow(options) {
           <b>
             {actionLabel} — {certificate}
           </b>
-          {requesting && (
-            <p className="muted mt-1">
-              {t(
-                'Žiadosť dostane TI. Konanie otvorí jej kľúč a po schválení na chaine ho dozorný orgán podpíše alebo vetuje v roli C.',
-              )}
-            </p>
-          )}
           {emergency && (
             <p className="muted mt-1">
               {t(
@@ -326,7 +239,7 @@ function DecisionRow(options) {
               className={emergency ? 'danger' : undefined}
               disabled={missing || busy}
             >
-              {emergency ? t('Pozastaviť teraz') : requesting ? t('Požiadať TI') : t('Navrhnúť')}
+              {emergency ? t('Pozastaviť teraz') : t('Navrhnúť')}
             </Button>
             <Button type="button" variant="ghost" onClick={onCancel}>
               {t('Zrušiť')}
@@ -365,9 +278,6 @@ export default function LifecycleTab(options) {
 
   const actions = lifecycleActions();
   const managesStatus = roles.includes('plr_status_manager');
-  // The RootTAO's operator is the supervisory authority here (role C on the contracts).
-  const supervises = roles.includes('plr_rtao');
-  const [requestsRefresh, setRequestsRefresh] = useState(0);
   const issues = roles.includes('plr_issuer');
   // Open cases are listed to status managers and auditors only.
   const seesCases = managesStatus || roles.includes('plr_auditor');
@@ -623,30 +533,6 @@ export default function LifecycleTab(options) {
       () => t('Návrh je zamietnutý; certifikát ostáva bez zmeny.'),
     );
 
-  const askTi = (row, action, reasonCode, reasonNote) =>
-    run(
-      `${row.credential_id}:request-${action}`,
-      async () => {
-        const result = await requestDecision({
-          credential_id: row.credential_id,
-          action,
-          reason_code: reasonCode,
-          reason_note: reasonNote,
-        });
-        setDeciding(null);
-        setRequestsRefresh((n) => n + 1);
-        return result;
-      },
-      () => t('Žiadosť pre {0} je odoslaná TI.', [label(row)]),
-    );
-
-  const reopenRevocation = (row) =>
-    run(
-      `${row.credential_id}:ledger-revocation`,
-      () => reopenLedgerRevocation(row.credential_id),
-      () => t('Odňatie {0} na ledgeri je otvorené znova.', [label(row)]),
-    );
-
   const emergency = (row, reasonCode, reasonNote) =>
     run(
       `${row.credential_id}:emergency`,
@@ -796,11 +682,6 @@ export default function LifecycleTab(options) {
         </Panel>
       )}
 
-      <SupervisorRequests
-        refresh={requestsRefresh}
-        onChanged={() => load(rows ? rows.length : 0)}
-      />
-
       <Panel
         hint={[
           t(
@@ -908,29 +789,21 @@ export default function LifecycleTab(options) {
                         busy={busy}
                         issues={issues}
                         managesStatus={managesStatus}
-                        supervises={supervises}
                         row={row}
                         onEmergency={(r) => decide(r, 'emergency')}
                         onNewOffer={newOffer}
                         onPropose={decide}
-                        onRequest={(r, name) => decide(r, 'request-' + name)}
-                        onReopenRevocation={reopenRevocation}
                       />
                     </td>
                   </tr>
                   {deciding?.row.credential_id === row.credential_id && (
                     <DecisionRow
                       key={deciding.action}
-                      action={deciding.action.replace(/^request-/, '')}
-                      requesting={deciding.action.startsWith('request-')}
+                      action={deciding.action}
                       actionLabel={
                         deciding.action === 'emergency'
                           ? t('Núdzovo pozastaviť')
-                          : deciding.action.startsWith('request-')
-                            ? t('Žiadosť TI: {0}', [
-                                actions[deciding.action.replace(/^request-/, '')]?.label,
-                              ])
-                            : actions[deciding.action]?.label
+                          : actions[deciding.action]?.label
                       }
                       busy={Boolean(busy)}
                       certificate={label(row)}
@@ -938,14 +811,7 @@ export default function LifecycleTab(options) {
                       onSubmit={(reasonCode, reasonNote) =>
                         deciding.action === 'emergency'
                           ? emergency(row, reasonCode, reasonNote)
-                          : deciding.action.startsWith('request-')
-                            ? askTi(
-                                row,
-                                deciding.action.replace(/^request-/, ''),
-                                reasonCode,
-                                reasonNote,
-                              )
-                            : propose(row, deciding.action, reasonCode, reasonNote)
+                          : propose(row, deciding.action, reasonCode, reasonNote)
                       }
                     />
                   )}

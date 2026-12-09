@@ -162,28 +162,15 @@ export async function verificationFixture(origin: string, prefix = 'stage4-' + r
       } = await database.query(`SELECT * FROM ${table} WHERE key=$1`, [key]);
       if (row?.mode === 'outage') throw new Error('Injected ledger unavailable');
       const record = row?.record ?? {};
-      const standing = BigInt(record.standing ?? 0);
-      const validFrom = BigInt(record.validFrom ?? 0);
-      const validUntil = BigInt(record.validUntil ?? 0);
-      // As `effectiveStatus` answers: the TI accredited unless a test says otherwise, and valid
-      // only when VALID, accredited and now within the dates.
-      const accreditation = standing === 0n ? 'unknown' : (record.accreditation ?? 'accredited');
-      const now = BigInt(Math.floor(Date.now() / 1000));
       return {
         ...record,
-        standing,
+        standing: BigInt(record.standing ?? 0),
         issuerDid: record.issuerDid ?? '',
         credentialHash: record.credentialHash ?? '0x' + '00'.repeat(32),
-        validFrom,
-        validUntil,
+        validFrom: BigInt(record.validFrom ?? 0),
+        validUntil: BigInt(record.validUntil ?? 0),
         registeredAt: BigInt(record.registeredAt ?? 0),
         changedAt: BigInt(record.changedAt ?? 0),
-        accreditation,
-        valid:
-          standing === 1n &&
-          accreditation === 'accredited' &&
-          now >= validFrom &&
-          (validUntil === 0n || now < validUntil),
       };
     },
   };

@@ -26,7 +26,7 @@ export const lifecyclePassword = 'Q7!Vx2#Bm9@Kp4$Zs8%Fj6&Wy3';
  * registry and governance contract, with one collected certificate recorded.
  * @param prefix - Synthetic account namespace, stable for browser login.
  * @param database - Optional isolated pool owned and closed by this fixture.
- * @param options - Optional policies and proposal lifetime for the fixture's TI.
+ * @param options - Optional policies for the fixture's TI.
  * @returns Domain adapters, the TI's local EC role keys, public IDs and cleanup.
  * @throws Assertion, database, ledger or crypto errors.
  * @remarks Real EC Wallet keys substitute KMS here; audited one-time transaction checks remain real.
@@ -34,14 +34,11 @@ export const lifecyclePassword = 'Q7!Vx2#Bm9@Kp4$Zs8%Fj6&Wy3';
 export async function lifecycleFixture(
   prefix = 'stage5-' + randomUUID(),
   database = new pg.Pool(),
-  options: { policies?: TestPolicy[]; proposalTtl?: number } = {},
+  options: { policies?: TestPolicy[] } = {},
 ) {
   assert.equal(process.env.PGDATABASE, 'atest_back_office_test');
   const network = await testLedger();
-  const ti = await network.newTi({
-    policies: options.policies,
-    proposalTtl: options.proposalTtl,
-  });
+  const ti = await network.newTi({ policies: options.policies });
   const keys = ti.keys;
   const supervisor = network.supervisor;
   // Tests call the contract's functions directly, as an outside signer would.
@@ -230,7 +227,6 @@ export async function lifecycleFixture(
           'DELETE FROM organization_case_cancellations WHERE proposal_id IN (SELECT id FROM licence_status_proposals WHERE licence_id=$1)',
           [certificate],
         );
-        await database.query('DELETE FROM supervisor_requests WHERE licence_id=$1', [certificate]);
         await database.query('DELETE FROM licence_status_proposals WHERE licence_id=$1', [
           certificate,
         ]);

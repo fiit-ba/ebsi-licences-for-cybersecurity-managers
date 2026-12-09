@@ -224,10 +224,6 @@ export default function IssueTab() {
             ? t('Certifikát s týmto číslom ste už vydali. Každý certifikát TI má vlastné číslo.')
             : t('Certifikát potrebuje číslo.'),
         );
-      } else if (e.reason === 'IssuerChanged') {
-        setError(
-          t('Vaša TI alebo jej schéma sa počas vydávania zmenila. Vydajte certifikát znova.'),
-        );
       } else if (e.reason === 'AccreditationExpired') {
         setEnded(true);
         setAvailable(

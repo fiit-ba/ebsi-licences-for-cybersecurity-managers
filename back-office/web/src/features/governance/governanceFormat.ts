@@ -69,7 +69,6 @@ export function adminDoneMessage(kind) {
     sign: t('Podpis je na chaine.'),
     execute: t('Zmena pravidiel platí.'),
     cancel: t('Zmena pravidiel je vetovaná a uzavretá.'),
-    expire: t('Skončená zmena pravidiel je na kontrakte uzavretá.'),
   }[kind];
 }
 
@@ -148,90 +147,18 @@ export function policyText(policy, roles) {
 /**
  * Why the contract would refuse this voter's veto, or '' (design decisions D21):
  * the policy gives the veto to some roles only, and besides them only the key
- * that opened a proposal may withdraw it. Unknown roles are left to the contract, and so are
- * two cases the current policy cannot tell: an approved proposal keeps the veto roles of the
- * policy in force at its quorum as well, and any signer may close a proposal whose proposer holds
- * no role any more once no quorum backs it.
+ * that opened a proposal may withdraw it. Unknown roles are left to the contract.
  * @param policy - Current contract quorum, required-role, veto and timelock fields.
  * @param voterRole - Role held by the currently selected signer.
  * @param p - Ledger proposal with its current ballot and proposer.
  * @param voter - Currently selected signer address.
- * @param info - Current contract configuration, to tell whether the proposer still holds a role.
  * @returns The existing veto refusal text, or an empty string when not locally blocked.
  */
-export function vetoRefusal(policy, voterRole, p, voter, info = undefined) {
+export function vetoRefusal(policy, voterRole, p, voter) {
   if (!policy?.vetoRoles || !voterRole || same(p.proposer, voter)) return '';
   if (policy.vetoRoles.includes(voterRole)) return '';
-  if (p.state === 'APPROVED') return '';
-  if (info && !roleOfSigner(info, p.proposer)) return '';
   return t(
     'Rola {0} nemá podľa pravidla právo veta; stiahnuť návrh môže len kľúč, ktorý ho otvoril.',
     [voterRole],
   );
-}
-
-/**
- * Whether a rule change would loosen its rule, as the contract's `PolicyRules.asStrictAs` asks:
- * a lower threshold, a required or veto role dropped, or a shorter timelock, alone or mixed with
- * stricter terms. Such a change restarts the timelock of every approved decision of its kind.
- * @param change - The rule change, as the console reads it.
- * @param info - The TI's rules now.
- * @returns Whether it loosens a policy.
- */
-export function loosensRule(change, info) {
-  if (change?.action !== 'set_policy') return false;
-  const current = info?.policies?.[change.kind];
-  if (!current) return false;
-  return (
-    change.threshold < current.threshold ||
-    current.requiredRoles.some((role) => !change.required_roles.includes(role)) ||
-    current.vetoRoles.some((role) => !change.veto_roles.includes(role)) ||
-    change.timelock < current.timelock
-  );
-}
-
-/**
- * Whether a proposal that reads EXPIRED ended before its lifetime did: overtaken by the
- * certificate's standing, by a later change of the same rule, by a change of the TI's cosigners or
- * by its accreditation restored, rather than timed out.
- * @param p - Ledger proposal with its state and `expiresAt`.
- * @param now - Unix seconds now.
- * @returns Whether it ended early.
- */
-export const endedEarly = (p, now = Date.now() / 1000) =>
-  p.state === 'EXPIRED' && p.expiresAt > 0 && p.expiresAt > now;
-
-/**
- * What to show of a proposal's lifetime: until when an open one stays open (extended once an
- * approval needs the time to be carried out), or that an expired one ended early. Read from the
- * chain, never estimated from the TI's current lifetime.
- * @param p - Ledger proposal with its ballot and `expiresAt`.
- * @param ttl - The TI's current proposal lifetime, in seconds, to tell an extension.
- * @param now - Unix seconds now.
- * @returns Text and tooltip, or null when there is nothing to show.
- */
-export function lifetimeNote(p, ttl, now = Date.now() / 1000) {
-  if (endedEarly(p, now))
-    return {
-      text: t('ukončený pred lehotou'),
-      title: t(
-        'Návrh skončil skôr, než mu uplynula lehota: certifikát už má iný stav, to isté pravidlo neskôr zmenila iná zmena, TAO zmenil spolupodpisovateľov alebo TI znova získala akreditáciu. Rozhodnúť treba znova, novým návrhom.',
-      ),
-    };
-  if (!OPEN.has(p.state) || !p.expiresAt) return null;
-  const extended = p.state === 'APPROVED' && ttl > 0 && p.expiresAt > p.proposedAt + ttl;
-  const soon = p.expiresAt - now < DAY;
-  return {
-    text: extended
-      ? t('predĺžený do {0}', [when(p.expiresAt)])
-      : t('platný do {0}', [when(p.expiresAt)]),
-    title: soon
-      ? t('Lehota návrhu čoskoro uplynie; potom sa už nedá podpísať ani vykonať.')
-      : extended
-        ? t(
-            'Schválený návrh ostáva otvorený aspoň deň po tom, ako sa dá vykonať, aj za pôvodnou lehotou.',
-          )
-        : '',
-    soon,
-  };
 }

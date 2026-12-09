@@ -10,11 +10,9 @@ export const identityPrivateKey = (mnemonic: string, path: string): string => {
 export const encryptPrivateKey = (privateKey: string, pin: string): string => encryptData(privateKey, pin)
 export const jwkKeysFromPrivateKey = (walletPrivateKey: string) => {
   const keyPair = new EC('secp256k1').keyFromPrivate(walletPrivateKey.substring(2))
-  // Each coordinate as its 32 big-endian bytes. Not BN's toBuffer: the bn.js elliptic carries
-  // makes it with Node's deprecated `new Buffer()`.
-  const x = keyPair.getPublic().getX().toArray('be', 32)
-  const y = keyPair.getPublic().getY().toArray('be', 32)
-  const d = keyPair.getPrivate()
+  const x = keyPair.getPublic().getX().toBuffer('be', 32)
+  const y = keyPair.getPublic().getY().toBuffer('be', 32)
+  const d = keyPair.getPrivate().toBuffer('be', 32)
   const publicKeyJWK = {
     crv: 'secp256k1',
     kty: 'EC',
@@ -22,9 +20,9 @@ export const jwkKeysFromPrivateKey = (walletPrivateKey: string) => {
     y: base64url.encode(Uint8Array.from(y)),
   }
   return {
-    privateKeyJWK: { ...publicKeyJWK, d: base64url.encode(Uint8Array.from(d.toArray('be', 32))) },
+    privateKeyJWK: { ...publicKeyJWK, d: base64url.encode(Uint8Array.from(d)) },
     publicKeyJWK,
-    privateKeyHex: d.toString(16, 64),
+    privateKeyHex: d.toString('hex'),
     publicKeyHex: keyPair.getPublic('hex'),
   }
 }

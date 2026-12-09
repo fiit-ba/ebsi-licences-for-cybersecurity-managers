@@ -20,24 +20,14 @@ const VerifyScreenView = ({
   <SafeScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
     <StatusBar backgroundColor="transparent" barStyle="light-content" />
     {/* Verifying without the server needs neither the verification service nor its
-        answer, only the holder's QR code (design decisions D33): it is the screen's first
-        way, offered whatever the service does. */}
+        answer, only the holder's QR code (design decisions D33): it is offered while
+        the service is being reached and when it cannot be. */}
     {phase.kind !== 'done' && (
       <>
         <ButtonStyled buttonColor={primaryColor} onPress={openOfflineScanner} style={styles.offline}>
           {labels.offlineScan}
         </ButtonStyled>
         <Text style={styles.muted}>{labels.offlineHint}</Text>
-      </>
-    )}
-    {/* The other way, through the verification service: the holder scans this phone's request
-        QR code. Asked for only on request, so the screen never waits on a server. */}
-    {phase.kind === 'idle' && (
-      <>
-        <ButtonStyled buttonColor={primaryColor} onPress={start} style={styles.primary}>
-          {labels.serviceRequest}
-        </ButtonStyled>
-        <Text style={styles.muted}>{labels.serviceHint}</Text>
       </>
     )}
     {phase.kind === 'starting' && (
@@ -80,16 +70,6 @@ const VerifyScreenView = ({
         <Text style={[styles.notice, styles.afterOffline, { borderLeftColor: warningColor }]}>{labels.declined}</Text>
         <ButtonStyled buttonColor={primaryColor} onPress={start} style={styles.primary}>
           {labels.newRequest}
-        </ButtonStyled>
-      </>
-    )}
-    {/* The request QR code needs the verification service; without it the screen points to
-        the scan above instead of reporting a failure. */}
-    {phase.kind === 'unavailable' && (
-      <>
-        <Text style={[styles.notice, styles.afterOffline, { borderLeftColor: warningColor }]}>{phase.message}</Text>
-        <ButtonStyled buttonColor={primaryColor} onPress={retry} style={styles.secondary}>
-          {labels.retryService}
         </ButtonStyled>
       </>
     )}

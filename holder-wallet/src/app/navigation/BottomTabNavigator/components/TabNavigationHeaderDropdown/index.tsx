@@ -6,7 +6,7 @@ import i18next from '@app/localization/i18n'
 import BottonTabNavigationHeaderI18nKeys from '@app/navigation/BottomTabNavigator/components/TabNavigationHeaderDropdown/i18n/keys'
 import { useTranslation } from 'react-i18next'
 // Replaces the oversized empty-label button with a compact icon-only menu control.
-import { AppState, Pressable, useWindowDimensions, View } from 'react-native'
+import { AppState, Pressable, useWindowDimensions } from 'react-native'
 import { Divider, Menu } from 'react-native-paper'
 import { CommonActions, useIsFocused, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -181,56 +181,54 @@ const TabNavigatorHeaderDropDown = () => {
           </Pressable>
         }
       >
-        <View style={styles.menuContent}>
-          {menuItems.map((item) => (
-            <Fragment key={item.title}>
-              {item.dividerBefore && (
-                <Divider style={[styles.divider, { backgroundColor: getThemeColor(ColorKeys.border) }]} />
-              )}
-              <Menu.Item
-                dense
-                leadingIcon={item.icon}
-                style={styles.menuItem}
-                contentStyle={styles.menuItemContent}
-                titleStyle={[
-                  styles.menuItemTitle,
-                  {
-                    color: getThemeColor(item.destructive ? ColorKeys.error : ColorKeys.text),
-                  },
-                ]}
-                rippleColor={`${getThemeColor(ColorKeys.primary)}14`}
-                onPress={() => {
-                  if (item.title === 'TermsAndConditions') {
-                    showModal?.({
-                      Component: TermsModal,
-                      modalProps: {
-                        // A key, not the Spanish text used as one.
-                        buttonText: t(BottonTabNavigationHeaderI18nKeys.BUTTON_CLOSE),
-                      },
-                    })
-                    setVisible(false)
-                    // Switches language in place; the screens re-render in it.
-                  } else if (item.title === 'Language') {
-                    setVisible(false)
-                    setLanguage(otherLanguage())
-                    // The other profile opens with its own PIN (D18). One not
-                    // created yet is created: the holder's wallet on the
-                    // registration screen, the organization's on its own screen.
-                  } else if (item.title === 'SwitchRole') {
-                    setVisible(false)
-                    switchProfile(organization ? 'holder' : 'organization')
-                  } else if (item.title === SCREEN.OnBoarding) {
-                    setVisible(false)
-                    setDialogVisible(true)
-                  } else {
-                    navigateAndCloseMenu(item.title)
-                  }
-                }}
-                title={t(item.i18nKey)}
-              />
-            </Fragment>
-          ))}
-        </View>
+        {menuItems.map((item) => (
+          <Fragment key={item.title}>
+            {item.dividerBefore && (
+              <Divider style={[styles.divider, { backgroundColor: getThemeColor(ColorKeys.border) }]} />
+            )}
+            <Menu.Item
+              dense
+              leadingIcon={item.icon}
+              style={styles.menuItem}
+              contentStyle={styles.menuItemContent}
+              titleStyle={[
+                styles.menuItemTitle,
+                {
+                  color: getThemeColor(item.destructive ? ColorKeys.error : ColorKeys.text),
+                },
+              ]}
+              rippleColor={`${getThemeColor(ColorKeys.primary)}14`}
+              onPress={() => {
+                if (item.title === 'TermsAndConditions') {
+                  showModal?.({
+                    Component: TermsModal,
+                    modalProps: {
+                      // A key, not the Spanish text used as one.
+                      buttonText: t(BottonTabNavigationHeaderI18nKeys.BUTTON_CLOSE),
+                    },
+                  })
+                  setVisible(false)
+                  // Switches language in place; the screens re-render in it.
+                } else if (item.title === 'Language') {
+                  setVisible(false)
+                  setLanguage(otherLanguage())
+                  // The other profile opens with its own PIN (D18). One not
+                  // created yet is created: the holder's wallet on the
+                  // registration screen, the organization's on its own screen.
+                } else if (item.title === 'SwitchRole') {
+                  setVisible(false)
+                  switchProfile(organization ? 'holder' : 'organization')
+                } else if (item.title === SCREEN.OnBoarding) {
+                  setVisible(false)
+                  setDialogVisible(true)
+                } else {
+                  navigateAndCloseMenu(item.title)
+                }
+              }}
+              title={t(item.i18nKey)}
+            />
+          </Fragment>
+        ))}
       </Menu>
       {/*
           Deletes the profile shown, and only it (D18): the holder's wallet or

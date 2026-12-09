@@ -36,21 +36,10 @@ const press = async () => {
 }
 
 describe('Update licenses', () => {
-  let info: jest.SpyInstance
-  let warn: jest.SpyInstance
-  let error: jest.SpyInstance
   beforeEach(() => {
     refreshed.mockReset()
     deferred.mockReset().mockResolvedValue(undefined)
     mockNavigate.mockClear()
-    info = jest.spyOn(console, 'info').mockImplementation(() => {})
-    warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
-    error = jest.spyOn(console, 'error').mockImplementation(() => {})
-  })
-  afterEach(() => {
-    info.mockRestore()
-    warn.mockRestore()
-    error.mockRestore()
   })
 
   it('goes to the licenses afterwards, unless the wallet locked during the refresh', async () => {
@@ -78,26 +67,13 @@ describe('Update licenses', () => {
   })
 
   it('warns when the refresh itself fails', async () => {
-    // An unreadable status is counted as unchecked: only something unexpected throws.
-    refreshed.mockRejectedValue(new Error('The keychain could not be read'))
+    refreshed.mockRejectedValue(new Error('offline'))
     expect(await press()).toEqual(['warning'])
-    expect(warn).toHaveBeenCalledTimes(1)
   })
 
-  it('warns the holder, and logs it quietly, when pending licenses could not be fetched offline', async () => {
+  it('warns when pending licenses could not be fetched', async () => {
     deferred.mockRejectedValue(new Error('Network request failed'))
     refreshed.mockResolvedValue({ checked: 0, unchecked: 0 })
     expect(await press()).toEqual(['warning'])
-    expect(info).toHaveBeenCalledTimes(1)
-    expect(warn).not.toHaveBeenCalled()
-    expect(error).not.toHaveBeenCalled()
-  })
-
-  it('logs a warning when pending licenses could not be fetched for another reason', async () => {
-    deferred.mockRejectedValue(new Error('The issuer answered nonsense'))
-    refreshed.mockResolvedValue({ checked: 0, unchecked: 0 })
-    expect(await press()).toEqual(['warning'])
-    expect(warn).toHaveBeenCalledTimes(1)
-    expect(error).not.toHaveBeenCalled()
   })
 })

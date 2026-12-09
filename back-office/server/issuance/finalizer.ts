@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { secretDigest } from './protection.ts';
-import type { FinalizerOptions, FinalizationInput, PreparedFinalization } from './types.ts';
+import type { FinalizerOptions, FinalizationInput } from './types.ts';
 import { ebsiSchemaIds } from '../schemas/ebsi-schemas.ts';
 
 /** Years a licence is valid unless its issuer says otherwise (NBÚ certification scheme, 5.1). */
@@ -49,55 +49,6 @@ export function certificateFinalizer(options: FinalizerOptions) {
   }
 
   /**
-   * Find what finalizing a certificate needs from outside the caller's transaction: the
-   * certificate registry of its TI's TAO, and the confirmation of the TI's accreditation. Each
-   * lookup takes a connection of its own; a caller holding one in a transaction finds these first,
-   * since waiting for a second one there lets concurrent collections take every connection of the
-   * pool and wait on each other.
-   * @param certificate - The certificate to be finalized.
-   * @returns The registry and what the accreditation was confirmed for.
-   * @throws Error for a TI without a registry; trust errors when it is not accredited.
-   */
-  async function prepareCertificate(
-    certificate: FinalizationInput['certificate'],
-  ): Promise<PreparedFinalization> {
-    const issuer = certificate.issuer_did;
-    // The certificate registry of the TI's TAO keeps the record.
-    const contract = (await ledger.contractFor(issuer)).toLowerCase();
-    if (!/^0x[0-9a-f]{40}$/.test(contract))
-      throw new Error('The TI has no certificate registry to record its certificates in.');
-    const schemaId = schemaAddress(certificate.tsr_id);
-    if (ensureAccredited) {
-      await ensureAccredited(issuer, certificate.credential_type, {
-        attribute: certificate.tir_attribute_id,
-        schemaId,
-      });
-    }
-    return {
-      issuer,
-      type: certificate.credential_type,
-      attribute: certificate.tir_attribute_id,
-      schemaId,
-      contract,
-    };
-  }
-
-  /**
-   * Whether what was prepared is about this certificate's issuance still.
-   * @param prepared - What prepareCertificate found.
-   * @param certificate - The certificate as the transaction reads it.
-   * @returns True when its TI, type, accreditation and schema are the ones prepared for.
-   */
-  const sameIssuance = (
-    prepared: PreparedFinalization,
-    certificate: FinalizationInput['certificate'],
-  ) =>
-    prepared.issuer === certificate.issuer_did &&
-    prepared.type === certificate.credential_type &&
-    prepared.attribute === certificate.tir_attribute_id &&
-    prepared.schemaId === schemaAddress(certificate.tsr_id);
-
-  /**
    * Sign a holder-bound credential for collection and subsequent ledger delivery.
    *
    * @param input - Certificate row, normalized claims, holder DID and optional transaction
@@ -111,13 +62,19 @@ export function certificateFinalizer(options: FinalizerOptions) {
   async function finalizeCertificate(input: FinalizationInput) {
     const { certificate, claims, subject, client = undefined } = input;
     const issuer = certificate.issuer_did;
-    // Found before the caller's transaction when it could be, and still about this certificate.
-    const { contract, schemaId } =
-      input.prepared && sameIssuance(input.prepared, certificate)
-        ? input.prepared
-        : await prepareCertificate(certificate);
+    // The certificate registry of the TI's TAO keeps the record.
+    const contract = (await ledger.contractFor(issuer)).toLowerCase();
+    if (!/^0x[0-9a-f]{40}$/.test(contract))
+      throw new Error('The TI has no certificate registry to record its certificates in.');
     const number = certificate.licence_number;
     const id = certificate.credential_id;
+    const schemaId = schemaAddress(certificate.tsr_id);
+    if (ensureAccredited) {
+      await ensureAccredited(issuer, certificate.credential_type, {
+        attribute: certificate.tir_attribute_id,
+        schemaId,
+      });
+    }
     const issuedAt = now();
     // Validity is in whole seconds, as the JWT's nbf and exp are.
     const validFrom = certificate.valid_from ? epoch(certificate.valid_from) : epoch(issuedAt);
@@ -227,5 +184,5 @@ export function certificateFinalizer(options: FinalizerOptions) {
     // registers this tuple. A provider outage must not withhold a signed VC.
     return disclosures.length ? [jwt, ...disclosures, ''].join('~') : jwt;
   }
-  return Object.assign(finalizeCertificate, { prepare: prepareCertificate });
+  return finalizeCertificate;
 }

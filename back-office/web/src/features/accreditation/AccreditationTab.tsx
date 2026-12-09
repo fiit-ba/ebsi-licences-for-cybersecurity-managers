@@ -26,7 +26,6 @@ import TextInput from '../../shared/ui/TextInput.tsx';
 import { PLACE } from '../../shared/places.ts';
 import { Revocation, RevokeRow } from './Revocation.tsx';
 import EbsiAccreditation from './EbsiAccreditation.tsx';
-import Cosigners from './Cosigners.tsx';
 import { formatDate, formatDateTime as when, t } from '../../shared/i18n/index.ts';
 import { inLang } from '../../shared/certificates/fields.ts';
 
@@ -720,27 +719,6 @@ export default function AccreditationTab() {
                                   {t('Nová pozvánka')}
                                 </Button>
                               )}
-                              {/* A TAO changes its TIs' cosigners on its governance contract. */}
-                              {selects === 'ti' && row.kind === 'ti' && row.is_issuer && (
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  aria-expanded={
-                                    openPanel?.id === row.organization_id &&
-                                    openPanel.type === 'cosigners'
-                                  }
-                                  onClick={() =>
-                                    setOpenPanel(
-                                      openPanel?.id === row.organization_id &&
-                                        openPanel.type === 'cosigners'
-                                        ? null
-                                        : { id: row.organization_id, type: 'cosigners' },
-                                    )
-                                  }
-                                >
-                                  {t('Spolupodpisovatelia')}
-                                </Button>
-                              )}
                               {row.account && (
                                 <Button
                                   size="sm"
@@ -778,13 +756,6 @@ export default function AccreditationTab() {
                       <tr>
                         <td colSpan={5}>
                           <EbsiAccreditation organizationId={row.organization_id} />
-                        </td>
-                      </tr>
-                    )}
-                    {openPanel?.id === row.organization_id && openPanel.type === 'cosigners' && (
-                      <tr>
-                        <td colSpan={5}>
-                          <Cosigners organizationId={row.organization_id} />
                         </td>
                       </tr>
                     )}
@@ -862,10 +833,6 @@ export default function AccreditationTab() {
                               {t(
                                 'Predĺžiť, skrátiť alebo po skončení obnoviť. Certifikáty, ktoré TI vydal počas akreditácie, platia do konca svojej platnosti bez ohľadu na to, kedy akreditácia skončí.',
                               )}
-                              {row.accreditation_ended &&
-                                t(
-                                  ' Obnova po skončení ukončí na kontrakte riadenia otvorené návrhy TI na obnovenie certifikátov a jej otvorené zmeny pravidiel; rozhodnúť o nich treba znova. Pozastavenia a odňatia pokračujú.',
-                                )}
                             </div>
                             <FormActions>
                               <Button

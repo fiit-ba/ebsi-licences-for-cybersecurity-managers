@@ -5,17 +5,9 @@ import { describeError } from './describeError'
 
 const network = describeError(new TypeError('Network request failed'))
 const timeout = describeError(new Error('timeout of 30000ms exceeded'))
-// An error no cause explains is shown generically, and logged as a warning for a developer.
-const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
 const generic = describeError(new Error('Something unexpected'))
-const warned = warn.mock.calls.length
-warn.mockRestore()
 
 describe('describing an error', () => {
-  it('logs only the error it cannot explain', () => {
-    expect(warned).toBe(1)
-  })
-
   it('reads an Android connection failure as an unreachable server', () => {
     expect(network).not.toBe(generic)
     for (const message of [

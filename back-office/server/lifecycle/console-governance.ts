@@ -116,11 +116,6 @@ export function postgresConsoleGovernance(
     ledgers?: ConsoleLedgers;
     consoleRoles?: readonly string[];
     bounds?: GovernanceBounds;
-    /**
-     * The supervisory authority's DID, the cosigner in role C. The contract cannot tell who
-     * controls a cosigner's DID, so the console compares each TI's role C with it.
-     */
-    supervisorDid?: string;
   } = {},
 ) {
   const { bounds = governanceBounds() } = options;
@@ -270,7 +265,6 @@ export function postgresConsoleGovernance(
         tis,
         approver_role: 'B',
         supervisor_role: 'C',
-        supervisor_did: options.supervisorDid ?? '',
         bounds,
       };
     },
