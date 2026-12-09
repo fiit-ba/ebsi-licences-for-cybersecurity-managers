@@ -5,12 +5,12 @@ import {
   GovernanceWaiting,
 } from './governance.ts';
 import { openReason } from './reason-storage.ts';
+import { anchorDecision } from '../audit/decisions.ts';
 import { postgresRejectionDelivery } from './rejection-delivery.ts';
 import { statusActions } from './proposals.ts';
 import { lockIssuerChain } from './access.ts';
 import { appendAudit } from '../audit/journal.ts';
 import type { Pool, PoolClient } from 'pg';
-import type { StatusAction } from '../../shared/certificate-status.ts';
 import { transaction } from '../adapters/transaction.ts';
 import type { Protection } from '../issuance/protection.ts';
 import { reasonCommitment } from '../issuance/protection.ts';
@@ -18,7 +18,6 @@ import type { GovernanceActions } from './governance.ts';
 import { postgresOrganizationCancellations } from '../accreditation/cancellations.ts';
 import { raiseAlert } from './alerts.ts';
 import { reopenCase } from './reopen.ts';
-import { adoptExecution, alertExecution, anchorExecution, standingAfter } from './in-force.ts';
 
 /**
  * The TI a status case is about.
@@ -208,64 +207,113 @@ export function postgresGovernanceDelivery(
             // The revocation that follows the record of a licence revoked before it was
             // collected: the record starts suspended, and only this case revokes it on chain.
             const ledgerCatchUp = record.action === 'revoke' && record.registry_state === 'revoked';
-            // What the contract's quorum executed is in force, with this back-office's second
-            // approval or without it: the contract counts roles, and any signer may execute.
-            const settled = result.state === 'executed' && (!phase || phase === 'reconcile');
-            const applied =
-              settled &&
+            const canApply =
+              (!phase || phase === 'reconcile') &&
+              record.decision === 'approved' &&
               (statusActions(record.registry_state).includes(record.action) || ledgerCatchUp);
             await client.query(
               `
               UPDATE licence_status_proposals SET onchain_proposal_id = $2, onchain_contract = $3,
                 onchain_chain_id = $4, onchain_state = $5, delivery_attempted_at = clock_timestamp(), delivery_failed = false,
                 delivery_uncertain = false, blocked_by_proposal = NULL,
-                applied_at = CASE WHEN $6::boolean THEN clock_timestamp() END,
+                applied_at = CASE WHEN $5 = 'executed' AND $6::boolean THEN clock_timestamp() END,
                 closed_at = CASE WHEN $5 IN ('cancelled', 'expired') THEN clock_timestamp() END,
                 withdrawal_completed_at = CASE WHEN withdrawal_requested_at IS NOT NULL
                   AND $5 IN ('cancelled', 'expired') THEN clock_timestamp() END
               WHERE id = $1
             `,
-              [id, result.id, contract, governance.chainId, result.state, settled],
+              [id, result.id, contract, governance.chainId, result.state, canApply],
             );
-            if (applied) await adoptExecution(client, record);
-            if (applied && !ledgerCatchUp)
-              await anchorExecution(client, protection, record, {
-                onchainId: result.id,
-                note: privateReason.note,
-              });
-            if (settled && (record.decision !== 'approved' || withdrawing))
-              await alertExecution(client, {
-                organizationId: target.issuer_id,
-                contract,
-                onchainId: result.id,
-                action: record.action,
+            if (result.state === 'executed' && canApply) {
+              // A later decision may already have changed the standing again.
+              // Invalidate the observation and let the ledger reader refresh it.
+              await client.query(
+                `
+                UPDATE registered_licences SET local_standing = $2, ledger_standing = NULL, ledger_observed_at = NULL,
+                  ledger_observation_invalidated_at = clock_timestamp() WHERE id = $1
+              `,
+                [
+                  record.licence_id,
+                  record.action === 'suspend'
+                    ? 'suspended'
+                    : record.action === 'revoke'
+                      ? 'revoked'
+                      : 'active',
+                ],
+              );
+              if (record.action === 'reinstate' || record.action === 'revoke')
+                await client.query(
+                  'UPDATE licence_emergency_suspensions SET applied_at=clock_timestamp() WHERE licence_id=$1 AND applied_at IS NULL',
+                  [record.licence_id],
+                );
+            }
+            if (result.state === 'executed' && canApply && !ledgerCatchUp) {
+              const authorNames = (
+                await client.query(
+                  'SELECT id,username FROM operator_accounts WHERE id=ANY($1::int[])',
+                  [[record.proposed_by, record.decided_by]],
+                )
+              ).rows;
+              const applied = (
+                await client.query('SELECT applied_at FROM licence_status_proposals WHERE id=$1', [
+                  id,
+                ])
+              ).rows[0];
+              await anchorDecision(client, protection, {
+                kind: 'status_change',
+                certificate: record.licence_id,
                 credentialId: record.credential_id,
-                stopped: withdrawing,
+                proposal: id,
+                decision: {
+                  certificate: record.licence_id,
+                  credential_id: record.credential_id,
+                  proposal: id,
+                  action: record.action,
+                  from_state: record.registry_state,
+                  to_state:
+                    record.action === 'suspend'
+                      ? 'suspended'
+                      : record.action === 'revoke'
+                        ? 'revoked'
+                        : 'active',
+                  proposed_by:
+                    authorNames.find((row) => row.id === record.proposed_by)?.username ?? null,
+                  approved_by:
+                    authorNames.find((row) => row.id === record.decided_by)?.username ?? null,
+                  reason_code: record.reason_code,
+                  reason_note: privateReason.note,
+                  reason_hash: record.reason_hash.toString('hex'),
+                  onchain_proposal_id: result.id,
+                  decided_at: applied.applied_at,
+                },
               });
-            if (
-              applied ||
-              record.onchain_state !== result.state ||
-              record.onchain_proposal_id !== result.id
-            ) {
-              const event = applied
-                ? 'status.change_applied'
-                : result.state === 'cancelled'
-                  ? 'governance.cancelled'
-                  : result.state === 'expired'
-                    ? result.overtaken
-                      ? 'governance.overtaken'
-                      : 'governance.expired'
-                    : 'governance.progress';
+            }
+            if (record.onchain_state !== result.state || record.onchain_proposal_id !== result.id) {
+              const event =
+                result.state === 'executed' && canApply
+                  ? 'status.change_applied'
+                  : result.state === 'cancelled'
+                    ? 'governance.cancelled'
+                    : result.state === 'expired'
+                      ? result.overtaken
+                        ? 'governance.overtaken'
+                        : 'governance.expired'
+                      : 'governance.progress';
               await appendAudit(client, {
                 event,
                 credentialId: record.credential_id,
                 proposalId: id,
                 detail: {
                   action: record.action,
-                  ...(applied
+                  ...(result.state === 'executed' && canApply
                     ? {
                         from_state: record.registry_state,
-                        to_state: standingAfter[record.action as StatusAction],
+                        to_state:
+                          record.action === 'suspend'
+                            ? 'suspended'
+                            : record.action === 'revoke'
+                              ? 'revoked'
+                              : 'active',
                       }
                     : {}),
                   onchain_proposal_id: result.id,
@@ -346,19 +394,7 @@ export function postgresGovernanceDelivery(
             }
             if (error instanceof GovernanceOvertaken) {
               // Done, not failed: the certificate already has the standing this case asked for,
-              // or is revoked. Close it without retrying. Where the ledger got there without this
-              // back-office, its standing is taken over, or the licence would read as valid for good.
-              const ledger = ['none', 'active', 'suspended', 'revoked'][Number(error.standing)];
-              if (
-                ledger === 'revoked' ||
-                (ledger === 'suspended' && record.registry_state === 'active')
-              )
-                await client.query(
-                  `UPDATE registered_licences SET local_standing = $2, ledger_standing = NULL,
-                     ledger_observed_at = NULL, ledger_observation_invalidated_at = clock_timestamp()
-                   WHERE id = $1 AND local_standing <> $2`,
-                  [record.licence_id, ledger],
-                );
+              // or is revoked. Close it without retrying.
               await client.query(
                 `UPDATE licence_status_proposals SET delivery_attempted_at = clock_timestamp(),
                   delivery_failed = false, delivery_uncertain = false, closed_at = clock_timestamp(),
@@ -373,7 +409,7 @@ export function postgresGovernanceDelivery(
                 proposalId: id,
                 detail: {
                   action: record.action,
-                  standing: ledger,
+                  standing: ['none', 'active', 'suspended', 'revoked'][Number(error.standing)],
                   chain_id: governance.chainId,
                   contract,
                 },

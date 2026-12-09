@@ -2,7 +2,6 @@ import { useCallback, useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MessageContext } from '@app/context/UserMessage.context'
 import { SCREEN } from '@shared/constants/screens'
-import { useSecretScreen } from '@shared/hooks/useSecretScreen'
 import { shuffleArray } from '@shared/utils/shuffleArray'
 import LocalStorageService, { STORAGE_KEYS } from '@infrastructure/storage'
 import { setActiveProfile } from '@infrastructure/organization/OrganizationService'
@@ -14,7 +13,6 @@ const useSecurityPhraseConfirmScreen = ({
   navigation,
 }: SecurityPhraseConfirmScreenProps): SecurityPhraseConfirmScreenViewProps => {
   const { t } = useTranslation(SCREEN.SecurityPhraseConfirm)
-  useSecretScreen(SCREEN.SecurityPhraseConfirm)
   const { showMessage } = useContext(MessageContext)
   const { mneumonic = '', derivationPath = '' } = route.params || {}
   const originalSeed = mneumonic.split(' ')

@@ -70,10 +70,7 @@ the governance contract serves the TAO that accredited the issuing TI in the Tru
 Issuers Registry. It reads the record through `effectiveStatus`, and accepts a licence only
 when its standing is valid, the governance contract counts its TI as accredited now (the
 Trusted Issuers Registry and the end its TAO stated) and the clock is within its dates; an
-accreditation it could not check is not valid. It judges the TI by the accreditation the
-licence names in its `termsOfUse`, which must be in the TI's own record there. One the TI had
-before, revoked since, stays in the registry and does not end the licences issued under a
-later one.
+accreditation it could not check is not valid.
 
 ## Product and security boundaries
 
@@ -131,17 +128,10 @@ later one.
   limit passes twice the median of the same call's last 20 sends on this installation raises
   an alert, and the transaction is still sent. Gas depends on the installation (the trust
   chain's depth, the accreditations stored in the Trusted Issuers Registry, the DID
-  documents' keys), so a call is compared with its own history: an opened or executed status
-  decision with those of the same action, since only a reinstatement reads the trust chain.
-  Figures measured elsewhere, such as the table in `contracts/README.md`, are not used.
+  documents' keys), so a call is compared with its own history. Figures measured elsewhere,
+  such as the table in `contracts/README.md`, are not used.
 - Live role removal, account deactivation and ancestor revocation invalidate access.
   Human four-eyes approval is independent of contract role quorum.
-- The back office never executes a decision on chain before a second person approved it, but the
-  contract counts roles: a TI key and the supervisory authority's are a quorum too, and any signer
-  may execute. A case executed that way is in force on the ledger, so the back office takes its
-  standing over, records it without an approver (a rejection that came too late stays on record)
-  and alerts the TI. A case that finds the licence already suspended or revoked on the registry
-  takes that standing over as well.
 - Ordinary lifecycle authority is registry-wide, not per TI. Every issuer, status
   manager and auditor reads every TI's certificates, and any two different status
   managers can propose and approve a suspension, revocation or reinstatement of any
@@ -169,10 +159,7 @@ later one.
   nonce, state and deadline remain bound. A holder's refusal (OpenID4VP error
   response `access_denied`, accepted only after the request object was fetched) is
   such a terminal answer, read as `declined`; error responses carry no proof, so
-  anyone who saw the QR code could also send one. A holder may withdraw a presentation
-  later, by its nonce, of which only the digest is kept: the disclosed attributes are
-  erased at once instead of at their deadline, the verdict and its evidence stay, and
-  every reader gets `withdrawn_at`. Registry fetches and DCQL claim
+  anyone who saw the QR code could also send one. Registry fetches and DCQL claim
   paths are bounded; invalid envelopes do not expose attributes.
 - Lifecycle decisions commit during provider outages. Execution requires a confirmed
   matching contract outcome. Retained signed transactions stay pinned to their

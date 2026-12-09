@@ -351,40 +351,6 @@ export function gasAlertThreshold(history: readonly bigint[], factor = 2) {
   return { usual, above: (usual * BigInt(Math.round(factor * 100))) / 100n };
 }
 
-/**
- * The last sends of the same call on this installation, read from the signed transactions kept.
- *
- * Of the status decisions only a reinstatement asks up the trust chain whether the TI is
- * accredited, when proposed and when executed, so it needs much more gas. Such a call is the
- * same one only for the same action: the third argument of `proposeAction`, the case's for
- * `execute`.
- * @param database - PostgreSQL executor.
- * @param intentId - The call's committed signing intent.
- * @returns At most 20 signed transactions, newest first, without this one.
- * @throws Database errors.
- */
-export async function lastSends(database: Pick<Pool, 'query'>, intentId: string) {
-  const { rows } = await database.query<{ raw_transaction: string }>(
-    `WITH calls AS (
-       SELECT i.id, i.raw_transaction, i.consumed_at, CASE i.contract_function
-         WHEN 'proposeAction' THEN substr(i.calldata, 139, 64)
-         WHEN 'execute' THEN (SELECT p.action FROM licence_status_proposals p
-           WHERE p.onchain_proposal_id=('x' || right(i.calldata, 16))::bit(64)::bigint
-             AND lower(p.onchain_contract)=lower(i.contract) AND p.onchain_chain_id=i.chain_id
-           LIMIT 1)
-         END AS action
-       FROM ledger_signing_intents i
-       WHERE i.contract_function=(SELECT contract_function FROM ledger_signing_intents WHERE id=$1)
-     )
-     SELECT raw_transaction FROM calls
-     WHERE id<>$1 AND raw_transaction IS NOT NULL
-       AND action IS NOT DISTINCT FROM (SELECT action FROM calls WHERE id=$1)
-     ORDER BY consumed_at DESC LIMIT 20`,
-    [intentId],
-  );
-  return rows.map((row) => Transaction.from(row.raw_transaction));
-}
-
 /** Purpose-bound ledger signer that journals each outbound signature and retains uncertain bytes. */
 class AuditedLedgerSigner extends AbstractSigner {
   readonly signer: Signer;
@@ -472,9 +438,15 @@ class AuditedLedgerSigner extends AbstractSigner {
   ) {
     if (gasLimit === undefined || gasLimit === null) return;
     try {
-      const lately = await lastSends(this.database, intentId);
+      // The limits the same call was signed with lately, read from the signed transactions kept.
+      const { rows } = await this.database.query<{ raw_transaction: string }>(
+        `SELECT raw_transaction FROM ledger_signing_intents
+         WHERE contract_function=$1 AND id<>$2 AND raw_transaction IS NOT NULL
+         ORDER BY consumed_at DESC LIMIT 20`,
+        [functionName, intentId],
+      );
       const threshold = gasAlertThreshold(
-        lately.map((sent) => sent.gasLimit),
+        rows.map((row) => Transaction.from(row.raw_transaction).gasLimit),
         Number(process.env.PLR_GOVERNANCE_GAS_ALERT_FACTOR ?? 2),
       );
       if (threshold === undefined || BigInt(gasLimit) <= threshold.above) return;

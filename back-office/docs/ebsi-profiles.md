@@ -27,14 +27,6 @@ A holder who declines answers with the OpenID4VP error response `access_denied`
 result status `declined`, for the console, mobile and relying-party readers alike.
 It is the request's one answer, like a presentation, and needs a request object
 that was fetched; other error codes are refused.
-
-OpenID4VP has no way to take a presentation back, so the signed request object carries a
-parameter of this profile, `presentation_withdrawal_uri` (`/auth/withdraw_presentation` at the
-`response_uri`'s origin). The Wallet sends it the form field `nonce`, the request object's nonce
-it answered: every fetch of a request object gets its own, so only that Wallet and the
-verification service know it. The answer is `200 {}`, also for a repeated call, `404` with
-`unknown_presentation`, or `400` with `invalid_request`. Wallets that do not know the parameter
-ignore it, and the Wallet tells its holder before sharing when a verifier does not offer it.
 [Official access control](https://hub.ebsi.eu/api/access-control).
 
 DID history reads use `valid-at`; a failed historical lookup never falls back to

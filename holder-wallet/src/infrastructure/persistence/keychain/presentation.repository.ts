@@ -3,12 +3,7 @@ import type { PresentationData } from '@infrastructure/openid/types'
 import { NO_KEYCHAIN_ERROR, readWallet, writeWallet } from './keychain.adapter'
 import { addActionLog } from './history.repository'
 
-/**
- * Keep a presentation the verifier took; false when it is kept already.
- * @param signedVpToken - The signed presentation, as sent.
- * @param withdrawalUri - Where the verifier takes its withdrawal, when it does.
- */
-export const savePresentation = async (signedVpToken: string, withdrawalUri?: string): Promise<boolean> => {
+export const savePresentation = async (signedVpToken: string): Promise<boolean> => {
   const payload = decodeJwt(signedVpToken) as any
   const vp = payload?.vp
   const credentials = Array.isArray(vp?.verifiableCredential)
@@ -54,7 +49,6 @@ export const savePresentation = async (signedVpToken: string, withdrawalUri?: st
     credential: signedVpToken,
     credentialTypes,
     credentialCount: credentials.length,
-    ...(withdrawalUri && { withdrawalUri }),
   }
   wallet.presentations = [...(wallet.presentations ?? []), presentation]
   addActionLog(wallet, 'Presentation emitted', presentation.id, verifier, timestamp, new Date(timestamp))
@@ -70,7 +64,6 @@ export const getPresentationList = async () => {
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
 }
 
-/** Mark presentations withdrawn, once their verifiers know (app/openid/withdrawPresentations.ts). */
 export const revokePresentations = async (itemIds: Array<Date | string>): Promise<string[]> => {
   const requested = new Set(itemIds.map(String))
   if (!requested.size) return []

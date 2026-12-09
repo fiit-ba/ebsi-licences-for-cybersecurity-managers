@@ -2,13 +2,13 @@ const localeSK = {
   TITLE: 'Prezentácie',
   PLACEHOLDER_TITLE: 'Prezentácie',
   PLACEHOLDER_TEXT:
-    'Tu sa zobrazia licencie, ktoré ste predložili. Keď prístup k údajom odvoláte, overovacia služba ich vymaže a overovateľ sa to dozvie.',
+    'Tu sa zobrazia licencie, ktoré ste predložili a ktoré sú stále platné. Prístup k nim môžete odvolať, takže sami rozhodujete, kto má k vašim údajom prístup a ako dlho.',
   SCAN_QR: 'Skenovať QR kód',
   CREDENTIAL_DETAILS_ISSUER: 'Organizácia',
   INFORMATION: 'Zdieľané údaje',
   DATE: 'Dátum',
   ORGANIZATIONS: 'Organizácie',
-  SUCCESS_MESSAGE: 'Prístup je odvolaný. Overovacia služba už predložené údaje nemá.',
+  SUCCESS_MESSAGE: 'Prezentácia bola odvolaná',
   CREDENTIAL: 'Licencia: ',
   PRESENTED: 'Predložené',
   ACTIVE_PRESENTATIONS: 'Aktívne prezentácie',
@@ -20,10 +20,7 @@ const localeSK = {
   SELECT_ALL: 'Vybrať všetky',
   ALL_SELECTED: 'Všetky vybrané',
   NO_ACTIVE_PRESENTATIONS: 'Nemáte žiadne aktívne prezentácie.',
-  ERROR_MESSAGE:
-    'Vybrané prezentácie sa nepodarilo odvolať, overovateľ sa o tom nedozvedel. Skontrolujte pripojenie a skúste to znova.',
-  UNSUPPORTED_MESSAGE:
-    'Overovateľ vybraných prezentácií neprijíma odvolanie z aplikácie. O vymazanie údajov ho požiadajte priamo.',
+  ERROR_MESSAGE: 'Niektoré prezentácie sa nepodarilo odvolať. Skúste to znova.',
   PRESENTED_AT: 'Predložené {{date}}',
   VERIFIER: 'Overovateľ',
   PRESENTATION_ID: 'ID prezentácie',

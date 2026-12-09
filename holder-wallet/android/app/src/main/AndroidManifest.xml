@@ -1,14 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!--
        Removes obsolete storage and overlay permissions for the modern Android runtime. -->
   <uses-permission android:name="android.permission.CAMERA"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.VIBRATE"/>
-  <!--
-       expo-screen-capture asks for the holder's pictures to notice screenshots. The wallet only
-       blocks them, on the recovery phrase screens, which needs no permission. -->
-  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
-  <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
   <queries>
     <intent>
       <action android:name="android.intent.action.VIEW"/>

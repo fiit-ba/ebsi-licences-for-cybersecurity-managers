@@ -187,22 +187,15 @@ const useRequestPresentationModal = (props: RequestPresentationModalProps) => {
     else if (selectionComplete) accept()
   }
   const choose = (id: string, index: number) => setChosen((current) => ({ ...current, [id]: index }))
-  const description = !showSelectCredentials
-    ? [
-        requestPresentationModalI18nKeys.DESCRIPTION,
-        props.modalProps.withdrawable
-          ? requestPresentationModalI18nKeys.WITHDRAWABLE
-          : requestPresentationModalI18nKeys.NOT_WITHDRAWABLE,
-      ]
-        .map((key) => t(key))
-        .join(' ')
-    : t(
-        showFields
-          ? requestPresentationModalI18nKeys.FIELDS_DESCRIPTION
-          : single
-            ? requestPresentationModalI18nKeys.SELECT_ONE
-            : requestPresentationModalI18nKeys.SELECT_CREDENTIAL_DESCRIPTION,
-      )
+  const description = t(
+    !showSelectCredentials
+      ? requestPresentationModalI18nKeys.DESCRIPTION
+      : showFields
+        ? requestPresentationModalI18nKeys.FIELDS_DESCRIPTION
+        : single
+          ? requestPresentationModalI18nKeys.SELECT_ONE
+          : requestPresentationModalI18nKeys.SELECT_CREDENTIAL_DESCRIPTION,
+  )
   return {
     title: t(requestPresentationModalI18nKeys.TITLE),
     description,

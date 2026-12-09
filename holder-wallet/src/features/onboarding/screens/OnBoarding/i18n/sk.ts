@@ -9,7 +9,7 @@ const localeSK = {
     'Naskenujte QR kód a uložte si licencie vydané dôveryhodnými organizáciami. Rovnako postupujte, keď od vás organizácia žiada údaje - sami rozhodnete, čo jej sprístupníte.',
   THIRD_SCREEN_TITLE: 'Odvolanie prístupu',
   THIRD_SCREEN_SUBTITLE:
-    'Keď už nechcete s inštitúciou zdieľať údaje, jej prístup odvoláte v zozname prezentácií v spodnom navigačnom menu. Overovacia služba vtedy údaje vymaže a overovateľ sa to dozvie.',
+    'Keď už nechcete s inštitúciou zdieľať údaje, jej prístup odvoláte v zozname prístupov. Nájdete ho v spodnom navigačnom menu.',
   // Verifying someone else's certificate (features/verification/screens/Verify)
   FOURTH_SCREEN_TITLE: 'Overenie licencie',
   FOURTH_SCREEN_SUBTITLE:

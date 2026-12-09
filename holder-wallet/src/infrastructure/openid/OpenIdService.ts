@@ -27,7 +27,6 @@ import {
   postDeferredCredentialRequest,
   postNonceRequest,
   postPresentationResponse,
-  postPresentationWithdrawal,
   postTokenRequest,
 } from './openid.client'
 import { decodeJwtHeader, decodeJwtPayload } from './openidJwt.adapter'
@@ -289,20 +288,6 @@ class OpenId {
       const response = await postPresentationResponse(request.response_uri, data)
       return response.status >= 200 && response.status < 300
     } catch {
-      return false
-    }
-  }
-
-  /**
-   * Tell the verifier the holder withdraws what was presented for the request with this nonce.
-   * True when it holds the data no more: erased now, or it knows no such presentation.
-   */
-  async withdrawPresentation({ uri, nonce }: { uri: string; nonce: string }): Promise<boolean> {
-    try {
-      const { status, data } = await postPresentationWithdrawal(uri, new URLSearchParams({ nonce }).toString())
-      return status === 200 || (status === 404 && data?.error === 'unknown_presentation')
-    } catch (error: any) {
-      console.warn('[wallet] the verifier was not told of the withdrawal:', error?.message ?? error)
       return false
     }
   }

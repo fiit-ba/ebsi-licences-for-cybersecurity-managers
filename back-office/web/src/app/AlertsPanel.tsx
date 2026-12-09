@@ -91,16 +91,6 @@ export function alertText(alert) {
             'Rozhodnutie #{0} ({1}) o certifikáte {2} na ledgeri vypršalo; rozhodnúť treba znova.',
             [d.onchain_proposal_id, action, d.credential_id],
           );
-    case 'case_executed':
-      return d.stopped
-        ? t(
-            'Rozhodnutie #{0} ({1}) o certifikáte {2} sa na ledgeri vykonalo skôr, než ho zastavilo zamietnutie alebo stiahnutie v back-office. Platí; zmení ho len nové rozhodnutie.',
-            [d.onchain_proposal_id, action, d.credential_id],
-          )
-        : t(
-            'Rozhodnutie #{0} ({1}) o certifikáte {2} sa na ledgeri vykonalo podpismi kvóra bez schválenia druhým správcom statusov v back-office. Platí; zmení ho len nové rozhodnutie.',
-            [d.onchain_proposal_id, action, d.credential_id],
-          );
     case 'orphan_closed':
       return (
         t(

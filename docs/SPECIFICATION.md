@@ -479,14 +479,12 @@ Every license, case and immediate suspension of a TI goes to its TAO's pair.
 - A binding `did:key` per issuer, derived from the phrase (HKDF); it signs the proof at issuance and the presentations
 - Receiving a credential offer through OpenID4VCI 1.0 (pre-authorized code with `tx_code`, a nonce from the Nonce Endpoint)
 - Creating a Verifiable Presentation through OpenID4VP 1.0 with the holder's consent; the request is a DCQL query, the fields the verifier requires are locked, the others the holder shares only by choice (SD-JWT). A refusal is reported to the verifier at once (`access_denied`)
-- Withdrawing a presentation sent through OpenID4VP: the verification service is asked to erase the disclosed data, and the wallet marks the presentation withdrawn only once it has. Before sharing, the holder is told whether the verifier takes a withdrawal; what the verifier noted down meanwhile cannot be taken back
 - Phone-to-phone presentation according to the W3C VC-API, through a local server on the phone, encrypted and without the back-office; both phones must be on the same Wi-Fi
 - Verifier: the same application verifies a license itself, reading the DIDR, TIR, TSR, the Proxy Factory and the registry through the EBSI Ledger API
 - Reads the status of stored licenses from the registry the license names, after checking that it belongs to the license's TAO
 - Encrypted backup of the licenses in the back-office, without the holder's DID; restoring from the phrase brings back the same DID and the licenses. When the back-office is unavailable, a restore changes nothing and reports maintenance
 - Organization profile: a TI can issue licenses straight from the wallet; the sign-in with the account password lasts 15 minutes and ends when the wallet locks
 - Locking: going to the background locks the wallet on every screen
-- The security phrase is shown once, at registration; the wallet does not store it, and its screens cannot be captured in a screenshot or a recording
 
 **Holder onboarding:** the holder needs no registration in EBSI. Steps: install the wallet → set a PIN → generate the security phrase and from it the DID and keys → store them in the device's secure storage (iOS Keychain, Android Keystore). On a new phone, the wallet is restored from the phrase.
 
@@ -527,7 +525,6 @@ Every license, case and immediate suspension of a TI goes to its TAO's pair.
 - Holder binding, replay protection
 - Connecting to the holder's wallet according to the W3C VC-API after scanning its QR code
 - Accepting the holder's refusal (OpenID4VP `access_denied`) as the final answer to a request
-- Accepting the holder's withdrawal of a presentation (`presentation_withdrawal_uri` in the request object, an addition of this profile): the disclosed data are erased at once instead of at their deadline, the result and its evidence stay, and the verifier sees when it was withdrawn
 
 **Output states:** `VALID`, `SUSPENDED`, `REVOKED`, `EXPIRED`, `NOT_YET_VALID`, `UNTRUSTED_ISSUER`, `INVALID_SIGNATURE`, `STATUS_UNAVAILABLE`, `INDETERMINATE`; a request the holder refused ends as `declined`.
 
@@ -537,7 +534,7 @@ Every license, case and immediate suspension of a TI goes to its TAO's pair.
 - → Holder's wallet: W3C VC-API
 
 **Incoming communication:**
-- ← Holder Wallet: OID4VP (`direct_post`), the withdrawal of a presentation, a response according to the W3C VC-API
+- ← Holder Wallet: OID4VP (`direct_post`), a response according to the W3C VC-API
 
 **Interfaces:** the Verify tab in the console (verifier role), the QR/mobile flow, the Verifier API with a key for external systems (verifying one credential, an OID4VP request, connecting to a wallet's invitation), the verifier in the wallet. Verifiers are not registered: the request carries the registry's DID as the technical verifier and does not name the party asking.
 

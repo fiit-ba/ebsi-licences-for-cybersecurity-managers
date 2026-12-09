@@ -111,7 +111,6 @@ export function credentialEvaluator(options: EvaluationOptions) {
       try {
         await registry.trust(
           signed.issuer,
-          vc.termsOfUse,
           schemas[0]?.id ?? '',
           outcome.types,
           +now,

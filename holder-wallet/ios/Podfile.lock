@@ -78,8 +78,6 @@ PODS:
     - ExpoModulesJSI
   - ExpoNetwork (57.0.3):
     - ExpoModulesCore
-  - ExpoScreenCapture (57.0.4):
-    - ExpoModulesCore
   - ExpoSplashScreen (57.0.10):
     - ExpoModulesCore
   - ExpoSystemUI (57.0.4):
@@ -2298,7 +2296,6 @@ DEPENDENCIES:
   - ExpoModulesJSI (from `../node_modules/expo-modules-jsi/apple`)
   - ExpoModulesWorklets (from `../node_modules/expo-modules-core/ExpoModulesWorklets.podspec`)
   - ExpoNetwork (from `../node_modules/expo-network/ios`)
-  - ExpoScreenCapture (from `../node_modules/expo-screen-capture/ios`)
   - ExpoSplashScreen (from `../node_modules/expo-splash-screen/ios`)
   - ExpoSystemUI (from `../node_modules/expo-system-ui/ios`)
   - ExpoWebBrowser (from `../node_modules/expo-web-browser/ios`)
@@ -2431,8 +2428,6 @@ EXTERNAL SOURCES:
     :podspec: "../node_modules/expo-modules-core/ExpoModulesWorklets.podspec"
   ExpoNetwork:
     :path: "../node_modules/expo-network/ios"
-  ExpoScreenCapture:
-    :path: "../node_modules/expo-screen-capture/ios"
   ExpoSplashScreen:
     :path: "../node_modules/expo-splash-screen/ios"
   ExpoSystemUI:
@@ -2640,7 +2635,6 @@ SPEC CHECKSUMS:
   ExpoModulesJSI: ded9f4c72f35fc9400ad85506a94acdd87b2b23b
   ExpoModulesWorklets: 44a66395ccb9c5683d06fcbfb6b1cc01df62d423
   ExpoNetwork: cc1e19135ba0756bcaaae8b4acc08db427309306
-  ExpoScreenCapture: 9895600e6d3aeeadbdfd776f8d7b309b8fd33a33
   ExpoSplashScreen: 856060f5724dc4fca4d69a2d18a161e3baa37019
   ExpoSystemUI: 05ee8d4aaba1b6af330f3621e19b39ff9f21e718
   ExpoWebBrowser: a4d7c382116fbe33c1ec7f60293f02b7e97042e4

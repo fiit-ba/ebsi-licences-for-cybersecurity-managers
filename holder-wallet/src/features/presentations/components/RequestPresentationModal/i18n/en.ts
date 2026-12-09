@@ -5,10 +5,7 @@ import localeSK from '@features/presentations/components/RequestPresentationModa
 const localeEN: typeof localeSK = {
   TITLE: 'Present licenses',
   DESCRIPTION:
-    'You have been asked to present verifiable data from your licenses. Choose below which licenses to present; the verifier sees only the data you give it.',
-  WITHDRAWABLE:
-    'You can revoke access to the presented data later in the list of presentations; what the verifier has written down by then cannot be taken back.',
-  NOT_WITHDRAWABLE: 'This verifier does not accept revocation of access from the app.',
+    'You have been asked to present verifiable data from your licenses. Choose below which licenses to present; the verifier sees only the data you give it. You can revoke access to presented data at any time in the list of presentations.',
   SELECT_CREDENTIAL_DESCRIPTION:
     'Choose the required number of licenses. The counter shows how many still need to be selected:',
   SELECTED_COUNT: 'Selected: {{selected}} of {{required}}',

@@ -50,8 +50,6 @@ export type VerificationResult = {
   checks: Record<string, boolean | null>
   credentials: CredentialEvidence[]
   attributes_until: string | null
-  /** When the holder withdrew the presentation in the wallet, which erased the attributes. */
-  withdrawn_at?: string | null
   created_at: string
 }
 // `declined`: the holder refused in the wallet (OpenID4VP access_denied).

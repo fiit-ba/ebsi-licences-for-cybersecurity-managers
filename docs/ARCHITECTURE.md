@@ -265,13 +265,12 @@ Atest Wallet is the registry's own mobile application for Android and iOS (React
 - **Identity from a 12-word security phrase.** The same phrase yields the same `did:key` (EBSI profile, codec `jwk_jcs-pub`) on any phone. This DID is never sent to anyone and is not registered in the DID Registry.
 - **A binding key per issuer.** The wallet derives a separate binding `did:key` from the phrase for each issuer (HKDF). It signs the proof at issuance and the presentations. It leads neither to the wallet's DID nor to the binding key used with another issuer, so licenses from different issuers cannot be linked through a key.
 - **Receiving and showing licenses.** Licenses arrive via OID4VCI 1.0. The wallet shows their content, labelled by the license's schema, and their standing, which it reads from the license's registry through the EBSI Ledger API after checking that the registry is its TAO's. It keeps a history of events.
-- **Presenting via OID4VP 1.0**, after the holder consents. The request is a DCQL query: the fields the verifier requires are locked, and the others are shared only if the holder ticks them. A holder who declines tells the verifier at once. A holder who later withdraws the presentation has the disclosed data erased by the verification service; the result stays, and the verifier sees that it was withdrawn.
+- **Presenting via OID4VP 1.0**, after the holder consents. The request is a DCQL query: the fields the verifier requires are locked, and the others are shared only if the holder ticks them. A holder who declines tells the verifier at once.
 - **Presenting phone to phone** according to the W3C VC-API. A small server runs on the holder's phone, the exchange is encrypted end to end and the back-office takes no part. Both phones must be on the same Wi-Fi.
 - **Verifying licenses itself.** Two options. Online, through the registry's verifier (OID4VP). Offline, phone to phone, reading DIDR, TIR, TSR, the Proxy Factory and the registry directly.
 - **Encrypted backup.** The backup is kept in the back-office and carries no DID. Restoring from the phrase brings back the same DID and the licenses. When the back-office is unavailable, a restore changes nothing and tells the holder that the services are under maintenance.
 - **Organization profile.** A TI can issue licenses straight from the wallet, after signing in with its account password; the sign-in lasts 15 minutes and ends when the wallet locks.
 - **Locking.** Going to the background locks the wallet on every screen.
-- **Security phrase.** It is shown once, at registration, and is not stored. Its screens cannot be captured in a screenshot or a recording.
 
 The keys are stored in the device's secure storage (iOS Keychain, Android Keystore). A production connection to the EUDI Wallet, if needed, must follow the current national wallet profile and the applicable Attestation Rulebook.
 

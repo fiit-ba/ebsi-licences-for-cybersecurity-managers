@@ -6254,11 +6254,6 @@ expo-network@~57.0.3:
   resolved "https://registry.yarnpkg.com/expo-network/-/expo-network-57.0.3.tgz#47b8350a24115158b2ee0b9d71c08cd0257b39b6"
   integrity sha512-sxBTB5VS24GASXMFMpcgg4jZB4VVELl/b3TCR0joLfzp4g/PkFhQwvKnyAahuheykw605wZe6YGBDyR8Ixa7mA==
 
-expo-screen-capture@~57.0.4:
-  version "57.0.4"
-  resolved "https://registry.yarnpkg.com/expo-screen-capture/-/expo-screen-capture-57.0.4.tgz#c24435e5b8ac29cde7c0ee40eb24dc2b02d7badf"
-  integrity sha512-08+bHhNnEKABCNB687LMYQPhVL200exgCqNdHnEkAo0UyS+SN8k+lh9w9bJ+tAmYpGa76o+hRYMqwpv7oBPEOA==
-
 expo-server@^57.0.3:
   version "57.0.3"
   resolved "https://registry.yarnpkg.com/expo-server/-/expo-server-57.0.3.tgz#02e038a85453f1f4eb00024256b4b3cab949cace"

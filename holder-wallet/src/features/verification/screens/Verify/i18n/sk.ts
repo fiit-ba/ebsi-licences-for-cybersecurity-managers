@@ -54,8 +54,6 @@ const localeSK = {
   ATTRIBUTES_BAD_SIGNATURE: 'Nezobrazujú sa — podpis neplatí, údaje nemožno pripísať vydavateľovi.',
   ATTRIBUTES_NOT_HOLDER: 'Nezobrazujú sa — licenciu nepredložil jej držiteľ.',
   ATTRIBUTES_GONE: 'Už sa nezobrazujú — uchovávajú sa len krátko po overení (komponent 1.2).',
-  ATTRIBUTES_WITHDRAWN:
-    'Držiteľ {{date}} odvolal sprístupnenie údajov a tie sa vymazali. Výsledok a dôkazy k nemu zostávajú.',
   ATTRIBUTES_NOT_REACHED: 'Nezobrazujú sa — overenie sa k nim nedostalo.',
   VALID_FROM: 'Platná od',
   VALID_UNTIL: 'Platná do',

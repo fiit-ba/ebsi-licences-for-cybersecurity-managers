@@ -41,10 +41,6 @@ export const postAuthorizationResponse = (url: string, data?: string) =>
 export const postPresentationResponse = (url: string, data: string) =>
   axios.post(url, data, { ...formOptions, maxRedirects: 0, timeout: TIMEOUT_MS })
 
-// The holder's withdrawal of a presentation; the caller reads a refusal from its status.
-export const postPresentationWithdrawal = (url: string, data: string) =>
-  axios.post(url, data, { ...formOptions, maxRedirects: 0, timeout: TIMEOUT_MS, validateStatus: () => true })
-
 // OpenID4VCI 1.0 Nonce Endpoint: a POST without a body.
 export const postNonceRequest = async <T>(url: string): Promise<T> =>
   (await axios.post(url, undefined, { timeout: TIMEOUT_MS })).data

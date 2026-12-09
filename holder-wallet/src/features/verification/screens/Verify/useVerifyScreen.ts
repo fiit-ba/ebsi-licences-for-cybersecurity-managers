@@ -21,12 +21,7 @@ import VerifyI18nKeys from './i18n/keys'
 import { useQrSide } from '@shared/hooks/useQrSide'
 import { TabAccentContext } from '@shared/components/TabBarIcon'
 import { VerifyPhase, VerifyScreenProps, VerifyScreenViewProps } from './screen.types'
-import {
-  VERIFY_DISCLOSED_POLL_MS,
-  VERIFY_KEEP_AWAKE_TAG,
-  VERIFY_POLL_MS,
-  VERIFY_TOLERATED_FAILURES,
-} from './screen.constants'
+import { VERIFY_KEEP_AWAKE_TAG, VERIFY_POLL_MS, VERIFY_TOLERATED_FAILURES } from './screen.constants'
 
 type InternalPhase =
   | { kind: 'idle' }
@@ -34,7 +29,7 @@ type InternalPhase =
   | { kind: 'waiting'; request: VerificationRequest }
   | { kind: 'expired' }
   | { kind: 'declined' }
-  | { kind: 'done'; result: VerificationResult; request: VerificationRequest }
+  | { kind: 'done'; result: VerificationResult }
   | { kind: 'error'; message: keyof typeof VerifyI18nKeys; cause?: unknown; request?: VerificationRequest }
   | { kind: 'unavailable'; message: keyof typeof VerifyI18nKeys }
 type Recorded = 'yes' | 'failed' | null
@@ -71,36 +66,8 @@ const useVerifyScreen = ({ navigation, inTab }: VerifyScreenProps): VerifyScreen
       deactivateKeepAwake(VERIFY_KEEP_AWAKE_TAG).catch(() => {})
     }
   }, [phase.kind, focused])
-  // What the holder disclosed leaves the screen when the service erases it: at its deadline, or as
-  // soon as the holder withdraws the presentation. When the service cannot be asked, the data still
-  // go at the deadline it gave.
-  useEffect(() => {
-    const until = phase.kind === 'done' && phase.result.attributes_until
-    if (!until || !focused) return
-    const { request, result } = phase
-    const left = () => moment(until).diff(moment())
-    let live = true
-    const again = setTimeout(
-      async () => {
-        const next = await readOutcome(request).catch(() => null)
-        if (!live) return
-        if (next?.status === 'done') setPhase({ kind: 'done', result: next, request })
-        else if (left() > 0) setPhase({ ...phase })
-        else {
-          const credentials = result.credentials.map((credential) => ({ ...credential, attributes: null }))
-          setPhase({ kind: 'done', result: { ...result, attributes_until: null, credentials }, request })
-        }
-      },
-      // At the deadline itself when it is near. Past it by this phone's clock: not at once again.
-      left() > 0 ? Math.min(VERIFY_DISCLOSED_POLL_MS, left()) : VERIFY_DISCLOSED_POLL_MS,
-    )
-    return () => {
-      live = false
-      clearTimeout(again)
-    }
-  }, [phase, focused])
   const finish = async (request: VerificationRequest, result: VerificationResult) => {
-    setPhase({ kind: 'done', result, request })
+    setPhase({ kind: 'done', result })
     if (!record) return
     try {
       await recordVerification(request.state, result)

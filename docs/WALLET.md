@@ -8,8 +8,7 @@ Build and device instructions are in [Wallet build and release](WALLET_BUILD.md)
 
 ## Create or recover a Wallet
 
-Create a Wallet and record its BIP-39 recovery phrase privately: the Wallet shows it
-only then, does not store it, and blocks screenshots of the screens it is on. The identity
+Create a Wallet and record its BIP-39 recovery phrase privately. The identity
 path is derived deterministically from the phrase, so the same phrase recreates
 the same identity keys. The local PIN protects access to the installed Wallet.
 Never share the recovery phrase, PIN, private keys or decrypted backup contents.
@@ -58,15 +57,6 @@ Approval sends the holder proof and permitted claims through that presentation o
 the encrypted holder-exchange flow. Declining the request does not approve
 disclosure, and the verifier is told at once (OpenID4VP `access_denied`) instead
 of waiting for the request to expire; a dialog the wallet's lock closed is no refusal.
-
-"Odvolať" in the list of presentations withdraws what was presented through a request. The
-Wallet tells the verification service, which erases the disclosed data at once (they would go
-after `PLR_PRESENTATION_ATTRIBUTES_MINUTES` anyway) and shows the verifier when they were
-withdrawn; the result itself stays. The presentation leaves the list only when the service
-confirms it: without a connection it stays there, to be tried again. Another verifier may not
-take a withdrawal; the Wallet says so before sharing. A presentation made by showing the
-holder's own QR code is not in the list: a verifying phone stores none of the data, and those
-read by the console go at their deadline.
 
 The phone verifies a licence too: the Overiť tab, or "Overiť licenciu bez
 prihlásenia" on the sign-in screen without a wallet. It opens on scanning the

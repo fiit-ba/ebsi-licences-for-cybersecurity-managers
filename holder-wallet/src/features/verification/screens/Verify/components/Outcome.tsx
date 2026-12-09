@@ -52,7 +52,6 @@ const Outcome = ({ result }: { result: VerificationResult }) => {
             credentials.length > 1 ? t(VerifyI18nKeys.CERTIFICATE_N, { n: index + 1, count: credentials.length }) : ''
           }
           attributesUntil={result.attributes_until}
-          withdrawnAt={result.withdrawn_at}
         />
       ))}
 

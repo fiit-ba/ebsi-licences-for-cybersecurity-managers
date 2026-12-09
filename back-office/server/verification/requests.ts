@@ -109,7 +109,6 @@ export function postgresVerificationRequests(
    * @param state - Known state.
    * @param outcome - Verified outcome and per-credential evidence/attributes.
    * @param client - Optional challenge-consumption transaction.
-   * @param nonce - The one-time nonce the holder's wallet answered; only its digest is kept.
    * @returns Whether this call inserted the terminal result.
    * @throws Encryption or database errors; no partial result is committed.
    * @remarks The first terminal result wins; repeated callbacks cannot replace its evidence.
@@ -118,7 +117,6 @@ export function postgresVerificationRequests(
     state: string,
     outcome: PresentationOutcome,
     client: Pick<PoolClient, 'query'> = database,
-    nonce?: string,
   ) {
     const credentials = outcome.credentials ?? [];
     const attributes = credentials.map((item) => item.attributes || {});
@@ -127,8 +125,8 @@ export function postgresVerificationRequests(
       : null;
     const { rowCount } = await client.query(
       `
-      INSERT INTO presentation_results(state,verified,outcome,detail,credential_types,checks,evidence,attributes_encrypted,attributes_until,nonce_digest)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,CASE WHEN $8::bytea IS NOT NULL THEN statement_timestamp()+$9*interval '1 minute' END,$10)
+      INSERT INTO presentation_results(state,verified,outcome,detail,credential_types,checks,evidence,attributes_encrypted,attributes_until)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,CASE WHEN $8::bytea IS NOT NULL THEN statement_timestamp()+$9*interval '1 minute' END)
       ON CONFLICT(state) DO NOTHING
     `,
       [
@@ -141,7 +139,6 @@ export function postgresVerificationRequests(
         JSON.stringify(credentials.map(({ attributes: _attributes, ...evidence }) => evidence)),
         encrypted,
         minutes,
-        nonce === undefined ? null : secretDigest(nonce),
       ],
     );
     return rowCount === 1;
@@ -161,23 +158,6 @@ export function postgresVerificationRequests(
       `INSERT INTO presentation_results(state,verified,outcome,detail) VALUES($1,false,'DECLINED','access_denied')
        ON CONFLICT(state) DO NOTHING`,
       [state],
-    );
-    return rowCount === 1;
-  }
-
-  /**
-   * Erase what a holder disclosed, at the holder's request, before its retention deadline.
-   * @param nonce - The one-time nonce of the request object the holder's wallet answered.
-   * @returns Whether a presentation answered it; again for one withdrawn before.
-   * @throws Database errors.
-   * @remarks Only that wallet and this verifier know the nonce: every fetch of a request object gets
-   * its own. The verdict and its evidence stay, as they do after the retention deadline.
-   */
-  async function withdraw(nonce: string) {
-    const { rowCount } = await database.query(
-      `UPDATE presentation_results SET attributes_encrypted=NULL,attributes_until=NULL,
-         withdrawn_at=COALESCE(withdrawn_at,clock_timestamp()) WHERE nonce_digest=$1`,
-      [secretDigest(nonce)],
     );
     return rowCount === 1;
   }
@@ -222,8 +202,6 @@ export function postgresVerificationRequests(
       )
         ? row.attributes_until
         : null,
-      // Set when the holder withdrew the presentation: the attributes were erased then.
-      withdrawn_at: row.withdrawn_at as Date | null,
       created_at: row.created_at as Date,
     };
   }
@@ -242,5 +220,5 @@ export function postgresVerificationRequests(
     );
     return rowCount;
   }
-  return { flow, create, owned, record, decline, withdraw, result, purgeAttributes };
+  return { flow, create, owned, record, decline, result, purgeAttributes };
 }

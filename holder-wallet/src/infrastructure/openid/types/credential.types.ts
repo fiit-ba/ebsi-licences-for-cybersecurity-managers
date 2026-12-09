@@ -90,8 +90,6 @@ export type PresentationData = {
   verifier?: string
   credentialTypes?: string[]
   credentialCount?: number
-  /** Where the verifier takes the holder's withdrawal; absent when it takes none. */
-  withdrawalUri?: string
   legacy?: boolean
   status: StoredItemStatus
 }

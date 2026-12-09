@@ -503,8 +503,7 @@ CREATE TABLE licence_status_proposals (
     rejection_delivered_at timestamptz,
     CHECK ((decided_at IS NULL) = (decision IS NULL) AND (decided_by IS NULL) = (decision IS NULL)),
     CHECK (decision <> 'approved' OR decided_by <> proposed_by),
-    -- In force: approved here by a second person, or executed by the contract's quorum.
-    CHECK (applied_at IS NULL OR decision IS NOT DISTINCT FROM 'approved' OR onchain_state = 'executed'),
+    CHECK (applied_at IS NULL OR decision IS NOT DISTINCT FROM 'approved'),
     CHECK ((onchain_contract IS NULL) = (onchain_chain_id IS NULL)),
     CHECK ((withdrawal_requested_at IS NULL) = (withdrawn_by IS NULL)
       AND (withdrawal_requested_at IS NULL) = (withdrawal_note IS NULL)
@@ -567,8 +566,7 @@ CREATE TABLE governance_alerts (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     kind text NOT NULL CHECK (kind IN (
         'cosigners_changed', 'supervisor_not_cosigner', 'signature_lapsed', 'signature_restored',
-        'approval_lapsing', 'loosening_proposed', 'case_vetoed', 'case_expired', 'case_executed',
-        'orphan_closed',
+        'approval_lapsing', 'loosening_proposed', 'case_vetoed', 'case_expired', 'orphan_closed',
         'accreditation_ending', 'accreditation_lost', 'signer_key_expiring', 'signer_key_lapsed',
         'cosigner_key_shared', 'signature_role_mismatch', 'proposal_blocked',
         'supervisor_request', 'supervisor_request_answered', 'gas_above_budget')),
@@ -742,12 +740,8 @@ CREATE TABLE presentation_results (
     evidence jsonb NOT NULL DEFAULT '[]',
     attributes_encrypted bytea,
     attributes_until timestamptz,
-    -- The holder's wallet withdraws its presentation with the nonce it answered.
-    nonce_digest bytea UNIQUE CHECK (octet_length(nonce_digest)=32),
-    withdrawn_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now(),
-    CHECK ((attributes_encrypted IS NULL)=(attributes_until IS NULL)),
-    CHECK (withdrawn_at IS NULL OR (attributes_encrypted IS NULL AND nonce_digest IS NOT NULL))
+    CHECK ((attributes_encrypted IS NULL)=(attributes_until IS NULL))
 );
 CREATE INDEX presentation_result_attributes_expiry ON presentation_results(attributes_until)
     WHERE attributes_encrypted IS NOT NULL;

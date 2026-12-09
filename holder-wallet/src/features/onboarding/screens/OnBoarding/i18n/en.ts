@@ -12,7 +12,7 @@ const localeEN: typeof localeSK = {
     'Scan a QR code to store licenses issued by trusted organisations. Do the same when an organisation asks you for data - you decide what it gets to see.',
   THIRD_SCREEN_TITLE: 'Revoke access',
   THIRD_SCREEN_SUBTITLE:
-    'When you no longer want to share data with an organisation, revoke its access in the list of presentations in the bottom navigation. The verification service then deletes the data and the verifier is told.',
+    'When you no longer want to share data with an organisation, revoke its access in the list of presentations. You find it in the bottom navigation.',
   FOURTH_SCREEN_TITLE: 'Verify a license',
   FOURTH_SCREEN_SUBTITLE:
     "Verify someone else's license, even without registering: show a QR code, the holder scans it in their app, and you see at once whether it is valid.",

@@ -14,7 +14,7 @@ components only build, test or run it locally.
 
 | Licence | Production | Development |
 | --- | ---: | ---: |
-| MIT | 1274 | 229 |
+| MIT | 1272 | 229 |
 | ISC | 83 | 11 |
 | Apache-2.0 | 37 | 17 |
 | BSD-3-Clause | 24 | 13 |
@@ -833,7 +833,6 @@ components only build, test or run it locally.
 | expo-modules-core | 57.0.26 | MIT | production |
 | expo-modules-jsi | 57.1.3 | MIT | production |
 | expo-network | 57.0.3 | MIT | production |
-| expo-screen-capture | 57.0.4 | MIT | production |
 | expo-server | 57.0.3 | MIT | production |
 | expo-splash-screen | 57.0.12 | MIT | production |
 | expo-status-bar | 57.0.1 | MIT | production |
@@ -1767,7 +1766,6 @@ Pods that come from an npm package are built from that package's native code.
 | ExpoModulesJSI | 57.1.3 | MIT | expo-modules-jsi |
 | ExpoModulesWorklets | 57.0.24 | MIT | expo-modules-core |
 | ExpoNetwork | 57.0.3 | MIT | expo-network |
-| ExpoScreenCapture | 57.0.4 | MIT | expo-screen-capture |
 | ExpoSplashScreen | 57.0.10 | MIT | expo-splash-screen |
 | ExpoSystemUI | 57.0.4 | MIT | expo-system-ui |
 | ExpoWebBrowser | 57.0.3 | MIT | expo-web-browser |

@@ -11,7 +11,7 @@ outside this directory.
 
 ```bash
 npm install                        # also the Solidity dependencies (forge soldeer install)
-forge test                         # 546 tests; test/integration/ (5 suites) skips without a deployed chain
+forge test                         # 210 tests; test/integration/ (5 suites) skips without a deployed chain
 node scripts/export-abi.js --check # the generated interface in abi/ is current
 npm run compile                    # compiles, then regenerates it
 make integration                   # deploys everything to a fresh anvil, then runs test/integration/
