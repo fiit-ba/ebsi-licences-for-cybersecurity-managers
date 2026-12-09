@@ -169,7 +169,7 @@ try {
     '--project-name',
     project,
   ];
-  // Bootstrap lists the TAO's KMS key in its DID on this ledger, which makes it act as the TAO.
+  // Bootstrap hands the contracts to the TAO's KMS key on this ledger.
   const bootstrap = () =>
     run('bash', bootstrapArgs, {
       env: { ...process.env, BESU_RPC_URL: record.rpc },

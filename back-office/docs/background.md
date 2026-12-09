@@ -52,20 +52,18 @@ The worker registers seven stable scheduler IDs with BullMQ. Repeated registrati
 preserves one schedule per ID. New schedules first run after their interval;
 Redis reconnect restores missing schedules without requiring an API restart.
 
-| Scheduler                       | Default interval | Responsibility                                                                                                                |
-| ------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `sweep-governance`              | 120 seconds      | Queue pending cases, withdrawals and recovery messages; purge expired recovery state and reconcile signature evidence.        |
-| `sweep-standing`                | 60 seconds       | Queue collected certificates with missing registration or pending emergencies, then refresh ledger observations.              |
-| `sweep-timestamps`              | 600 seconds      | Queue unconfirmed anchors with retained signed bytes or fewer than 50 attempts.                                               |
-| `purge-signing-intents`         | 3,600 seconds    | Delete only expired, unused signing intents.                                                                                  |
-| `purge-presentation-attributes` | 300 seconds      | Remove expired encrypted attributes and spent/expired request state while retaining public evidence.                          |
-| `revalidate-accreditation`      | 86,400 seconds   | Revalidate configured issuer accreditation for supported schemas.                                                             |
-| `watch-governance`              | 120 seconds      | Read every governance contract's events and open ballots into alerts; expire what reads EXPIRED; close orphans of a lost key. |
+| Scheduler                       | Default interval | Responsibility                                                                                                                   |
+| ------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `sweep-governance`              | 120 seconds      | Queue pending cases, withdrawals and recovery messages; purge expired recovery state and reconcile signature evidence.           |
+| `sweep-standing`                | 60 seconds       | Queue collected certificates with missing registration or pending emergencies, then refresh ledger observations.                 |
+| `sweep-timestamps`              | 600 seconds      | Queue unconfirmed anchors with retained signed bytes or fewer than 50 attempts.                                                  |
+| `purge-signing-intents`         | 3,600 seconds    | Delete only expired, unused signing intents.                                                                                     |
+| `purge-presentation-attributes` | 300 seconds      | Remove expired encrypted attributes and spent/expired request state while retaining public evidence.                             |
+| `revalidate-accreditation`      | 86,400 seconds   | Revalidate configured issuer accreditation for supported schemas.                                                                |
+| `watch-governance`              | 120 seconds      | Read every governance contract's events and open ballots into alerts; expire what reads EXPIRED; close orphans of a rotated key. |
 
 `PLR_GOVERNANCE_RECONCILE_SECONDS`, `PLR_STANDING_SWEEP_SECONDS` and
-`PLR_GOVERNANCE_WATCH_SECONDS` override the first two intervals and the last.
-`watch-governance` also looks, at most every five minutes per TI, at its keys and accreditation in
-EBSI's registries, whose changes raise no event on the governance contract. The standing sweep inspects at most 400 candidates and
+`PLR_GOVERNANCE_WATCH_SECONDS` override the first two intervals and the last. The standing sweep inspects at most 400 candidates and
 submits at most 200 jobs. BullMQ deduplication gives each certificate a 300-second
 sweep lease; immediate urgent submissions do not wait for that lease.
 

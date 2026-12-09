@@ -91,7 +91,6 @@ export async function apiFixture(
     ] as Row[],
     proposals: [] as Row[],
     notices: { items: [] as Row[], total: 0, waiting: 0 },
-    alerts: { items: [] as Row[], open: 0 },
     presentation: { status: 'pending' } as Row,
     registration: { organization: 'Nová organizácia' },
     offer: {
@@ -147,13 +146,6 @@ export async function apiFixture(
       };
     else if (path === '/registry/me') value = state.profile;
     else if (path === '/registry/notifications') value = state.notices;
-    else if (path === '/registry/alerts') value = state.alerts;
-    else if (path === '/registry/alerts/acknowledge') {
-      const ids = body.ids as string[];
-      state.alerts.items = state.alerts.items.filter((item) => !ids.includes(String(item.id)));
-      state.alerts.open = state.alerts.items.length;
-      value = { acknowledged: ids.length };
-    } else if (path === '/registry/supervisor-requests') value = { results: [] };
     else if (path === '/registry/certificate-scheme')
       value = {
         schemas: [

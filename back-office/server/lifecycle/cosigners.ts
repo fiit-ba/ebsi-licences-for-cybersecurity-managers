@@ -1,7 +1,6 @@
-import { Contract, getAddress, type Provider, type Signer } from 'ethers';
+import { Contract, getAddress, toUtf8Bytes, type Provider, type Signer } from 'ethers';
 import type { Pool } from 'pg';
 import { GOVERNANCE_ABI } from '../../shared/governance-contract.ts';
-import { didControl, readTiStanding, sharedKeysOf } from '../../shared/ti-standing.ts';
 import { transaction } from '../adapters/transaction.ts';
 import { appendAudit } from '../audit/journal.ts';
 import { IssuanceError } from '../issuance/claims.ts';
@@ -10,6 +9,8 @@ import { governanceFailure } from './console-governance.ts';
 import type { governanceWatch } from './governance-watch.ts';
 import type { TaoContracts } from './tao-contracts.ts';
 import { tiIdOf } from './ti-governance.ts';
+
+const didRegistryAbi = ['function checkController(bytes did, address account) view returns (bool)'];
 
 /** One cosigner as the console shows it: a DID and the role letter it signs in. */
 export interface CosignerEntry {
@@ -46,14 +47,9 @@ function cosignerList(input: unknown): CosignerEntry[] {
  * ends, approved revocations included (§7 of the audit). The TAO's operator first reads that
  * list (`preview`), then confirms it: `change` sends `setCosigners` only when the counts the
  * operator confirmed are still the counts that would end.
- *
- * The contract changes cosigners only for a TI accredited now (`TiNotActive`): a renewal its TAO
- * decided is stated there first, the reverse order would revert. It refuses a cosigner whose DID
- * lists one of the TI's keys (`CosignerSharesSignerKey`): which cosigner and which key is told.
  * @param database - PostgreSQL pool.
  * @param options - Provider, the TAO's pair and ledger key, the watcher (which knows each TI's
- * open proposals), how the TI's current accreditation is stated on the contract, the supervisory
- * authority's DID and confirmations.
+ * open proposals), the supervisory authority's DID and confirmations.
  * @returns Preview and change operations.
  */
 export function postgresCosigners(
@@ -63,8 +59,6 @@ export function postgresCosigners(
     pairOf(taoId: string): Promise<TaoContracts | undefined>;
     taoSigner(taoId: string, pair: TaoContracts): Promise<Signer>;
     watcher: Pick<ReturnType<typeof governanceWatch>, 'openBallots'>;
-    /** State the TI's current attribute and accreditation end on the contract, if they differ. */
-    renew?(organizationId: string): Promise<unknown>;
     supervisorDid?: string;
     confirmations?: number;
   },
@@ -107,13 +101,18 @@ export function postgresCosigners(
   }
 
   /**
-   * The TI's cosigners now, whether they can be changed, and what a change would end.
+   * The TI's cosigners now, and what a change would end.
    * @param ti - The TI.
-   * @returns The current list, the TI's accreditation on the contract, the keys a cosigner's DID
-   * shares with the TI or another cosigner, and the open proposals and rule changes.
+   * @returns The current list and the open proposals and rule changes.
    */
   async function state(ti: Awaited<ReturnType<typeof tiOf>>) {
-    const standing = await readTiStanding(options.provider, ti.pair.governance, ti.tiId);
+    const reader = new Contract(ti.pair.governance, GOVERNANCE_ABI, options.provider);
+    const current: CosignerEntry[] = [...(await reader.getTi(ti.tiId)).cosigners].map(
+      (cosigner: { did: string; role: bigint }) => ({
+        did: String(cosigner.did),
+        role: governanceRoles[Number(cosigner.role) - 1],
+      }),
+    );
     const { open, complete } = await options.watcher.openBallots(
       { governance: ti.pair.governance, block: ti.pair.block },
       ti.tiId,
@@ -123,12 +122,7 @@ export function postgresCosigners(
     return {
       ti: { id: ti.id, name: ti.name, did: ti.did },
       contract: ti.pair.governance,
-      cosigners: standing.cosigners as CosignerEntry[],
-      // Without accreditation the contract changes no cosigners: a change would end revocations.
-      accredited: standing.accredited,
-      accreditation_loss: standing.loss,
-      signers: standing.signers,
-      shared_keys: standing.sharedKeys,
+      cosigners: current,
       supervisor_did: options.supervisorDid ?? '',
       ending: {
         proposals,
@@ -144,11 +138,10 @@ export function postgresCosigners(
 
   return {
     /**
-     * What changing a TI's cosigners would end now, and whether the contract would change them.
+     * What changing a TI's cosigners would end now.
      * @param actor - The TAO's operator.
      * @param query - `ti`: the TI's organization UUID.
-     * @returns The TI, its cosigners and accreditation, and the proposals and rule changes a
-     * change would end.
+     * @returns The TI, its cosigners and the proposals and rule changes a change would end.
      * @throws IssuanceError for another TAO's TI or an unavailable ledger.
      */
     async preview(actor: number, query: URLSearchParams) {
@@ -165,10 +158,8 @@ export function postgresCosigners(
      * @param input - `ti`, `cosigners` (DIDs and role letters) and `confirm_ending`: the number
      * of proposals and rule changes the operator was shown.
      * @returns The transaction and what it ended.
-     * @throws IssuanceError for a refused list, a TI without accreditation (`TiNotActive`), a
-     * cosigner whose DID lists one of the TI's keys (`CosignerSharesSignerKey`, with
-     * `shared_keys`), changed counts (`EndingChanged`, with the new preview), another TAO's TI, or
-     * the contract's refusal.
+     * @throws IssuanceError for a refused list, changed counts (`EndingChanged`, with the new
+     * preview), another TAO's TI, or the contract's refusal.
      */
     async change(actor: number, input: Record<string, unknown>) {
       const ti = await tiOf(actor, input.ti);
@@ -186,16 +177,7 @@ export function postgresCosigners(
           'Confirm how many proposals and rule changes the change ends (confirm_ending).',
         );
       try {
-        // A renewal the TAO decided goes to the contract before its cosigners do.
-        await options.renew?.(ti.id);
         const now = await state(ti);
-        if (!now.accredited)
-          throw new IssuanceError(
-            409,
-            'TiNotActive',
-            'The TI is not accredited on its governance contract: renew its accreditation first.',
-            { accreditation_loss: now.accreditation_loss },
-          );
         // The same list again raises no epoch and ends nothing.
         const same =
           now.cosigners.length === cosigners.length &&
@@ -211,22 +193,17 @@ export function postgresCosigners(
             'What the change ends has changed since it was shown; confirm again.',
             { preview: now },
           );
-        const reader = new Contract(ti.pair.governance, GOVERNANCE_ABI, options.provider);
-        const control = didControl(options.provider, await reader.didRegistry());
-        const shared = (await sharedKeysOf(control, ti.did, now.signers, cosigners)).filter(
-          (key) => key.owner === 'ti',
-        );
-        if (shared.length)
-          throw new IssuanceError(
-            409,
-            'CosignerSharesSignerKey',
-            `The DID ${shared[0].cosigner} lists the TI's key ${shared[0].key}; remove the listing first.`,
-            { shared_keys: shared },
-          );
         const tao = await options.taoSigner(ti.tao_id, ti.pair);
+        const reader = new Contract(ti.pair.governance, GOVERNANCE_ABI, options.provider);
         // Governance has no owner: a key the DID Registry lists for the TAO's DID (the one the
         // contract was deployed for) is the TAO.
-        if (!(await control.controls(String(await reader.taoDid()), await tao.getAddress())))
+        const didRegistry = new Contract(
+          await reader.didRegistry(),
+          didRegistryAbi,
+          options.provider,
+        );
+        const taoDid = String(await reader.taoDid());
+        if (!(await didRegistry.checkController(toUtf8Bytes(taoDid), await tao.getAddress())))
           throw new IssuanceError(409, 'NotTao', "The TAO's key is not listed in the TAO's DID.");
         const writer = new Contract(ti.pair.governance, GOVERNANCE_ABI, tao);
         const args = [

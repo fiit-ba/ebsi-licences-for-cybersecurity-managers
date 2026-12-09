@@ -10,7 +10,7 @@ import WalletVoter from './WalletVoter.tsx';
 
 /**
  * Render selection between KMS-backed organizational roles and an external browser wallet.
- * @param options - Existing component inputs: { mode, onMode, roles, role, onRole, wallet, wrongChain, isSigner, label, listedBy, tis, walletError, onConnect, onSwitch, }.
+ * @param options - Existing component inputs: { mode, onMode, roles, role, onRole, wallet, wrongChain, isSigner, label, walletError, onConnect, onSwitch, }.
  * @returns The rendered React content.
  */
 export default function VotingPanel(options) {
@@ -24,8 +24,6 @@ export default function VotingPanel(options) {
     wrongChain,
     isSigner,
     label,
-    listedBy = [],
-    tis = [],
     walletError,
     onConnect,
     onSwitch,
@@ -56,8 +54,6 @@ export default function VotingPanel(options) {
           wrongChain={wrongChain}
           isSigner={isSigner}
           label={label}
-          listedBy={listedBy}
-          tis={tis}
           error={walletError}
           onConnect={onConnect}
           onSwitch={onSwitch}

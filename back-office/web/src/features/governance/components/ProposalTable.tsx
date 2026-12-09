@@ -17,7 +17,7 @@ import VoteButtons from './VoteButtons.tsx';
 
 /**
  * Render current ledger proposals, tallies and the votes available to the selected signer.
- * @param options - Existing component inputs: {proposals, highlighted, info, voter, voterRole, voterRoles, canAct, isSigner, busy, stage, outcome, onVote}.
+ * @param options - Existing component inputs: {proposals, highlighted, info, voter, voterRole, canAct, isSigner, busy, stage, outcome, onVote}.
  * @returns The rendered React content.
  */
 export default function ProposalTable(options) {
@@ -27,7 +27,6 @@ export default function ProposalTable(options) {
     info,
     voter,
     voterRole,
-    voterRoles,
     canAct,
     isSigner,
     busy,
@@ -97,25 +96,13 @@ export default function ProposalTable(options) {
                 <td>
                   <VoteButtons
                     p={p}
-                    policy={info?.policies[p.action]}
-                    stopped={
-                      info?.accredited === false && p.action === 'reinstate'
-                        ? t('TI nie je akreditovaná, certifikát teraz obnoviť nemožno.')
-                        : ''
-                    }
                     voter={voter}
                     voterRole={voterRole}
                     canAct={canAct}
                     isSigner={isSigner}
                     busy={busy}
                     onVote={onVote}
-                    vetoBlocked={vetoRefusal(
-                      info?.policies[p.action],
-                      voterRoles ?? voterRole,
-                      p,
-                      voter,
-                      info,
-                    )}
+                    vetoBlocked={vetoRefusal(info?.policies[p.action], voterRole, p, voter, info)}
                   />
                 </td>
               </tr>

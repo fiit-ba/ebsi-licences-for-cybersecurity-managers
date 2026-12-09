@@ -2,7 +2,7 @@ import { Contract, ZeroHash, keccak256, toBeHex, toUtf8Bytes, type EventLog } fr
 import type { Page } from '@playwright/test';
 import { apiFixture, type Row } from './api-fixture.ts';
 import { GOVERNANCE_ABI } from '../../shared/governance-contract.ts';
-import { testLedger, type TestLedger } from '../../server/lifecycle/fixtures/ledger.ts';
+import { testLedger } from '../../server/lifecycle/fixtures/ledger.ts';
 
 /** JSON-RPC request forwarded to the test ledger. */
 type RpcRequest = { id: number; method: string; params?: unknown[] };
@@ -14,24 +14,18 @@ type WalletRequest = { method: string; params?: unknown[] };
  * it: the console's back-office role B, or an external wallet holding the supervisory
  * authority's key (role C, through its DID).
  * @param page - Isolated browser page receiving the JSON-RPC and wallet bridges.
- * @param options - Existing back-office-role or external-wallet signing path, optional wrong chain,
- * and how the TI is set up on the contract (the pilot's setup by default).
- * @returns The ledger, the contract, the TI and its keys, and captured API/wallet calls for
- * behavioral assertions.
+ * @param options - Existing back-office-role or external-wallet signing path and optional wrong chain.
+ * @returns The contract, the TI and its keys, and captured API/wallet calls for behavioral assertions.
  * @throws Ledger, contract or Playwright setup errors.
  * @remarks Only the test ledger is changed (BACK_OFFICE_TEST_LEDGER, or one started here). No
  * production signer or ledger is used.
  */
 export async function governanceFixture(
   page: Page,
-  options: {
-    wallet?: boolean;
-    wrongChain?: boolean;
-    ti?: Parameters<TestLedger['newTi']>[0];
-  } = {},
+  options: { wallet?: boolean; wrongChain?: boolean } = {},
 ) {
   const network = await testLedger();
-  const ti = await network.newTi(options.ti);
+  const ti = await network.newTi();
   const [a, b] = ti.keys;
   const c = network.supervisor;
   const tiId = keccak256(toUtf8Bytes(ti.did));
@@ -79,16 +73,7 @@ export async function governanceFixture(
             console_roles: ['A', 'B'],
             ti: ti.did,
             addresses: keys,
-            tis: [
-              {
-                did: ti.did,
-                name: 'Testovacia TI',
-                addresses: keys,
-                tao: 'Testovací TAO',
-                contract: address,
-                withdrawn: false,
-              },
-            ],
+            tis: [{ did: ti.did, name: 'Testovacia TI', addresses: keys }],
             approver_role: 'B',
             supervisor_role: 'C',
             bounds: {
@@ -196,7 +181,6 @@ export async function governanceFixture(
     });
   }
   return {
-    network,
     state,
     governance,
     ti,

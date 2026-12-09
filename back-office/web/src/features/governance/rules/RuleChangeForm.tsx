@@ -112,8 +112,7 @@ export default function RuleChangeForm(options) {
                 value={s.address}
                 disabled={form.action === 'remove_signer' && lastSupervisorKey(s)}
               >
-                {short(s.address)} · {label(s.address) || s.role}
-                {s.live === false ? t(' — vypršal, rolu už nemá') : ''}
+                {short(s.address)} · {label(s.address)}
                 {form.action === 'remove_signer' && lastSupervisorKey(s)
                   ? t(' — nedá sa odobrať')
                   : ''}

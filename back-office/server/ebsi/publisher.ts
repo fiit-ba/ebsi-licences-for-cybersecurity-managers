@@ -105,21 +105,10 @@ export function registryKeyBytes(jwk: PublicEcKey) {
  * @param subjectDid - Accredited DID.
  * @param accreditorDid - Accrediting DID.
  * @param type - TAO or TI.
- * @param generation - 1 for the first accreditation; a revoked attribute never serves again, so a
- * subject accredited again by the same party gets the next one.
  * @returns The salt passed to setAttributeMetadata and the attribute id the registry derives from it.
  */
-export function attributeFor(
-  subjectDid: string,
-  accreditorDid: string,
-  type: 'TAO' | 'TI',
-  generation = 1,
-) {
-  const salt = sha256(
-    toUtf8Bytes(
-      `atest-attribute|${subjectDid}|${accreditorDid}|${type}${generation > 1 ? `|${generation}` : ''}`,
-    ),
-  );
+export function attributeFor(subjectDid: string, accreditorDid: string, type: 'TAO' | 'TI') {
+  const salt = sha256(toUtf8Bytes(`atest-attribute|${subjectDid}|${accreditorDid}|${type}`));
   // IssuersRegistry._deriveRevisionId(did, salt, 0, "") for a first revision.
   const attributeId = sha256(
     AbiCoder.defaultAbiCoder().encode(
@@ -457,23 +446,18 @@ export function ebsiPublisher(options: {
     },
 
     /**
-     * Create a subject's accreditation attribute as its accreditor, once per accreditation.
+     * Create a subject's accreditation attribute as its accreditor, once.
      * @param accreditor - TAO or RootTAO, with its own attribute.
      * @param subjectDid - Accredited DID.
      * @param type - TAO or TI.
-     * @param generation - Which accreditation of the subject by this accreditor it is: one given
-     * again never reuses an earlier attribute, which is revoked or hangs on a revoked one.
      * @returns The attribute id the subject stores its accreditation under.
      * @throws Registry, token, KMS or RPC errors.
      */
-    async accredit(accreditor: EbsiActor, subjectDid: string, type: 'TAO' | 'TI', generation = 1) {
+    async accredit(accreditor: EbsiActor, subjectDid: string, type: 'TAO' | 'TI') {
       if (!accreditor.attributeId)
         throw new Error('The accreditor holds no accreditation of its own.');
-      let { salt, attributeId } = attributeFor(subjectDid, accreditor.did, type, generation);
-      for (let found; (found = await attribute(subjectDid, attributeId));) {
-        if (found.issuerType !== 'Revoked') return attributeId;
-        ({ salt, attributeId } = attributeFor(subjectDid, accreditor.did, type, ++generation));
-      }
+      const { salt, attributeId } = attributeFor(subjectDid, accreditor.did, type);
+      if (await attribute(subjectDid, attributeId)) return attributeId;
       await transact(
         accreditor,
         'issuers-registry:write',

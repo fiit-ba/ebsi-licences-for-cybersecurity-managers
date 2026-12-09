@@ -16,7 +16,7 @@ import FormActions from '../../../shared/ui/FormActions.tsx';
 import Notice from '../../../shared/ui/Notice.tsx';
 import Panel from '../../../shared/ui/Panel.tsx';
 import { t } from '../../../shared/i18n/index.ts';
-import { OPEN, adminDoneMessage, cosignerRoleWarning, short } from '../governanceFormat.ts';
+import { OPEN, adminDoneMessage } from '../governanceFormat.ts';
 import Progress from '../components/Progress.tsx';
 import AdminProposalTable from './AdminProposalTable.tsx';
 import RuleChangeForm from './RuleChangeForm.tsx';
@@ -31,10 +31,7 @@ import { changeFrom, formFor, verdictNotice } from './ruleChange.ts';
  * authority has signed. The console asks the back-office rather than
  * restating that rule (registry/governance/admin/check); the back-office is
  * what enforces it.
- *
- * A TI without accreditation changes no rules and no signers: the form is gone then, and what is
- * open can only be vetoed or closed.
- * @param options - Component inputs: {contract, ti, info, bounds, mode, role, voter, voterRole, voterRoles, listedBy, canAct, isSigner, label, proposals, onChanged}.
+ * @param options - Component inputs: {contract, ti, info, bounds, mode, role, voter, voterRole, canAct, isSigner, label, proposals, onChanged}.
  * @returns The rendered React content.
  */
 export default function RulesPanel(options) {
@@ -47,8 +44,6 @@ export default function RulesPanel(options) {
     role,
     voter,
     voterRole,
-    voterRoles,
-    listedBy = [],
     canAct,
     isSigner,
     label,
@@ -71,9 +66,6 @@ export default function RulesPanel(options) {
   const mountedRef = useRef(true);
 
   const byBackend = mode === 'backend';
-  const stopped = info.accredited === false;
-  // Stored keys the DID Registry no longer lists: they hold no role, and clearing them changes none.
-  const dead = info.signers.filter((signer) => signer.live === false);
   const { change, missing } = changeFrom(form);
   const key = JSON.stringify(change ?? null);
 
@@ -97,11 +89,10 @@ export default function RulesPanel(options) {
       setChanges(list);
       // Whether the body's key may co-sign each open change, as the back-office sees it.
       if (byBackend && role) {
-        // An approved one takes a signature again once its quorum is lost.
-        const open = list.filter((p) => OPEN.has(p.state));
+        const open = list.filter((p) => p.state === 'PROPOSED');
         const answers = await Promise.all(
           open.map((p) =>
-            governanceCheck({ role, admin_proposal_id: String(p.id), contract }).catch(() => null),
+            governanceCheck({ role, admin_proposal_id: String(p.id) }).catch(() => null),
           ),
         );
         if (!fresh()) return;
@@ -137,12 +128,12 @@ export default function RulesPanel(options) {
   // Ask the back-office about the change in the form, once typing settles.
   useEffect(() => {
     setVerdict(null);
-    if (!change || stopped) return undefined;
+    if (!change) return undefined;
     let current = true;
     const asRole = voterRole || role;
     const timer = setTimeout(() => {
       // Before the roles load there is no role yet; the rule is then the body's.
-      governanceCheck({ ...(asRole ? { role: asRole } : {}), change, ti, contract })
+      governanceCheck({ ...(asRole ? { role: asRole } : {}), change, ti })
         .then((answer) => current && setVerdict(answer))
         .catch((e) => current && setVerdict({ error: explainVoteError(e) }));
     }, 300);
@@ -150,7 +141,7 @@ export default function RulesPanel(options) {
       current = false;
       clearTimeout(timer);
     };
-  }, [key, voterRole, role, info.version, ti, contract, stopped]);
+  }, [key, voterRole, role, info.version, ti]);
 
   /**
    * Submit the current form and retain its existing busy, success and refusal states.
@@ -169,33 +160,22 @@ export default function RulesPanel(options) {
     setOutcome(null);
     try {
       let tx;
-      let quorum = null;
-      let warning = '';
       if (mode === 'wallet') {
-        const sent = await castAdminVote(
+        tx = await castAdminVote(
           contract,
           vote === 'propose' ? { vote, change, ti } : { vote, id: target.id },
           (name, hash) => mountedRef.current && setStage({ name, hash }),
         );
-        tx = sent.hash;
-        quorum = sent.quorum;
-        warning = cosignerRoleWarning(listedBy, sent.signedAs);
       } else {
         const r = await governanceAdmin(
           vote === 'propose'
-            ? { vote, role, change, ti, contract }
-            : { vote, role, admin_proposal_id: String(target.id), contract },
+            ? { vote, role, change, ti }
+            : { vote, role, admin_proposal_id: String(target.id) },
         );
         tx = r.transaction_hash;
-        // The signature completed the quorum: the change applied with it, or waits for its timelock.
-        if (r.executable_at)
-          quorum = {
-            executed: r.state === 'executed',
-            executableAt: Date.parse(r.executable_at) / 1000,
-          };
       }
       if (!mountedRef.current) return;
-      setOutcome({ ok: true, text: adminDoneMessage(vote, quorum) + warning, tx });
+      setOutcome({ ok: true, text: adminDoneMessage(vote), tx });
       await load();
       await onChanged();
       if (!mountedRef.current) return;
@@ -226,11 +206,10 @@ export default function RulesPanel(options) {
     other.action === change.action &&
     (change.action === 'set_proposal_ttl' ||
       (change.action === 'set_policy' && other.kind === change.kind));
-  const competing =
-    change && !stopped ? changes.filter((p) => OPEN.has(p.state) && sameRule(p.change)) : [];
+  const competing = change ? changes.filter((p) => OPEN.has(p.state) && sameRule(p.change)) : [];
   // A looser policy restarts the timelock of every decision of its kind approved before it.
   const postponed =
-    !stopped && change?.action === 'set_policy' && (verdict?.loosens ?? []).length
+    change?.action === 'set_policy' && (verdict?.loosens ?? []).length
       ? (change.kind === 'admin'
           ? changes
           : proposals.filter((p) => p.action === change.kind)
@@ -244,42 +223,10 @@ export default function RulesPanel(options) {
       )}
       title={t('Pravidlá kontraktu')}
     >
-      {stopped ? (
-        <Notice tone="warn">
-          {t(
-            'TI nie je akreditovaná: kontrakt jej teraz nedovolí zmeniť pravidlá ani vymeniť kľúče. Otvorené zmeny možno len vetovať alebo uzavrieť.',
-          )}
-        </Notice>
-      ) : (
-        <RuleChangeForm bounds={bounds} form={form} info={info} label={label} onForm={updateForm} />
-      )}
-
-      {!stopped && dead.length > 0 && (
-        <Notice tone="warn">
-          {t(
-            'Register DID už neuvádza tieto kľúče TI, takže nemajú rolu: {0}. Odobratie takého kľúča nič nemení na pravidlách a kontrakt ho neodmietne.',
-            [dead.map((signer) => `${short(signer.address)} (${signer.role})`).join(', ')],
-          )}
-          <FormActions className="mt-1">
-            {dead.map((signer) => (
-              <Button
-                key={signer.address}
-                size="sm"
-                variant="ghost"
-                disabled={Boolean(busy)}
-                onClick={() =>
-                  updateForm({ ...formFor('remove_signer', info), subject: signer.address })
-                }
-              >
-                {t('Pripraviť odobratie {0}', [short(signer.address)])}
-              </Button>
-            ))}
-          </FormActions>
-        </Notice>
-      )}
+      <RuleChangeForm bounds={bounds} form={form} info={info} label={label} onForm={updateForm} />
 
       {adminError && <Notice tone="err">{adminError}</Notice>}
-      {!stopped && notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+      {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {competing.length > 0 && (
         <Notice tone="warn">
           {t(
@@ -297,16 +244,14 @@ export default function RulesPanel(options) {
         </Notice>
       )}
 
-      {!stopped && (
-        <FormActions>
-          <Button
-            disabled={!canPropose || !canAct || !isSigner || Boolean(busy)}
-            onClick={() => submit('propose')}
-          >
-            {busy === 'propose' ? t('Odosiela sa…') : t('Navrhnúť zmenu')}
-          </Button>
-        </FormActions>
-      )}
+      <FormActions>
+        <Button
+          disabled={!canPropose || !canAct || !isSigner || Boolean(busy)}
+          onClick={() => submit('propose')}
+        >
+          {busy === 'propose' ? t('Odosiela sa…') : t('Navrhnúť zmenu')}
+        </Button>
+      </FormActions>
 
       <Progress stage={stage} outcome={outcome} />
 
@@ -322,7 +267,6 @@ export default function RulesPanel(options) {
         busy={busy}
         voter={voter}
         voterRole={voterRole}
-        voterRoles={voterRoles}
         onVote={(target, nextVote) => submit(nextVote, target)}
       />
 

@@ -928,7 +928,7 @@ A cybersecurity manager's license is a natural person's credential, so under EBS
 - An audit report covering both contracts (`CertificateGovernance`, `CertificateRegistry`) and a public repository with their source — the Proxy Templates Registry does not register a template without them
 - Designing and submitting the templates for review and approval (Design → Submit)
 - A deployer holding the `ProxyFactory:deployProxy` policy in the Trusted Policies Registry and controlling its DID (the RootTAO)
-- The TAO's DID accredited in the TIR, and a capabilityInvocation key listed in it, with which the TAO links the two contracts and sets up its TIs (neither contract has an owner afterwards)
+- The TAO's DID accredited in the TIR, and its key, which owns both contracts
 - Each certification body accredited as a TI by that TAO, with its role A and B keys in the TI's DID document
 - A decision on who owns the contracts' proxies in production (and so adopts a new implementation version) and how long an upgrade waits
 - Finding out the specific requirements of the Support Office — the public documentation of the process is still incomplete

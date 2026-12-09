@@ -7,8 +7,6 @@ export interface LedgerRegistration {
   /** The collected credential's `vc.id`; the registry keeps only its hash. */
   id: string;
   issuer: string;
-  /** The issuing organization: the pair of its TAO records the certificate. */
-  organizationId?: string;
   /** SHA-256(abi.encode("PLR-CERTIFICATE-V4", issuer, certificateIdHash)), 0x-hex. */
   statusKey: string;
   /** SHA-256 of the signed JWT, 0x-hex. */
@@ -46,20 +44,17 @@ export interface CertificateLedger {
   /**
    * The certificate registry a TI's certificates are recorded in: its TAO's.
    * @param issuerDid - The TI.
-   * @param organizationId - The issuing organization, which tells the TAO the certificate was
-   * issued under when another TAO has taken the TI over since.
    * @returns The registry's address.
    */
-  contractFor(issuerDid: string, organizationId?: string): Promise<string>;
+  contractFor(issuerDid: string): Promise<string>;
   ensureRegistered(record: LedgerRegistration): Promise<unknown>;
   /**
    * A certificate's record, in the registry of its TI's TAO.
    * @param statusKey - The record's key.
    * @param issuerDid - The TI that issued it.
-   * @param organizationId - The issuing organization, as for `contractFor`.
    * @returns The record.
    */
-  status(statusKey: string, issuerDid: string, organizationId?: string): Promise<LedgerStatus>;
+  status(statusKey: string, issuerDid: string): Promise<LedgerStatus>;
 }
 
 /** Issuer trust check with optional exact accreditation and schema binding. */

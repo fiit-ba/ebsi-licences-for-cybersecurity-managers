@@ -14,7 +14,6 @@ import {
   assessAdminChange,
   checkAdminChange,
   governanceBounds,
-  type AdminChange,
   type GovernanceBounds,
 } from './admin-policy.ts';
 import { adminCall, type ConsoleLedger } from './console-ledger.ts';
@@ -80,23 +79,9 @@ export function governanceFailure(error: unknown) {
   );
 }
 
-/** One TI the console shows, on its TAO's governance contract. */
-interface ConsoleTi {
-  did: string;
-  name: string;
-  tao: string;
-  /** The TAO's governance contract, or '' while it could not be told. */
-  contract: string;
-  /** Without accreditation, its own or its TAO's: it only suspends and revokes. */
-  withdrawn: boolean;
-  addresses: Record<string, string>;
-}
-
 /** Every TAO's governance contract, found by a TI of the TAO or by its address. */
 export interface ConsoleLedgers {
   forIssuer(issuerDid: string): Promise<ConsoleLedger>;
-  /** The contract of the TAO an organization is under, also one that lost its accreditation. */
-  forOrganization(organizationId: string): Promise<ConsoleLedger>;
   forContract(address: string): Promise<ConsoleLedger | undefined>;
   all(): Promise<ConsoleLedger[]>;
 }
@@ -109,7 +94,6 @@ export interface ConsoleLedgers {
 function singleConsoleLedger(ledger: ConsoleLedger): ConsoleLedgers {
   return {
     forIssuer: async () => ledger,
-    forOrganization: async () => ledger,
     forContract: async (address) =>
       address.toLowerCase() === ledger.contract.toLowerCase() ? ledger : undefined,
     all: async () => [ledger],
@@ -156,20 +140,14 @@ export function postgresConsoleGovernance(
     return ledgers;
   }
   /**
-   * The governance contract a request is about: the one it names, or its TI's TAO's. One that
-   * names neither is answered from the only contract, or from the one its case is pinned to.
-   * @param input - Validated request fields (`contract`, `ti`, `proposal_id`,
-   * `admin_proposal_id`).
+   * The governance contract a request is about: its TI's TAO's. A request names its TI; one
+   * that does not is answered from the only contract, or from the one its case is pinned to.
+   * @param input - Validated request fields (`ti`, `proposal_id`, `admin_proposal_id`).
    * @returns The contract's adapter.
    * @throws IssuanceError when the contract cannot be told.
    */
   async function pick(input: Record<string, unknown>) {
     const all = enabled();
-    if (typeof input.contract === 'string' && input.contract) {
-      const named = await all.forContract(input.contract);
-      if (named) return named;
-      throw new IssuanceError(400, 'InvalidFields', 'No TAO here has this governance contract.');
-    }
     if (typeof input.ti === 'string' && input.ti) return all.forIssuer(input.ti);
     const every = await all.all();
     if (every.length === 1) return every[0];
@@ -223,29 +201,6 @@ export function postgresConsoleGovernance(
     throw new IssuanceError(400, 'InvalidFields', 'Name the TI whose rules change (ti).');
   }
   /**
-   * Refuse to propose a key a cosigner's DID lists too, naming the cosigner: the contract only says
-   * that one does (`CosignerSharesSignerKey`). It asks at the proposal, not when the change applies.
-   * @param adapter - The TI's governance contract.
-   * @param issuerDid - The TI.
-   * @param change - The rule change about to be proposed.
-   * @returns Completion when the change brings no shared key.
-   * @throws IssuanceError naming the cosigner and how its DID lists the key.
-   */
-  async function refuseSharedKey(adapter: ConsoleLedger, issuerDid: string, change: AdminChange) {
-    if (change.action !== 'add_signer' && change.action !== 'replace_signer') return;
-    const key = change.action === 'add_signer' ? change.subject : change.replacement;
-    const shared = await adapter.sharedWithCosigners(issuerDid, key);
-    if (shared.length)
-      throw new IssuanceError(
-        403,
-        'CosignerSharesSignerKey',
-        shared[0].throughController
-          ? `The cosigner ${shared[0].cosigner} (role ${shared[0].role}) names ${shared[0].throughController} as its controller, so this key controls its DID. Remove that controller first.`
-          : `The DID of the cosigner ${shared[0].cosigner} (role ${shared[0].role}) lists this key. Remove it there first.`,
-        { shared_keys: shared },
-      );
-  }
-  /**
    * Ask the worker to re-read a proposal the back-office keeps a case for, if it is open.
    * @param id - On-chain proposal id.
    * @param adapter - The governance contract the proposal is on.
@@ -282,43 +237,19 @@ export function postgresConsoleGovernance(
       const account = await postgresAccounts(database).byId(actor);
       let addresses: Record<string, string> = {};
       let ti = '';
-      const tis: ConsoleTi[] = [];
+      const tis: { did: string; name: string; addresses: Record<string, string> }[] = [];
       if (ledgers) {
-        // A TI that lost its accreditation, itself or with its TAO, stays until its recorded
-        // licences are revoked: its keys still suspend and revoke on that TAO's contract. One that
-        // another TAO took over is there twice, once on each TAO's contract.
         const { rows } = await database.query(
-          `SELECT ti.id,ti.did,ti.name,ti.account_id,tao.name AS tao,
-             LEAST(ti.revoked_at,tao.revoked_at,root.revoked_at) IS NOT NULL AS withdrawn
-           FROM accredited_organizations ti JOIN accredited_organizations tao ON tao.id=ti.parent_id
-           LEFT JOIN accredited_organizations root ON root.id=tao.parent_id
-           WHERE ti.kind='ti' AND ti.governance_configured_at IS NOT NULL
-             AND (LEAST(ti.revoked_at,tao.revoked_at,root.revoked_at) IS NULL OR EXISTS (
-               SELECT 1 FROM registered_licences c WHERE c.issuer_id=ti.id
-                 AND c.ledger_registered_at IS NOT NULL AND c.ledger_standing IS DISTINCT FROM 'revoked'))
-           ORDER BY withdrawn,ti.name,ti.did,ti.selected_at DESC`,
+          "SELECT did,name,account_id FROM accredited_organizations WHERE kind='ti' AND governance_configured_at IS NOT NULL AND revoked_at IS NULL ORDER BY name,did",
         );
         for (const row of rows) {
           let keys: Record<string, string> = {};
-          let contract = '';
           try {
-            const ledger = await ledgers.forOrganization(row.id);
-            contract = ledger.contract;
-            keys = await ledger.addresses(row.did);
+            keys = await (await ledgers.forIssuer(row.did)).addresses(row.did);
           } catch {
             /* labels are optional. */
           }
-          // One its own TAO accredited again goes on under the same contract id.
-          if (contract && tis.some((known) => known.did === row.did && known.contract === contract))
-            continue;
-          tis.push({
-            did: row.did,
-            name: row.name,
-            tao: row.tao,
-            contract,
-            withdrawn: row.withdrawn,
-            addresses: keys,
-          });
+          tis.push({ did: row.did, name: row.name, addresses: keys });
           // The operator's own TI first; otherwise the only one.
           if (row.account_id === actor || rows.length === 1) {
             addresses = keys;
@@ -436,10 +367,8 @@ export function postgresConsoleGovernance(
           ? await adapter.adminProposal(proposalId(input.admin_proposal_id))
           : undefined;
         change = view?.change ?? adminChange((input.change ?? {}) as Record<string, unknown>);
-        const issuerDid = view?.issuerDid ?? (await tiFor(input.ti));
-        const config = view?.configuration ?? (await adapter.configuration(issuerDid));
+        const config = view?.configuration ?? (await adapter.configuration(await tiFor(input.ti)));
         loosens = assessAdminChange(change, config, bounds);
-        if (!view) await refuseSharedKey(adapter, issuerDid, change);
         checkAdminChange(
           change,
           config,
@@ -470,8 +399,7 @@ export function postgresConsoleGovernance(
      * Propose, independently co-sign, execute, veto or expire an existing rule change.
      * @param actor - Current authenticated operator ID.
      * @param input - Existing administration request body.
-     * @returns Change/vote/hash response after confirmation. A signature that completed the quorum
-     * adds whether the change applied at once and, if not, when it can be executed.
+     * @returns Change/vote/hash response after confirmation.
      * @throws IssuanceError for policy, four-eyes, authorization, input or chain failure; DB errors.
      */
     async admin(actor: number, input: Record<string, unknown>) {
@@ -507,9 +435,7 @@ export function postgresConsoleGovernance(
                 'FourEyes',
                 "You have already put one of the body's signatures on this change.",
               );
-            // An approved change whose quorum lapsed (a key was replaced) takes signatures again: a new
-            // key's completes it, and it waits out the timelock it was given.
-            if (!['proposed', 'approved'].includes(view!.state))
+            if (view!.state !== 'proposed')
               throw new IssuanceError(
                 403,
                 'ProposalNotOpen',
@@ -524,7 +450,6 @@ export function postgresConsoleGovernance(
               view?.rolesSigned ?? [],
               bounds,
             );
-          if (vote === 'propose') await refuseSharedKey(adapter, issuerDid, change);
           const call =
             vote === 'propose'
               ? adminCall(change, issuerDid)
@@ -561,12 +486,6 @@ export function postgresConsoleGovernance(
             change,
             ti: issuerDid,
             transaction_hash: result.transactionHash,
-            ...(result.quorum
-              ? {
-                  state: result.quorum.executed ? 'executed' : 'approved',
-                  executable_at: new Date(result.quorum.executableAt * 1000).toISOString(),
-                }
-              : {}),
           };
         });
       } catch (error) {

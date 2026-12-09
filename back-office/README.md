@@ -15,17 +15,10 @@ today, where writes to EBSI's registries go to each registry's own JSON-RPC; or
 
 Besides delivering decisions, the worker watches every governance contract. It
 raises alerts, shown in the console to each operator within their organization's
-scope; nothing is mailed. Alerts include what changes in EBSI's registries with no
-governance event: a TI's signer key that expires or leaves its DID document, a key two
-DIDs share, and a lost accreditation. The worker also expires on chain what reads
-EXPIRED, and closes the open proposals of a key without a role that no quorum backs any
-more. The supervisory authority asks a TI to suspend or revoke a licence instead of
-opening a decision itself. A TAO changes a TI's cosigners after confirming which open
-decisions the change ends.
-
-When a TAO loses its accreditation, its contracts only wind down: the licences recorded
-there are suspended and revoked through the quorum, and nothing else changes. Another
-TAO can take its TIs over; their new licences go to that TAO's contracts.
+scope; nothing is mailed. It also expires on chain what reads EXPIRED, and closes the
+open proposals of a replaced key that no quorum backs any more. The supervisory
+authority asks a TI to suspend or revoke a licence instead of opening a decision itself.
+A TAO changes a TI's cosigners after confirming which open decisions the change ends.
 
 See [installation](../docs/GUIDE.md), [architecture](docs/architecture.md),
 [configuration](docs/configuration.md), [background execution](docs/background.md) and [validation](docs/validation.md).

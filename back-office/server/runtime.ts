@@ -29,8 +29,6 @@ export async function configuredDomains(database: Pool) {
       organizations.accreditation.ensureAccredited,
       // A first issuance checks that its TI is accredited in EBSI.
       organizations.ensureIssuer,
-      undefined,
-      organizations.governance?.ensure,
     );
     timestamp = await configuredTimestamp(database, process.env, issuer?.ledgerSignerAddresses);
     return {

@@ -4,7 +4,10 @@ import { test } from 'node:test';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { Contract, ZeroHash } from 'ethers';
-import { watchedFixture } from './fixtures/watched.ts';
+import { lifecycleFixture } from './fixtures/runtime.ts';
+import { governanceWatch } from './governance-watch.ts';
+import { postgresAlerts } from './alerts.ts';
+import { postgresCosigners } from './cosigners.ts';
 import { postgresStatusProposals } from './proposals.ts';
 import { postgresSupervisorRequests } from './supervisor-requests.ts';
 import { postgresLedgerRevocation } from './reopen.ts';
@@ -21,22 +24,62 @@ const didRegistryAbi = [
   'function addVerificationRelationship(string did, string name, string vMethodId, uint256 notBefore, uint256 notAfter) returns (bool)',
 ];
 
+/**
+ * A fixture with the watcher over the test ledger's governance contract, the TI's keys as its
+ * closers, and the services under test.
+ * @param proposalTtl - The TI's proposal lifetime (30 days by default).
+ * @returns The fixture, the watcher and the services.
+ */
+async function watched(proposalTtl?: number) {
+  const f = await lifecycleFixture(undefined, undefined, { proposalTtl });
+  const { network } = f;
+  const watcher = governanceWatch(f.database, {
+    chainId: network.chainId,
+    provider: network.provider,
+    contracts: async () => [{ governance: network.governance, block: 0 }],
+    ledgerFor: async () => f.ledger,
+    closersFor: async (did) => (did === f.did ? [f.signers.A, f.signers.B] : []),
+    supervisorDid: network.supervisorDid,
+    protection: f.protection,
+    blocksPerRun: 1_000_000,
+  });
+  const alerts = postgresAlerts(f.database);
+  /**
+   * This fixture's alerts of a kind.
+   * @param kind - Alert kind.
+   * @returns The alerts, oldest first.
+   */
+  const raised = async (kind: string) =>
+    (
+      await f.database.query(
+        'SELECT * FROM governance_alerts WHERE kind=$1 AND organization_id=$2 ORDER BY id',
+        [kind, f.organizations[2]],
+      )
+    ).rows;
+  const tiId = await f.contract.computeTiId(f.did);
+  return { f, network, watcher, alerts, raised, tiId };
+}
+
 test('a cosigner change: the TAO sees what it ends, confirms it, and everyone hears of it', async (context) => {
-  const {
-    f,
-    network,
-    watcher,
-    alerts,
-    raised,
-    tiId,
-    cosigners: cosignersOf,
-  } = await watchedFixture();
+  const { f, network, watcher, alerts, raised, tiId } = await watched();
   context.after(() => f.close());
   const governance = f.contract.connect(f.keys[0]);
   await (await governance.proposeAction(tiId, f.statusKey, 0, '0x' + 'ab'.repeat(32))).wait();
   const statusId = (await f.contract.openProposalFor(f.statusKey)).toString();
   await (await governance.proposeProposalTtl(tiId, 20 * 86400)).wait();
-  const cosigners = cosignersOf();
+  const cosigners = postgresCosigners(f.database, {
+    provider: network.provider,
+    pairOf: async () => ({
+      taoId: f.organizations[1],
+      taoDid: network.taoDid,
+      governance: network.governance,
+      registry: network.registry,
+      block: 0,
+    }),
+    taoSigner: async () => network.tao,
+    watcher,
+    supervisorDid: network.supervisorDid,
+  });
   await assert.rejects(
     cosigners.preview(f.accounts.root, new URLSearchParams({ ti: f.organizations[2] })),
     (error: { body: { reason: string } }) => error.body.reason === 'NotYours',
@@ -127,7 +170,7 @@ test('a cosigner change: the TAO sees what it ends, confirms it, and everyone he
 });
 
 test('after a key rotation the watcher closes what the old key opened and proposes it again', async (context) => {
-  const { f, network, watcher, raised, tiId } = await watchedFixture();
+  const { f, network, watcher, raised, tiId } = await watched();
   context.after(() => f.close());
   const proposals = postgresStatusProposals(f.database, { protection: f.protection });
   const { proposal_id: caseId } = await proposals.propose(f.accounts.proposer, {
@@ -188,7 +231,7 @@ test('after a key rotation the watcher closes what the old key opened and propos
 });
 
 test('a signature that lapses in the DID Registry is told to the veto holders, and its return', async (context) => {
-  const { f, network, watcher, raised, tiId } = await watchedFixture();
+  const { f, network, watcher, raised, tiId } = await watched();
   context.after(() => f.close());
   // A revocation approved by A and B waits out its day's timelock.
   await (
@@ -244,7 +287,7 @@ test('a signature that lapses in the DID Registry is told to the veto holders, a
 test('a follow-up revocation that is vetoed is told and can be opened again; one that lapses is opened again', async (context) => {
   // The shortest lifetime the pilot rules allow (a day's timelock and a day to sign after it),
   // so the shared ledger's clock moves as little as it can.
-  const { f, network, watcher, raised } = await watchedFixture({ proposalTtl: 2 * 86400 });
+  const { f, network, watcher, raised } = await watched(2 * 86400);
   context.after(() => f.close());
   // A licence revoked before its record existed: revoked here, recorded suspended... and the
   // revocation that brings the record there, approved by two people.
@@ -325,7 +368,7 @@ test('a follow-up revocation that is vetoed is told and can be opened again; one
 });
 
 test('the supervisory authority asks the TI to decide; the TI opens a case or declines', async (context) => {
-  const { f, raised } = await watchedFixture();
+  const { f, raised } = await watched();
   context.after(() => f.close());
   const proposals = postgresStatusProposals(f.database, { protection: f.protection });
   const requests = postgresSupervisorRequests(f.database, { proposals, protection: f.protection });
@@ -401,7 +444,7 @@ test("gas is compared with the call's own history; an accreditation ending soon 
   });
   assert.equal(gasAlertThreshold([1n, 2n, 3n, 4n], 1.5)?.above, 4n);
   assert.equal(gasAlertThreshold([1n, 2n, 3n], 0.5), undefined);
-  const { f, watcher, alerts, raised } = await watchedFixture();
+  const { f, watcher, alerts, raised } = await watched();
   context.after(() => f.close());
   await f.database.query(
     "UPDATE accredited_organizations SET accredited_until=now() + interval '10 days' WHERE id=$1",

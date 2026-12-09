@@ -43,16 +43,16 @@ export function postgresEmergencyDelivery(
     );
     for (const { id } of rows) {
       try {
-        // The emergency goes to the certificate registry of the TAO the licence was issued under.
+        // The emergency goes to the certificate registry of its TI's TAO.
         const {
           rows: [certificate],
-        } = await database.query<{ issuer_did: string; issuer_id: string }>(
-          `SELECT c.issuer_did, c.issuer_id FROM licence_emergency_suspensions emergency
+        } = await database.query<{ issuer_did: string }>(
+          `SELECT c.issuer_did FROM licence_emergency_suspensions emergency
            JOIN registered_licences c ON c.id = emergency.licence_id WHERE emergency.id = $1`,
           [id],
         );
         if (!certificate) continue;
-        const contract = await ledger.contractFor(certificate.issuer_did, certificate.issuer_id);
+        const contract = await ledger.contractFor(certificate.issuer_did);
         // Keep the deployment fixed even if RPC succeeds and the DB rolls back.
         await database.query(
           `
@@ -118,7 +118,6 @@ export function postgresEmergencyDelivery(
                 statusKey: '0x' + record.status_key.toString('hex'),
                 credentialId: record.credential_id,
                 issuerDid: record.issuer_did,
-                organizationId: target.issuer_id,
                 credentialHash: '0x' + record.credential_hash.toString('hex'),
                 reasonHash: '0x' + reason.toString('hex'),
               });

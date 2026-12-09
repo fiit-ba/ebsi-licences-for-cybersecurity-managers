@@ -46,7 +46,7 @@ export function postgresOrganizationCancellations(
         ]);
         const record = (
           await client.query(
-            `SELECT p.*,c.issuer_did,c.issuer_id,c.licence_number,c.credential_id,c.status_key,c.credential_hash,x.requested_by,x.reason_salt AS cancellation_salt,x.reason_hash AS cancellation_hash
+            `SELECT p.*,c.issuer_did,c.licence_number,c.credential_id,c.status_key,c.credential_hash,x.requested_by,x.reason_salt AS cancellation_salt,x.reason_hash AS cancellation_hash
         FROM organization_case_cancellations x JOIN licence_status_proposals p ON p.id=x.proposal_id JOIN registered_licences c ON c.id=p.licence_id
         WHERE x.proposal_id=$1 AND x.completed_at IS NULL AND ($2::boolean OR x.attempted_at IS NULL OR x.attempted_at<clock_timestamp()-interval '15 seconds') FOR UPDATE OF x,p`,
             [row.proposal_id, Boolean(proposalId)],
@@ -60,8 +60,7 @@ export function postgresOrganizationCancellations(
         let result: GovernanceProgress;
         try {
           if (
-            record.onchain_contract !==
-              (await governance.contractFor(record.issuer_did, record.issuer_id)) ||
+            record.onchain_contract !== (await governance.contractFor(record.issuer_did)) ||
             Number(record.onchain_chain_id) !== governance.chainId
           )
             throw new Error('The superseded case belongs to another deployment.');
@@ -92,7 +91,6 @@ export function postgresOrganizationCancellations(
                 statusKey: '0x' + record.status_key.toString('hex'),
                 credentialId: record.credential_id,
                 issuerDid: record.issuer_did,
-                organizationId: record.issuer_id,
                 credentialHash: '0x' + record.credential_hash.toString('hex'),
               },
               '0x' + cancellation.toString('hex'),

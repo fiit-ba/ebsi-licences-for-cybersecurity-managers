@@ -26,7 +26,7 @@ import { verdictNotice } from './ruleChange.ts';
 
 /**
  * Render ledger rule changes and the signer actions permitted by the existing policies.
- * @param options - Existing component inputs: { byBackend, canAct, changes, cosign, info, isSigner, label, n, busy, voter, voterRole, voterRoles, onVote, }.
+ * @param options - Existing component inputs: { byBackend, canAct, changes, cosign, info, isSigner, label, n, busy, voter, voterRole, onVote, }.
  * @returns The rendered React content.
  */
 export default function AdminProposalTable(options) {
@@ -42,7 +42,6 @@ export default function AdminProposalTable(options) {
     busy,
     voter,
     voterRole,
-    voterRoles,
     onVote,
   } = options;
 
@@ -107,7 +106,7 @@ export default function AdminProposalTable(options) {
             ['remove_signer', 'replace_signer'].includes(p.change.action) &&
             same(p.change.subject, voter)
               ? t('Kľúč nemôže vetovať vlastné odobratie ani výmenu.')
-              : vetoRefusal(info.policies.admin, voterRoles ?? voterRole, p, voter, info);
+              : vetoRefusal(info.policies.admin, voterRole, p, voter, info);
           return (
             <tr key={p.id}>
               <td className="mono">{p.id}</td>
@@ -139,12 +138,6 @@ export default function AdminProposalTable(options) {
               <td>
                 <VoteButtons
                   p={p}
-                  policy={info.policies.admin}
-                  stopped={
-                    info.accredited === false
-                      ? t('TI nie je akreditovaná, pravidlá teraz zmeniť nemožno.')
-                      : ''
-                  }
                   voter={voter}
                   voterRole={voterRole}
                   canAct={canAct}

@@ -18,15 +18,7 @@ import AuditPanel from './components/AuditPanel.tsx';
 import GovernanceOverview from './components/GovernanceOverview.tsx';
 import ProposalTable from './components/ProposalTable.tsx';
 import VotingPanel from './components/VotingPanel.tsx';
-import {
-  actionLabel,
-  cosignerRoleWarning,
-  doneMessage,
-  roleName,
-  roleOfSigner,
-  short,
-  tiKey,
-} from './governanceFormat.ts';
+import { actionLabel, doneMessage, roleName, roleOfSigner, short } from './governanceFormat.ts';
 import RulesPanel from './rules/RulesPanel.tsx';
 import useGovernanceData from './useGovernanceData.ts';
 import useGovernanceRoles from './useGovernanceRoles.ts';
@@ -35,15 +27,16 @@ import useWalletVoter from './useWalletVoter.ts';
 /**
  * The Revocation Governance Contract (component 10): its state, and voting.
  *
- * Every TAO has its own contract and every TI its own signers and rules on it; the tab shows one TI
- * at a time, on the contract of its TAO. A TI another TAO took over is there twice: its older
- * certificates are decided on its former TAO's contract. State is read straight from the ledger rather than from the back-office's copy of it. Votes are cast
+ * Every TI has its own signers and rules on the contract; the tab shows one TI at a time. State
+ * is read straight from the ledger rather than from the back-office's copy of it. Votes are cast
  * either from the signer's own wallet or with a role key KMS protects (see
  * shared/api/governance.ts).
  * @param options - Existing component inputs: {contract}.
  * @returns The rendered React content.
  */
 export default function GovernanceTab(options) {
+  const { contract } = options;
+
   const [mode, setMode] = useState(isBrowserWalletAvailable() ? 'wallet' : 'backend');
   const [busy, setBusy] = useState('');
   const [stage, setStage] = useState(null);
@@ -55,13 +48,7 @@ export default function GovernanceTab(options) {
   // The TI shown: the operator's choice, else the back-office's default (the operator's own).
   const tis = roles?.tis ?? [];
   const [chosenTi, setTi] = useState('');
-  const shown =
-    tis.find((item) => tiKey(item) === chosenTi) ??
-    tis.find((item) => item.did === roles?.ti && !item.withdrawn) ??
-    tis[0];
-  const ti = shown?.did ?? roles?.ti ?? '';
-  // Every TAO has its own contract: the chosen TI's, else the installation's only one.
-  const contract = shown?.contract || options.contract;
+  const ti = chosenTi || roles?.ti || tis[0]?.did || '';
   const { info, proposals, error, loading, refresh } = useGovernanceData(
     contract,
     ti,
@@ -72,8 +59,12 @@ export default function GovernanceTab(options) {
 
   // The TI's A and B keys, as the back-office holds them.
   const addressOfRole = useMemo(
-    () => (shown?.addresses ?? roles?.addresses ?? {}) as Record<string, string>,
-    [roles, shown],
+    () =>
+      (tis.find((item) => item.did === ti)?.addresses ?? roles?.addresses ?? {}) as Record<
+        string,
+        string
+      >,
+    [roles, tis, ti],
   );
   const roleOfAddress = useMemo(
     () => Object.fromEntries(Object.entries(addressOfRole).map(([r, a]) => [a.toLowerCase(), r])),
@@ -98,9 +89,6 @@ export default function GovernanceTab(options) {
   const voter = mode === 'wallet' ? wallet?.address : addressOfRole[role];
   // The role a vote is cast as: the back-office's, or whatever the wallet's key holds.
   const voterRole = mode === 'wallet' ? (roleOfSigner(info, voter) ?? '') : role;
-  // A cosigner's key vetoes in the role of every cosigner whose DID lists it.
-  const listedBy = mode === 'wallet' ? (info?.accountCosigners ?? []) : [];
-  const voterRoles = listedBy.length ? listedBy.map((c) => c.role) : voterRole;
   // Unknown when the back-office does not say which address a role signs as; the
   // contract then has the last word.
   const voterIsSigner = !voter || !info ? mode === 'backend' : Boolean(roleOfSigner(info, voter));
@@ -122,14 +110,14 @@ export default function GovernanceTab(options) {
     setOutcome(null);
     try {
       if (mode === 'wallet') {
-        const sent = await castVote(contract, p.id, kind, (name, hash) =>
+        const tx = await castVote(contract, p.id, kind, (name, hash) =>
           setStage({ id: p.id, name, hash }),
         );
         // The vote reached the contract without passing through the
         // back-office; tell it to look, or the registry never learns of it.
         let synced = true;
         try {
-          await governanceSync(p.id, contract);
+          await governanceSync(p.id);
         } catch {
           synced = false;
         }
@@ -140,12 +128,11 @@ export default function GovernanceTab(options) {
             doneMessage(kind) +
             (synced
               ? ''
-              : t(' Back-office sa o hlase zatiaľ nedozvedel — prihláste sa a skúste to znova.')) +
-            cosignerRoleWarning(listedBy, sent.signedAs),
-          tx: sent.hash,
+              : t(' Back-office sa o hlase zatiaľ nedozvedel — prihláste sa a skúste to znova.')),
+          tx,
         });
       } else {
-        const r = await governanceVote(p.id, kind, role, contract);
+        const r = await governanceVote(p.id, kind, role);
         setOutcome({
           ok: true,
           id: p.id,
@@ -195,7 +182,7 @@ export default function GovernanceTab(options) {
         loading={loading}
         onRefresh={refresh}
         tis={tis}
-        ti={shown ? tiKey(shown) : ''}
+        ti={ti}
         onTi={setTi}
         supervisorDid={roles?.supervisor_did ?? ''}
       />
@@ -210,8 +197,6 @@ export default function GovernanceTab(options) {
         wrongChain={wrongChain}
         isSigner={voterIsSigner}
         label={label}
-        listedBy={listedBy}
-        tis={tis}
         walletError={walletError}
         onConnect={connect}
         onSwitch={switchChain}
@@ -223,7 +208,6 @@ export default function GovernanceTab(options) {
         info={info}
         voter={voter}
         voterRole={voterRole}
-        voterRoles={voterRoles}
         canAct={canAct}
         isSigner={voterIsSigner}
         busy={busy}
@@ -234,7 +218,7 @@ export default function GovernanceTab(options) {
 
       {info?.ti && (
         <RulesPanel
-          key={`${contract}|${info.ti}`}
+          key={info.ti}
           contract={contract}
           ti={info.ti}
           info={info}
@@ -243,8 +227,6 @@ export default function GovernanceTab(options) {
           role={role}
           voter={voter}
           voterRole={voterRole}
-          voterRoles={voterRoles}
-          listedBy={listedBy}
           canAct={canAct}
           isSigner={voterIsSigner}
           label={label}

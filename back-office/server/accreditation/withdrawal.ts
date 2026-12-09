@@ -18,10 +18,6 @@ import { reasonCommitment } from '../issuance/protection.ts';
  * @returns Numbers of newly suspended certificates and proposed revocations.
  * @throws Database or audit errors, rolling back the revocation and its local protective effects.
  * @remarks Existing revocation cases survive. Other open cases are closed before a replacement is created. No approval or ledger revocation is fabricated.
- * A TI without accreditation still lowers trust on the contracts (the audit's §15): its keys propose
- * the revocation there at once, and it is approved and executed through the quorum like any other.
- * A licence that was never recorded has nothing to revoke there, and a TI without accreditation
- * records nothing, so its revocation is the back-office's own.
  */
 export async function withdrawOrganizationCertificates(
   client: PoolClient,
@@ -140,15 +136,10 @@ export async function withdrawOrganizationCertificates(
         });
       }
     }
-    // Only a recorded licence can be revoked on the contract: a TI without accreditation no longer
-    // records one.
-    const governed = governanceEnabled && certificate.ledger_registered_at !== null;
     if (open?.action === 'revoke' && !open.decision) {
       await client.query(
-        `UPDATE licence_status_proposals SET initial_standing='suspended',
-           requires_governance = requires_governance AND ($2 OR onchain_proposal_id IS NOT NULL)
-         WHERE id=$1`,
-        [open.id, governed],
+        "UPDATE licence_status_proposals SET initial_standing='suspended' WHERE id=$1",
+        [open.id],
       );
     }
     if (!open) {
@@ -160,14 +151,19 @@ export async function withdrawOrganizationCertificates(
       } = await client.query(
         `INSERT INTO licence_status_proposals(licence_id,action,initial_standing,reason_code,reason_note,reason_salt,reason_hash,proposed_by,requires_governance)
         VALUES($1,'revoke','suspended','issuer_revoked',$2,$3,$4,$5,$6) RETURNING id`,
-        [certificate.id, storedReason.reason_note, storedReason.reason_salt, hash, actor, governed],
+        [
+          certificate.id,
+          storedReason.reason_note,
+          storedReason.reason_salt,
+          hash,
+          actor,
+          // A revoked TI can neither propose nor execute on the governance contract, only
+          // suspend at once: its certificates stay SUSPENDED on chain (the contract's D43),
+          // and this revocation is the registry's own decision.
+          false,
+        ],
       );
       proposed++;
-      if (governed)
-        enqueueAfterCommit(client, {
-          operation: 'submit-governance-proposal',
-          proposalId: proposal.id,
-        });
       await appendAudit(client, {
         event: 'status.change_proposed',
         actor,

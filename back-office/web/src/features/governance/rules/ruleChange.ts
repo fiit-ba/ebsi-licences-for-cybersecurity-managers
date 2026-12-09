@@ -138,8 +138,5 @@ export function verdictNotice(verdict, voterRole, proposing = false) {
   // Not a refusal so much as nothing to do yet: the form starts from the current rule.
   if (verdict.reason === 'NoChange')
     return { tone: 'info', text: explainVoteError({ reason: 'NoChange' }) };
-  return {
-    tone: 'err',
-    text: explainVoteError({ reason: verdict.reason, payload: verdict, message: verdict.detail }),
-  };
+  return { tone: 'err', text: explainVoteError({ reason: verdict.reason }) };
 }

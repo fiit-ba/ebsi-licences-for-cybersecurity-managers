@@ -161,46 +161,6 @@ function registrationRefused(status: number, reason: string, codes: string[] = [
 }
 
 /**
- * Make room for an organization whose accreditor lost its accreditation: another TAO may take such
- * a TI over, and a TAO accredited again takes its own TIs back. The organization it was before ends
- * as of the revocation that already ended it; it keeps its keys and its certificates, whose
- * revocations go on at the pair that recorded them.
- *
- * @param client - Transaction connection.
- * @param did - The organization's DID.
- * @returns The ended organization's id, or undefined when no live organization had the DID.
- * @throws AccreditationError when an organization with standing has the DID; database errors.
- */
-async function releaseDid(client: PoolClient, did: string): Promise<string | undefined> {
-  const {
-    rows: [former],
-  } = await client.query(
-    `SELECT o.id, COALESCE(parent.revoked_at, root.revoked_at) AS ended_at,
-       CASE WHEN parent.revoked_at IS NULL THEN root.revocation_reason ELSE parent.revocation_reason END AS reason,
-       CASE WHEN parent.revoked_at IS NULL THEN root.revocation_note ELSE parent.revocation_note END AS note
-     FROM accredited_organizations o
-     LEFT JOIN accredited_organizations parent ON parent.id = o.parent_id
-     LEFT JOIN accredited_organizations root ON root.id = parent.parent_id
-     WHERE o.did = $1 AND o.revoked_at IS NULL FOR UPDATE OF o`,
-    [did],
-  );
-  if (!former) return undefined;
-  if (!former.ended_at || +former.ended_at > Date.now())
-    throw new AccreditationError(
-      409,
-      'DidTaken',
-      'Another organization in the registry has this DID.',
-      { fields: ['did'] },
-    );
-  await client.query(
-    `UPDATE accredited_organizations SET revoked_at = $2, revocation_reason = $3, revocation_note = $4
-     WHERE id = $1`,
-    [former.id, former.ended_at, former.reason, former.note],
-  );
-  return former.id;
-}
-
-/**
  * Lock and resolve schema grants a parent may delegate.
  *
  * @param client - Transaction connection.
@@ -330,14 +290,13 @@ export function postgresInvitations(database: Pool, options: InvitationOptions =
     throw new Error('Configure a representable invitation lifetime in whole days.');
   return {
     /**
-     * Select a direct child and issue its initial invitation. A TI whose TAO lost its
-     * accreditation may be selected by another TAO, or by its own once that is accredited again.
+     * Select a direct child and issue its initial invitation.
      *
      * @param actor - Selecting account ID.
      * @param input - Name, contact email, delegated schemas and, for a TI, accreditation end.
      * @returns The selected organization ID, invitation and expiry.
-     * @throws AccreditationError for invalid fields, authority, lifespan, grants or a DID of an
-     * organization with standing; database errors.
+     * @throws AccreditationError for invalid fields, authority, lifespan or grants; database
+     * errors.
      */
     async select(actor: number, input: Record<string, unknown>) {
       const name = typeof input.name === 'string' ? trimIdentityField(input.name) : '';
@@ -411,7 +370,20 @@ export function postgresInvitations(database: Pool, options: InvitationOptions =
           kind === 'ti' ? accreditationEnd(input.accredited_until, now, maximumDays) : null;
 
         const allowed = await allowedSchemas(client, parent, schemas);
-        const former = await releaseDid(client, did);
+        if (
+          (
+            await client.query(
+              'SELECT 1 FROM accredited_organizations WHERE did = $1 AND revoked_at IS NULL',
+              [did],
+            )
+          ).rowCount
+        )
+          throw new AccreditationError(
+            409,
+            'DidTaken',
+            'Another organization in the registry has this DID.',
+            { fields: ['did'] },
+          );
 
         const invitation = issueInvitation(lifetimeDays);
         const {
@@ -445,7 +417,6 @@ export function postgresInvitations(database: Pool, options: InvitationOptions =
         await record(client, 'organization_selected', organization.id, actor, {
           schemas: types,
           did,
-          ...(former ? { former_organization_id: former } : {}),
         });
         return {
           organization_id: organization.id,

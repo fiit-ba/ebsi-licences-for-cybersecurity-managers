@@ -670,6 +670,8 @@ export default {
   'Neznáma rola.': 'Unknown role.',
   'Platnosť návrhu je mimo rozsahu, ktorý kontrakt pripúšťa: aspoň o deň dlhšia než najdlhší časový zámok TI a najviac 365 dní.':
     "The proposal validity is outside the range the contract allows: at least a day longer than the TI's longest timelock, and at most 365 days.",
+  'Bez tohto kľúča by sa niektoré pravidlo už nedalo splniť.':
+    'Without this key some rule could no longer be met.',
   'Kľúč nemôže vetovať vlastné odobratie ani výmenu — inak by kompromitovaný kľúč zablokoval rotáciu (komponent 10.9).':
     'A key cannot veto its own removal or replacement — otherwise a compromised key would block rotation (component 10.9).',
   'Rola tohto kľúča nemá podľa pravidla právo veta. Stiahnuť návrh môže len kľúč, ktorý ho otvoril.':
@@ -1027,22 +1029,30 @@ export default {
     "Only one of the TI's own keys, still listed by the DID registry in the TI's DID, can do this. A cosigner's key (the supervisory authority's) does not open proposals, register or suspend at once — it only signs and vetoes.",
   'Za túto rolu už návrh podpísal iný kľúč.':
     'Another key has already signed the proposal for this role.',
+  'Takéto pravidlo sa nedá splniť — prah je nižší než 2 (TI potrebuje aspoň dve roly), povinných rolí je viac než prah, rola nemá žiadny kľúč, alebo časový zámok nenechá v platnosti návrhu aspoň deň na podpisy a vykonanie.':
+    'Such a rule cannot be met — the threshold is below 2 (a TI needs at least two roles), more roles are required than the threshold, a role holds no key, or the timelock leaves the proposal less than a day to be signed and executed.',
   'Pravidlá pre zmenu pravidiel musia byť aspoň také prísne ako pravidlá rozhodnutí: rovnako dlhý časový zámok, veto pre každú rolu, ktorá môže vetovať rozhodnutie alebo ktorú rozhodnutie vyžaduje, a časový zámok vždy, keď rozhodnutie nejakú rolu vyžaduje.':
     'The rule for changing the rules must be at least as strict as the rules for decisions: a timelock as long, a veto for every role that may veto a decision or that a decision requires, and a timelock whenever a decision requires a role.',
   'Spolupodpisovateľ nemôže mať rolu, ktorú má vlastný kľúč TI.':
     "A cosigner cannot hold a role that one of the TI's own keys holds.",
   'Spolupodpisovatelia by sami dosiahli kvórum. Prah politiky musí byť vyšší ako počet ich rolí.':
     "The cosigners alone would reach the quorum. The policy's threshold must be higher than the number of their roles.",
+  'Kľúč nemôže byť zároveň kľúčom TI a kľúčom spolupodpisovateľa.':
+    'A key cannot be both a key of the TI and a key of a cosigner.',
   'Koniec akreditácie TI musí byť v budúcnosti. Nastavuje ho TAO, rovnaký ako v osvedčení o akreditácii.':
     "The end of the TI's accreditation must be in the future. The TAO sets it, the same as in the accreditation credential.",
   'Pozastaviť možno iba platný certifikát.': 'Only a valid certificate can be suspended.',
   'Obnoviť možno iba pozastavený certifikát.': 'Only a suspended certificate can be reinstated.',
+  'Akreditácia TI v registri dôveryhodných vydavateľov nie je platná alebo uplynula — TI nemôže zapisovať certifikáty, obnovovať ich ani meniť pravidlá. Pozastaviť a odňať ich môže aj bez akreditácie.':
+    "The TI's accreditation in the Trusted Issuers Registry is not valid or has ended — the TI cannot register or reinstate certificates or change its rules. It can still suspend and revoke them without accreditation.",
   'Táto zmena uvoľňuje pravidlá alebo mení signatárov: druhý kľúč certifikačného orgánu ju podpíše až po orgáne dohľadu.':
     "This change loosens the rules or changes the signers: the certification body's second key signs it only after the supervisory authority.",
   'Rolu C (orgán dohľadu) drží DID {0}, nie nakonfigurovaný orgán dohľadu {1}. Kto ovláda tento DID, má hlas a veto orgánu dohľadu — overte to s TAO.':
     "Role C (supervisory authority) is held by DID {0}, not by the configured supervisory authority {1}. Whoever controls that DID has the supervisory authority's vote and veto — check this with the TAO.",
   'Orgán dohľadu ({0}) nie je spolupodpisovateľom tejto TI.':
     'The supervisory authority ({0}) is not a cosigner of this TI.',
+  'Kontrakt TI teraz nepovažuje za akreditovanú: nezapíše certifikát, neobnoví ho ani nezmení pravidlá. Pozastaviť a odňať certifikáty môže.':
+    'The contract does not consider the TI accredited now: it registers no certificate, reinstates none and changes no rules. It can suspend and revoke certificates.',
   'Akreditácia TI na kontrakte končí {0}. Po tomto dátume TI nezapíše certifikát ani ho neobnoví, kým ju TAO nepredĺži.':
     "The TI's accreditation on the contract ends {0}. After that date the TI registers and reinstates no certificate until the TAO renews it.",
   akreditácia: 'accreditation',
@@ -1112,6 +1122,8 @@ export default {
     'The ledger revocation of certificate {0}, revoked before it was collected, lapsed (proposal #{1}). It has been proposed again.',
   'Rozhodnutie #{0} ({1}) o certifikáte {2} na ledgeri vypršalo; rozhodnúť treba znova.':
     'Decision #{0} ({1}) on certificate {2} lapsed on the ledger; it must be decided again.',
+  'Návrh #{0}, ktorý otvoril vymenený alebo odobratý kľúč, bol uzavretý.':
+    'Proposal #{0}, opened by a key that was replaced or removed, was closed.',
   'Rozhodnutie sa navrhlo znova súčasnými kľúčmi TI.':
     "The decision was proposed again with the TI's current keys.",
   'Akreditácia TI {0} končí {1}. Potom ju kontrakt riadenia nepovažuje za akreditovanú.':
@@ -1194,116 +1206,4 @@ export default {
   'výmena kľúča': 'replacing a key',
   'zmena pravidla': 'a rule change',
   'zmena platnosti návrhov': 'changing how long proposals stay open',
-  'Návrh #{0}, ktorý otvoril kľúč bez roly (vymenený, odobratý alebo vypršaný), bol uzavretý.':
-    'Proposal #{0}, opened by a key that no longer holds a role (replaced, removed or expired), was closed.',
-  'TAO ({1}) stratil akreditáciu: jeho kontrakt dobieha. Certifikáty TI {0} sa na ňom už len pozastavujú a odnímajú.':
-    'The TAO ({1}) lost its accreditation: its contract winds down. The certificates of the TI {0} are only suspended and revoked there from now on.',
-  'TI {0} bola odňatá akreditácia v registri dôveryhodných vydavateľov: jej certifikáty neplatia, na kontrakte sa už len pozastavujú a odnímajú.':
-    'The TI {0} had its accreditation revoked in the Trusted Issuers Registry: its certificates are not valid, and on the contract they are only suspended and revoked from now on.',
-  'Akreditácia TI {0} na kontrakte skončila: kým ju TAO nepredĺži, jej certifikáty neplatia a na kontrakte sa len pozastavujú a odnímajú.':
-    'The accreditation of the TI {0} on the contract ended: until its TAO renews it, its certificates are not valid, and on the contract they are only suspended and revoked.',
-  'Kľúču roly {0} TI {1} ({2}) končí platnosť v registri DID {3}. Potom stratí rolu.':
-    'The key of role {0} of the TI {1} ({2}) expires in the DID Registry on {3}. It then loses its role.',
-  'Je to posledný platný kľúč tejto roly.': 'It is the last live key of this role.',
-  'Kľúč roly {0} TI {1} ({2}) už register DID neuvádza: rolu nemá.':
-    'The DID Registry no longer lists the key of role {0} of the TI {1} ({2}): it holds no role.',
-  'Rolu má ešte iný kľúč TI; tento možno odobrať.':
-    'Another key of the TI still holds the role; this one can be removed.',
-  'Za rolu teraz nepodpíše nikto. Obnovte kľúč v DID dokumente TI alebo ho vymeňte.':
-    "Nobody signs for the role now. Renew the key in the TI's DID document or replace it.",
-  'DID spolupodpisovateľa {0} (rola {1}) ovláda aj kľúč {2}, ktorý patrí TI {3}.':
-    "The DID of the cosigner {0} (role {1}) is also controlled by the key {2}, which is the TI {3}'s.",
-  'DID spolupodpisovateľa {0} (rola {1}) uvádza aj kľúč {2}, ktorý patrí {3} (rola {4}): podpisuje v role {1}, nie {4}.':
-    "The DID of the cosigner {0} (role {1}) also lists the key {2}, which is {3}'s (role {4}): it signs in role {1}, not {4}.",
-  'Je to cez správcu DID {0}; treba ho odstrániť.':
-    "That is through the DID's controller {0}, which must be removed.",
-  'Záznam treba z toho DID odstrániť, dovtedy podpisujte iným kľúčom.':
-    'The entry must be removed from that DID; sign with another key until then.',
-  'Podpis kľúča {0} na návrhu #{1} TI {2} sa počíta v role {3}, hoci kľúč uvádzajú DID viacerých spolupodpisovateľov ({4}). Podpisujte kľúčom, ktorý uvádza len vaše DID.':
-    'The signature of the key {0} on proposal #{1} of the TI {2} counts in role {3}, though the DIDs of several cosigners list the key ({4}). Sign with a key only your own DID lists.',
-  'Rozhodnutie ({0}) o certifikáte {1} čaká: jediné miesto na návrh drží na kontrakte návrh #{2}, ktorý otvoril kľúč {3} mimo back-office. Ak nemá čo rozhodovať, nechajte ho vetovať.':
-    'The decision ({0}) on the certificate {1} waits: the only proposal slot on the contract is held by proposal #{2}, which the key {3} opened outside the back-office. If it has nothing to decide, have it vetoed.',
-  'Takéto pravidlo sa nedá splniť — prah je nižší než 2 (TI potrebuje aspoň dve roly), povinných rolí je viac než prah, rola nemá žiadny platný kľúč (ak mu počas časového zámku skončila platnosť v registri DID, obnovte ho a zmenu vykonajte znova), alebo časový zámok nenechá v platnosti návrhu aspoň deň na podpisy a vykonanie.':
-    'Such a rule cannot be met — the threshold is below 2 (a TI needs at least two roles), more roles are required than the threshold, a role holds no live key (if one expired in the DID Registry during the timelock, renew it and execute the change again), or the timelock leaves the proposal less than a day to be signed and executed.',
-  'Kľúč nemôže byť zároveň kľúčom TI a kľúčom spolupodpisovateľa. Uvádza ho DID spolupodpisovateľa, alebo má toto DID za správcu DID tejto TI; najprv treba záznam odtiaľ odstrániť.':
-    "A key cannot be both a key of the TI and a key of a cosigner. The cosigner's DID lists it, or names this TI's DID as its controller; that entry must be removed there first.",
-  'Bez tohto kľúča by sa niektoré pravidlo už nedalo splniť: počítajú sa len roly, ktorých kľúč register DID ešte uvádza. Ak počas časového zámku niektorému kľúču TI skončila platnosť, obnovte ho v DID dokumente a zmenu vykonajte znova — ostáva otvorená do konca svojej lehoty.':
-    'Without this key some rule could no longer be met: only roles with a key the DID Registry still lists count. If a key of the TI expired during the timelock, renew it in the DID document and execute the change again — it stays open until its lifetime ends.',
-  'Akreditácia TI v registri dôveryhodných vydavateľov nie je platná alebo uplynula — TI nemôže zapisovať certifikáty, obnovovať ich, meniť pravidlá ani spolupodpisovateľov, kým ju TAO nepredĺži. Pozastaviť a odňať ich môže aj bez akreditácie.':
-    "The TI's accreditation in the Trusted Issuers Registry is not valid or has ended — certificates cannot be recorded or reinstated, and neither rules nor cosigners changed, until its TAO renews it. Without accreditation the TI can still suspend and revoke them.",
-  'DID spolupodpisovateľa {0} (rola {1}) má za správcu DID {2}, takže ho ovláda aj kľúč {3}. Odstráňte správcu v registri DID: revokeController({0}, {2}), aj kľúčom TI.':
-    "The DID of the cosigner {0} (role {1}) names {2} as its controller, so the key {3} controls it too. Remove the controller in the DID Registry: revokeController({0}, {2}), with the TI's key as well.",
-  'DID spolupodpisovateľa {0} (rola {1}) uvádza kľúč {2}. Odstráňte ho z jeho DID dokumentu v registri DID: revokeVerificationMethod pre {0}, aj kľúčom TI.':
-    "The DID of the cosigner {0} (role {1}) lists the key {2}. Remove it from its DID document in the DID Registry: revokeVerificationMethod for {0}, with the TI's key as well.",
-  'Potom zmenu navrhnite znova.': 'Then propose the change again.',
-  'TI nie je na kontrakte akreditovaná; najprv ju predĺžte.':
-    'The TI is not accredited on the contract; renew it first.',
-  'Vaša organizácia (TAO) nie je akreditovaná: kontrakt spolupodpisovateľov zmeniť nedovolí, kým RootTAO akreditáciu neobnoví.':
-    'Your organization (TAO) is not accredited: the contract changes no cosigners until the RootTAO restores the accreditation.',
-  'Kontrakt TI teraz nepovažuje za akreditovanú, takže jej spolupodpisovateľov zmeniť nedovolí. Najprv predĺžte alebo obnovte jej akreditáciu.':
-    'The contract does not count the TI as accredited now, so it changes none of its cosigners. Renew or restore its accreditation first.',
-  'Uveďte dozorný orgán ako prvého: kľúč, ktorý uvádzajú DID viacerých spolupodpisovateľov, podpisuje v role prvého z nich.':
-    'List the supervisory authority first: a key that the DIDs of several cosigners list signs in the role of the first of them.',
-  'Dať dozorný orgán na prvé miesto': 'Put the supervisory authority first',
-  ' — dobieha ({0})': ' — winding down ({0})',
-  'Kľúče roly {0} ({1}) vypršali: register DID už neuvádza žiadny z nich, takže za rolu nikto nepodpíše ani nevetuje. Obnovte platnosť kľúča v DID dokumente TI, alebo ho nechajte vymeniť za nový.':
-    "The keys of role {0} ({1}) expired: the DID Registry lists none of them any more, so nobody signs or vetoes for the role. Renew the key in the TI's DID document, or have it replaced by a new one.",
-  'Platnosť kľúčov v registri DID čoskoro skončí: {0}. Potom kľúč stratí rolu bez akejkoľvek transakcie; predĺžte ju v DID dokumente TI.':
-    "Keys expire in the DID Registry soon: {0}. A key then loses its role without any transaction; extend it in the TI's DID document.",
-  'Kľúč TI ovláda aj DID spolupodpisovateľa.': "A key of the TI also controls a cosigner's DID.",
-  'Kľúč spolupodpisovateľa {0} uvádza aj iné DID a podpisuje v jeho role {1}.':
-    "A key of the cosigner {0} is listed by another DID too and signs in that one's role {1}.",
-  'rola {0}: kľúč vypršal, register DID ho už neuvádza':
-    'role {0}: key expired, the DID Registry no longer lists it',
-  'v registri DID do {0}': 'in the DID Registry until {0}',
-  'Kompromitovaný kľúč TI': 'A compromised key of the TI',
-  'Bez akreditácie TI kvórum kľúč nevymení ani neodoberie. Odstráňte ho z DID dokumentu TI v registri DID: rolu tým stratí okamžite. Čo otvoril, môže potom uzavrieť ktorýkoľvek signatár.':
-    "Without accreditation the quorum replaces and removes no key of the TI. Drop it from the TI's DID document in the DID Registry: it loses its role at once. What it opened can then be closed by any signer.",
-  'Najrýchlejšie ho odstavíte v registri DID: odstráňte ho z DID dokumentu TI a rolu stratí okamžite. Zároveň hneď navrhnite jeho odobratie alebo výmenu a požiadajte niektorú rolu s právom veta, aby zrušila návrhy, ktoré otvoril: kým rolu má, môže držať jediné miesto na návrh o certifikáte.':
-    "The quickest way to stop it is the DID Registry: drop it from the TI's DID document and it loses its role at once. Propose its removal or replacement at once as well, and ask a role with the veto to cancel the proposals it opened: while it holds its role it can keep a certificate's only proposal slot.",
-  'Nepoužívajte ho: je to kľúč TI {0}. V DID dokumente spolupodpisovateľa by podpisoval za TI, nie za neho.':
-    "Do not use it: it is a key of the TI {0}. In a cosigner's DID document it would sign for the TI, not for the cosigner.",
-  'Kľúč nepatrí žiadnej TI ({0}); do DID dokumentu ho možno pridať.':
-    'The key belongs to none of the TIs ({0}); it can be added to the DID document.',
-  'Overiť nový kľúč pred pridaním do DID dokumentu':
-    'Check a new key before adding it to a DID document',
-  'Orgán dohľadu takto overí, že kľúč, ktorý chce pridať do svojho DID, si medzitým nezaregistrovala niektorá TI.':
-    'The supervisory authority checks here that no TI has registered the key it is about to add to its DID.',
-  'Overiť kľúč': 'Check the key',
-  'TI nie je akreditovaná, certifikát teraz obnoviť nemožno.':
-    'The TI is not accredited; the certificate cannot be reinstated now.',
-  '{0} · {1} — kľúče roly vypršali, nikto za ňu teraz nepodpíše':
-    "{0} · {1} — the role's keys expired, nobody signs for it now",
-  'Návrh bol schválený, no kvórum už nedrží: niektorý kľúč bol vymenený alebo ho register DID už neuvádza. Nový podpis kvórum obnoví a časový zámok beží odznova.':
-    'The proposal was approved, but its quorum no longer holds: a key was replaced or the DID Registry no longer lists it. A new signature completes the quorum again, and the timelock starts over.',
-  'Tento kľúč uvádzajú DID viacerých spolupodpisovateľov: {0}. Podpíše v role {1}, nie v ostatných. Ak to nie je vaša rola, niekto uviedol váš kľúč vo svojom DID: podpíšte iným kľúčom, ktorý uvádza len vaše DID.':
-    'The DIDs of several cosigners list this key: {0}. It signs in role {1}, not in the others. If that is not your role, someone listed your key in their DID: sign with another key, one only your own DID lists.',
-  ' Pozor: podpis sa počíta v role {0}. Váš kľúč uvádzajú DID viacerých spolupodpisovateľov ({1}); podpisujte kľúčom, ktorý uvádza len vaše DID.':
-    ' Note: the signature counts in role {0}. The DIDs of several cosigners list your key ({1}); sign with a key only your own DID lists.',
-  'Podpis je na chaine. Kvórum je dosiahnuté a zmena pravidiel platí.':
-    'The signature is on chain. The quorum is reached and the rule change applies.',
-  'Podpis je na chaine a kvórum je dosiahnuté. Zmena ešte neplatí: vykonať ju treba po {0}, dovtedy ju možno vetovať.':
-    'The signature is on chain and the quorum is reached. The change does not apply yet: it must be executed after {0} and can be vetoed until then.',
-  'Certifikáty TI sa tu už len pozastavujú a odnímajú, cez kvórum, časový zámok a veto ako doteraz. Zapísať či obnoviť certifikát, zmeniť pravidlá, kľúče ani spolupodpisovateľov nemožno.':
-    "The TI's certificates are only suspended and revoked here, through the quorum, the timelock and the veto as before. Certificates cannot be recorded or reinstated, and rules, keys and cosigners cannot change.",
-  'TAO tejto TI stratil akreditáciu, takže jeho kontrakt dobieha: platí to pre všetky jeho TI.':
-    "This TI's TAO lost its accreditation, so its contract winds down: that goes for all its TIs.",
-  'TI bola odňatá akreditácia v registri dôveryhodných vydavateľov.':
-    "The TI's accreditation was revoked in the Trusted Issuers Registry.",
-  'Akreditácia TI na kontrakte skončila a TAO ju nepredĺžil.':
-    "The TI's accreditation on the contract ended and its TAO has not renewed it.",
-  'Keď ju TAO predĺži, všetko pokračuje.': 'Once the TAO renews it, everything goes on.',
-  'Kontrakt TI teraz nepovažuje za akreditovanú.':
-    'The contract does not count the TI as accredited now.',
-  'TI nie je akreditovaná, pravidlá teraz zmeniť nemožno.':
-    'The TI is not accredited; its rules cannot change now.',
-  ' — vypršal, rolu už nemá': ' — expired, holds no role',
-  'TI nie je akreditovaná: kontrakt jej teraz nedovolí zmeniť pravidlá ani vymeniť kľúče. Otvorené zmeny možno len vetovať alebo uzavrieť.':
-    'The TI is not accredited: the contract lets it change neither its rules nor its keys now. Open changes can only be vetoed or closed.',
-  'Register DID už neuvádza tieto kľúče TI, takže nemajú rolu: {0}. Odobratie takého kľúča nič nemení na pravidlách a kontrakt ho neodmietne.':
-    'The DID Registry no longer lists these keys of the TI, so they hold no role: {0}. Removing such a key changes nothing in the rules, and the contract does not refuse it.',
-  'Pripraviť odobratie {0}': 'Prepare the removal of {0}',
-  'Kontrakt drží pre certifikát vždy len jeden návrh a tento otvoril niekto mimo back-office. Rozhodnutie sa na chain dostane, keď sa tamten vykoná, vetuje alebo vyprší; ak ho otvoril kompromitovaný kľúč, požiadajte rolu s právom veta, aby ho zrušila.':
-    'The contract keeps one proposal per certificate, and this one was opened outside the back-office. The decision reaches the chain once the other is executed, vetoed or expires; if a compromised key opened it, ask a role with the veto to cancel it.',
-  'blokuje ho iný návrh na chaine #{0}': 'blocked by another on-chain proposal, #{0}',
 };

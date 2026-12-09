@@ -1,7 +1,6 @@
 import {
   Contract,
   getAddress,
-  isError,
   type Provider,
   type Signer,
   type ContractTransactionResponse,
@@ -42,29 +41,6 @@ export class GovernanceOvertaken extends Error {
   }
 }
 
-/**
- * A case whose certificate has another proposal open on the contract, which takes one per
- * certificate: opened outside the back-office, or by a key that should not have. The case waits
- * until that one is executed, vetoed, closed or expires.
- */
-export class GovernanceBlocked extends GovernanceWaiting {
-  readonly proposalId: string;
-  readonly proposer: string;
-  readonly action: string;
-  /**
-   * Describe the proposal in the way.
-   * @param proposalId - Its on-chain id.
-   * @param proposer - The key that opened it.
-   * @param action - What it would do.
-   */
-  constructor(proposalId: string, proposer: string, action: string) {
-    super('A different proposal is already open for this certificate.');
-    this.proposalId = proposalId;
-    this.proposer = proposer;
-    this.action = action;
-  }
-}
-
 /** The registry's standings: 1 valid, 2 suspended, 3 revoked. */
 const VALID = 1n;
 const SUSPENDED = 2n;
@@ -100,8 +76,6 @@ export interface GovernanceCase {
   statusKey: string;
   credentialId: string;
   issuerDid: string;
-  /** The issuing organization: the pair of its TAO recorded the certificate. */
-  organizationId?: string;
   /** SHA-256 of the collected credential's JWT, as its record holds it. */
   credentialHash: string;
   approved?: boolean;
@@ -126,11 +100,9 @@ export interface GovernanceActions {
   /**
    * The governance contract a TI's cases go to: its TAO's.
    * @param issuerDid - The TI.
-   * @param organizationId - The organization the certificate was issued by, which tells the TAO
-   * it was issued under when another TAO has taken the TI over since.
    * @returns The contract's address.
    */
-  contractFor(issuerDid: string, organizationId?: string): Promise<string>;
+  contractFor(issuerDid: string): Promise<string>;
   advance(proposal: GovernanceCase): Promise<GovernanceProgress>;
   withdraw(proposal: GovernanceCase, reasonHash: string): Promise<GovernanceProgress>;
 }
@@ -145,7 +117,6 @@ const governanceAbi = [
   'function signProposal(uint256)',
   'function execute(uint256)',
   'function cancelProposal(uint256,bytes32)',
-  'error QuorumNotReached()',
 ];
 const registryAbi = [
   'function certificateStatus(bytes32) view returns (tuple(uint8 standing,uint64 validFrom,uint64 validUntil,uint64 registeredAt,uint64 changedAt,bytes32 credentialHash,string issuerDid))',
@@ -224,8 +195,7 @@ export function governanceActions(options: {
    * @param proposal - Expected immutable governance case.
    * @param rejectOtherOpen - Whether another open proposal should cause refusal.
    * @returns The matching ID, or undefined when no matching creation is observed.
-   * @throws GovernanceBlocked for another proposal open on the certificate; Error for ambiguous
-   * matches; RPC errors.
+   * @throws Error for ambiguous matches or conflicting open proposals; RPC errors.
    */
   async function locate(proposal: GovernanceCase, rejectOtherOpen = true) {
     if (proposal.onchainId) {
@@ -259,11 +229,7 @@ export function governanceActions(options: {
     if (rejectOtherOpen && open !== 0n) {
       const pending = await reader.getProposal(open);
       if (pending.state !== cancelled && pending.state !== expired) {
-        throw new GovernanceBlocked(
-          open.toString(),
-          getAddress(pending.proposer),
-          Object.keys(actions)[Number(pending.actionType)] ?? String(pending.actionType),
-        );
+        throw new Error('A different proposal is already open for this certificate.');
       }
     }
   }
@@ -313,24 +279,6 @@ export function governanceActions(options: {
     const receipt = await transaction.wait(confirmations, 30_000);
     if (!receipt || receipt.status !== 1)
       throw new Error('Governance transaction was not confirmed.');
-  }
-
-  /**
-   * Whether an approved proposal is no longer backed by a quorum of live keys: the contract
-   * refuses to execute it for that before it looks at the timelock.
-   * @param primary - The contract as the proposer's key calls it.
-   * @param id - The approved proposal.
-   * @returns Whether a signature is missing again.
-   * @throws RPC errors.
-   */
-  async function quorumLost(primary: Contract, id: bigint | string) {
-    try {
-      await primary.execute.staticCall(id);
-      return false;
-    } catch (error) {
-      if (!isError(error, 'CALL_EXCEPTION')) throw error;
-      return error.revert?.name === 'QuorumNotReached';
-    }
   }
 
   return {
@@ -383,9 +331,9 @@ export function governanceActions(options: {
      * @param proposal - Approved case with immutable certificate and reason bindings.
      * @returns The reconciled confirmed proposal state; a running timelock leaves it approved.
      * @throws GovernanceWaiting for a reinstatement whose suspension is not on the registry yet;
-     * GovernanceBlocked while another proposal is open on the certificate; GovernanceOvertaken for
-     * a case the standing moved past before it was proposed; Error for wrong chain/signers, a
-     * missing or mismatched record or insufficient confirmations; signer/RPC errors.
+     * GovernanceOvertaken for a case the standing moved past before it was proposed; Error for
+     * wrong chain/signers, a missing or mismatched record or insufficient confirmations;
+     * signer/RPC errors.
      * @remarks A proposal names a recorded certificate: until the collected certificate's record
      * is confirmed on the certificate registry, the case waits. The contract accepts only an
      * action that changes the standing, so decisions on one certificate reach it in order.
@@ -435,17 +383,11 @@ export function governanceActions(options: {
       }
       if (!id) throw new Error('The submitted governance proposal is unavailable.');
       let view = await exact(id, proposal);
-      const unsigned = proposal.approved !== false && (view.rolesSignedMask & 2n) === 0n;
-      // The approver's key was replaced after the quorum: its successor completes it again, and the
-      // decision waits out its timelock from there.
-      const lapsed =
-        unsigned &&
-        (!proposal.phase || proposal.phase === 'reconcile') &&
-        view.state === approved &&
-        (await quorumLost(primary, id));
       if (
-        lapsed ||
-        (unsigned && (!proposal.phase || proposal.phase === 'sign') && view.state === proposed)
+        (!proposal.phase || proposal.phase === 'sign') &&
+        proposal.approved !== false &&
+        view.state === proposed &&
+        (view.rolesSignedMask & 2n) === 0n
       ) {
         try {
           const primaryAddress = await proposer.getAddress();
@@ -458,8 +400,7 @@ export function governanceActions(options: {
           await mine(await new Contract(contract, governanceAbi, approver).signProposal(id));
         } catch (error) {
           view = await exact(id, proposal);
-          if ((lapsed || view.state === proposed) && (view.rolesSignedMask & 2n) === 0n)
-            throw error;
+          if (view.state === proposed && (view.rolesSignedMask & 2n) === 0n) throw error;
         }
         view = await exact(id, proposal);
       }

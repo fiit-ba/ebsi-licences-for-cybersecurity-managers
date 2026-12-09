@@ -115,7 +115,6 @@ export function postgresIssuanceLedgerDelivery(
           const record: LedgerRegistration = {
             id: certificate.credential_id,
             issuer: certificate.issuer_did,
-            organizationId: certificate.issuer_id,
             statusKey: '0x' + certificate.status_key.toString('hex'),
             credentialHash: '0x' + certificate.credential_hash.toString('hex'),
             validFrom: Math.floor(+certificate.valid_from / 1000),

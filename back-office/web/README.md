@@ -16,12 +16,8 @@ and primitives in `src/shared`. Generated ledger ABI remains at
 Issuer, lifecycle, verification, governance, accreditation/schema, audit and account
 screens retain their existing routes. The governance screen shows one TI at a time:
 its signers, cosigners, rules, accreditation end and proposals, read from the
-contract of its TAO. A TI another TAO took over is listed once per contract. The
-overview warns of a TI without accreditation, a signer key that expired or soon will,
-and a key two DIDs share; without accreditation, the rule form is gone. Each proposal shows the role every signature was given in and the end of
-its lifetime. A role that has signed is not offered the signature again, unless an approved decision
-lost its quorum. A signature that completes a rule change's quorum says whether the
-change applied or from when it can be executed. A rule
+contract. Each proposal shows the role every signature was given in and the end of
+its lifetime. A role that has signed is not offered the signature again, and a rule
 change that reads EXPIRED but is still open on the contract can be closed. Audit
 evidence and contract standing remain independent of local registry state. Console API
 prefixes work in both built and dev operation; Wallet/public protocols use direct
@@ -30,9 +26,7 @@ issuer URLs.
 The governance alerts of the operator's scope are listed above every page until
 marked read (`src/app/AlertsPanel.tsx`). In Akreditácia a TAO opens a TI's
 cosigners (`features/accreditation/Cosigners.tsx`), sees which open proposals and
-rule changes a change would end, and confirms them. Before the supervisory authority
-adds a key to its DID document, it checks in the wallet panel of Riadenie that no TI
-holds it (`features/governance/components/NewKeyCheck.tsx`). In Životný cyklus the
+rule changes a change would end, and confirms them. In Životný cyklus the
 supervisory authority asks the TI to suspend or revoke a licence. The TI's status
 manager opens a case from the request or declines it
 (`features/lifecycle/SupervisorRequests.tsx`). A vetoed ledger revocation of a

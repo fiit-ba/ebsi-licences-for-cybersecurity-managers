@@ -47,19 +47,6 @@ export default function Tally(options) {
           </span>
         );
       })}
-      {/* A role with keys the DID Registry no longer lists: nobody signs for it until one is. */}
-      {(info.standing?.rolesWithoutLiveKey ?? []).map((role) => (
-        <span
-          key={'expired-' + role}
-          className="vote"
-          title={t('{0} · {1} — kľúče roly vypršali, nikto za ňu teraz nepodpíše', [
-            role,
-            roleName(role) ?? t('rola'),
-          ])}
-        >
-          ⚠ {role}
-        </span>
-      ))}
       <span className="mono muted">
         {p.rolesSigned.length}/{policy.threshold}
       </span>

@@ -54,15 +54,6 @@ the registered templates (`PLR_CONTRACT_TEMPLATES`), signed by the RootTAO, whic
 the `ProxyFactory:deployProxy` policy, and linked by the TAO's own key. A licence names
 its TI's TAO's registry, and every record, case and emergency goes to that pair.
 
-A pair serves one TAO DID for good. When the TAO's accreditation is revoked, the pair winds
-down. Its licences are suspended, and a licence recorded there gets its revocation case
-opened on the contract at once, to be approved and executed through the quorum; one never
-recorded is revoked locally. Another TAO can then select the same TI by its DID. The
-organization it was before ends as of the revocation and keeps its licences, whose cases go
-on at the former pair; new licences go to the new TAO's pair. A TAO accredited again keeps
-its DID's pair. Every accreditation given again has a new attribute in the Trusted Issuers
-Registry, since a revoked one never serves again.
-
 A verifier (the back-office's and the Wallet's) keeps no list of registries. It trusts
 the registry a licence names when EBSI's Proxy Factory deployed it from the registry
 template, its governance from the governance template, the two name each other, and
@@ -92,38 +83,23 @@ accreditation it could not check is not valid.
     Registry or was removed), and one that counts again on the original timelock;
   - an approval about to lapse;
   - a rule change that loosens a policy;
-  - a TI accreditation that ends within 30 days, and one that was lost: withdrawn, past its
-    end, or lost with the TAO's own;
-  - a TI signer key that expires in the DID Registry within 30 days, and one the registry no
-    longer lists, with whether the TI still has a live key of that role;
-  - a key of a TI or a cosigner that another cosigner's DID lists too, and a signature it gave
-    in another role than its own.
+  - a TI accreditation that ends within 30 days.
 
-  Keys and accreditations change in EBSI's registries with no event on the governance
-  contract, so the watcher reads them for each TI and alerts only what changed since its last
-  look. Case delivery alerts a decision vetoed or lapsed on the ledger, and a case that waits
-  because a proposal opened outside the back office holds its licence's only slot. The follow-up revocation of
+  Case delivery alerts a decision vetoed or lapsed on the ledger. The follow-up revocation of
   a licence revoked before collection is proposed again when it lapses; when vetoed, it waits
   until a status manager opens it again. Alerts are shown in the console, each operator
   seeing their own organization's; nothing is mailed.
 
 - The watcher also does what any signer may: it expires on chain the proposals and rule
-  changes that read EXPIRED, and closes the open proposals of a key without a role (removed,
-  replaced, or gone from the DID Registry): one never approved, or one that no quorum of live
-  keys backs any more. A cancellation's reason hash is the journal entry
+  changes that read EXPIRED, and closes the open proposals of a removed or replaced key that
+  no quorum of live keys backs any more. A cancellation's reason hash is the journal entry
   recording it, and the back office's own decision is proposed again with the TI's current
   keys. Every action is decided on the chain's `state` and `expiresAt`, never on a local copy
   of the lifetime.
 - A TAO changes a TI's cosigners from the console with its own ledger key. It first sees
   every open proposal and rule change of the TI that the change will end, approved
   revocations included, and the back office sends the change only for the counts the
-  operator confirmed. The contract changes cosigners only for a TI accredited now, so a
-  renewal the TAO decided is stated there first. A cosigner whose DID lists one of the TI's
-  keys is refused, and the refusal names both.
-- An approved decision can lose its quorum when a signer's key is replaced or expires. It
-  then takes a signature again, from the role's current key, and the timelock runs again in
-  full. A rule change's completing signature reports whether the change applied or from when
-  it can be executed (`state`, `executable_at`).
+  operator confirmed.
 - Gas limits are the node's estimate with a margin, not fixed. A governance transaction whose
   limit passes twice the median of the same call's last 20 sends on this installation raises
   an alert, and the transaction is still sent. Gas depends on the installation (the trust

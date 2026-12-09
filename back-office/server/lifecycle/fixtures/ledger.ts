@@ -14,7 +14,6 @@ import {
   Wallet,
   concat,
   encodeBase58,
-  hexlify,
   keccak256,
   randomBytes,
   sha256,
@@ -37,7 +36,6 @@ const didRegistryAbi = [
   'function insertDidDocument(string did, string baseDocument, string vMethodId, bytes publicKey, bool isSecp256k1, uint256 notBefore, uint256 notAfter) returns (bool)',
   'function addVerificationMethod(string did, string vMethodId, bytes publicKey, bool isSecp256k1) returns (bool)',
   'function addVerificationRelationship(string did, string name, string vMethodId, uint256 notBefore, uint256 notAfter) returns (bool)',
-  'function revokeVerificationMethod(string did, string vMethodId, uint256 notAfter) returns (bool)',
 ];
 const issuersRegistryAbi = [
   'function setAttributeMetadata(string did, bytes32 revisionId, uint8 issuerType, string taoDid, bytes32 attributeIdTao)',
@@ -309,13 +307,6 @@ export interface TestTi {
   keys: [Wallet, Wallet];
 }
 
-/** Who accredits on the test ledger: its DID, its attribute and a key of its DID. */
-export interface TestAccreditor {
-  did: string;
-  attributeId: string;
-  key: Wallet | HDNodeWallet;
-}
-
 /**
  * Connect to the test run's ledger, or start one for this process.
  * @returns The ledger: the record, a provider, the development TAO and supervisory authority keys,
@@ -349,151 +340,12 @@ async function connect() {
   }
   await fund(tao.address);
   await fund(supervisor.address);
-  const firstRevisionOf = (subject: string, revisionSalt = salt) =>
-    sha256(abi.encode(['string', 'bytes32', 'uint256', 'bytes'], [subject, revisionSalt, 0, '0x']));
-  const root = developmentKey(3).connect(provider);
-  await fund(root.address);
   return {
     ...record,
     provider,
     tao,
     supervisor,
     fund,
-    /** The development RootTAO (SeedEbsi.s.sol), to accredit further TAOs. */
-    rootTao: {
-      did: 'did:ebsi:zDevelopmentRoot',
-      attributeId: firstRevisionOf('did:ebsi:zDevelopmentRoot'),
-      key: root,
-    } satisfies TestAccreditor,
-    /** The development TAO, whose pair the ledger was deployed with. */
-    taoAccreditor: {
-      did: record.taoDid,
-      attributeId: firstRevisionOf(record.taoDid),
-      key: tao,
-    } satisfies TestAccreditor,
-    /**
-     * Register a fresh DID with keys of its own.
-     * @param count - How many keys; `did#key-1` first.
-     * @param seconds - How long each key is valid (a year by default).
-     * @returns The DID and its funded keys.
-     */
-    async newDid(count = 1, seconds = 365 * 86400) {
-      const did = 'did:ebsi:z' + encodeBase58(concat(['0x01', randomBytes(16)]));
-      const keys = Array.from(
-        { length: count },
-        () => new Wallet(Wallet.createRandom().privateKey, provider),
-      );
-      for (const key of keys) await fund(key.address);
-      const now = (await provider.getBlock('latest'))!.timestamp;
-      const didRegistry = new Contract(record.didRegistry, didRegistryAbi, keys[0]);
-      for (const [index, key] of keys.entries()) {
-        const method = `${did}#key-${index + 1}`;
-        const publicKey = key.signingKey.publicKey;
-        if (!index)
-          await (
-            await didRegistry.insertDidDocument(
-              did,
-              '{}',
-              method,
-              publicKey,
-              true,
-              now,
-              now + seconds,
-            )
-          ).wait();
-        else {
-          await (await didRegistry.addVerificationMethod(did, method, publicKey, true)).wait();
-          await (
-            await didRegistry.addVerificationRelationship(
-              did,
-              'capabilityInvocation',
-              method,
-              now,
-              now + seconds,
-            )
-          ).wait();
-        }
-      }
-      return { did, keys };
-    },
-    /**
-     * List a key in a DID's document, as whoever controls the DID can list any public key.
-     * @param did - The DID.
-     * @param controller - A key that controls it.
-     * @param key - The key to list.
-     * @param seconds - How long it is valid there (a year by default).
-     * @returns The verification method's id.
-     */
-    async listKey(
-      did: string,
-      controller: Wallet,
-      key: Wallet | HDNodeWallet,
-      seconds = 365 * 86400,
-    ) {
-      const method = `${did}#listed-${hexlify(randomBytes(4)).slice(2)}`;
-      const now = (await provider.getBlock('latest'))!.timestamp;
-      const didRegistry = new Contract(record.didRegistry, didRegistryAbi, controller);
-      await (
-        await didRegistry.addVerificationMethod(did, method, key.signingKey.publicKey, true)
-      ).wait();
-      await (
-        await didRegistry.addVerificationRelationship(
-          did,
-          'capabilityInvocation',
-          method,
-          now,
-          now + seconds,
-        )
-      ).wait();
-      return method;
-    },
-    /**
-     * Take a verification method out of a DID's document.
-     * @param did - The DID.
-     * @param controller - A key that controls it.
-     * @param method - The verification method's id.
-     * @returns Completion.
-     */
-    async unlistKey(did: string, controller: Wallet, method: string) {
-      const now = (await provider.getBlock('latest'))!.timestamp;
-      const didRegistry = new Contract(record.didRegistry, didRegistryAbi, controller);
-      await (await didRegistry.revokeVerificationMethod(did, method, now)).wait();
-    },
-    /**
-     * Accredit a DID in the Trusted Issuers Registry.
-     * @param did - The subject.
-     * @param type - TAO or TI.
-     * @param by - Its accreditor.
-     * @param again - A label for a further accreditation by the same party.
-     * @returns The new attribute's id.
-     */
-    async accredit(did: string, type: 'TAO' | 'TI', by: TestAccreditor, again = '') {
-      const revisionSalt = again ? keccak256(toUtf8Bytes('development ' + again)) : salt;
-      const issuers = new Contract(record.issuersRegistry, issuersRegistryAbi, by.key);
-      await (
-        await issuers.setAttributeMetadata(
-          did,
-          revisionSalt,
-          type === 'TAO' ? 2 : 3,
-          by.did,
-          by.attributeId,
-        )
-      ).wait();
-      return firstRevisionOf(did, revisionSalt);
-    },
-    /**
-     * Revoke an accreditation as its accreditor.
-     * @param did - The subject.
-     * @param attributeId - Its attribute.
-     * @param by - Its accreditor.
-     * @returns Completion.
-     */
-    async revokeAccreditation(did: string, attributeId: string, by: TestAccreditor) {
-      const issuers = new Contract(record.issuersRegistry, issuersRegistryAbi, by.key);
-      await (
-        await issuers.setAttributeMetadata(did, attributeId, 4, by.did, by.attributeId)
-      ).wait();
-    },
     /**
      * Advance the chain's clock and mine a block.
      * @param seconds - How far.
@@ -515,17 +367,12 @@ async function connect() {
      * Register a fresh TI as SeedEbsi.s.sol registers the development one, and set it up on
      * the governance contract as the TAO: its DID with two keys, its accreditation by the TAO,
      * the supervisory authority as role C.
-     * @param options - Optional policies, proposal lifetime, cosigners and the accreditation's end
-     * (a year from the chain's clock by default).
+     * @param options - Optional policies, proposal lifetime and the accreditation's end (a year
+     * from the chain's clock by default).
      * @returns The TI.
      */
     async newTi(
-      options: {
-        policies?: TestPolicy[];
-        proposalTtl?: number;
-        cosigners?: { did: string; role: number }[];
-        accreditedUntil?: number;
-      } = {},
+      options: { policies?: TestPolicy[]; proposalTtl?: number; accreditedUntil?: number } = {},
     ): Promise<TestTi> {
       const keys: [Wallet, Wallet] = [
         new Wallet(Wallet.createRandom().privateKey, provider),
@@ -584,7 +431,7 @@ async function connect() {
           attributeId,
           signers: keys.map((key) => key.address),
           roles: [1, 2],
-          cosigners: options.cosigners ?? [{ did: record.supervisorDid, role: 3 }],
+          cosigners: [{ did: record.supervisorDid, role: 3 }],
           policies: options.policies ?? pilotPolicies,
           proposalTtl: options.proposalTtl ?? 30 * 86400,
           accreditedUntil: options.accreditedUntil ?? now + year,
