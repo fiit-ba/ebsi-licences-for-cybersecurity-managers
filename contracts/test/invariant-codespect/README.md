@@ -23,6 +23,7 @@ covers it.
 | `Variants.t.sol`, `ZeroDelayVariant.t.sol` | The same checks in five other configurations. |
 | `PropertyFuzz.t.sol` | Stateless property tests: policy semantics, `RoleSet`, hash formulas, trust-chain walk, initializers. |
 | `HandlerReach.t.sol` | Two fixed sequences that check the handler can still carry a revocation and a rule change through to execution (see below). |
+| `VetoResidual.t.sol` | A fixed sequence for the residual the spec accepts under "Veto": a removal approved before a revocation's quorum takes role A's last key during its timelock, and `invariant_NEW_vetoHeldThroughTimelock` accepts it. |
 | `CLAIMS.md` | Every documented claim, its source and the check that covers it. |
 
 ## Running
@@ -54,6 +55,9 @@ forge test --match-path test/invariant-codespect/PropertyFuzz.t.sol
 
 # The handler still reaches executed decisions and rule changes
 forge test --match-contract HandlerReachTest
+
+# The veto residual the spec accepts
+forge test --match-contract VetoResidualTest
 
 # Another random world (the configuration is printed with -vv)
 FOUNDRY_FUZZ_SEED=7 forge test --match-contract RandomConfigInvariantsTest -vv

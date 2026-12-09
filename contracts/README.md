@@ -565,6 +565,13 @@ too, rather than applying with that signature. A decision whose quorum comes aft
 change follows the new policy, even one opened before; a veto holder that
 objects vetoes the rule change during its own timelock.
 
+A veto needs a key to use it. A signer removal approved before a decision's
+quorum can still take a role's last key while the decision waits: the role
+keeps the veto on paper, but nobody is left to cast it. This is accepted: the
+quorum that removes the key could also wait for the removal and then decide
+without that role. To keep a role's veto, replace its key
+(`proposeReplaceSigner`) rather than remove it.
+
 `cancelProposal(proposalId, reasonHash)` can be called by **any one signer of
 a role the policy gives the veto** (`vetoRoleMask`), including one who never
 signed the proposal, and including during the timelock. The pilot gives the

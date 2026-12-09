@@ -204,6 +204,9 @@ abstract contract GovernanceModel is Test {
     mapping(uint256 => ReasonPreimage) internal reasonOf;
     mapping(uint256 => uint64) internal timelockAtQuorum;
     mapping(uint256 => RoleSet) internal vetoAtQuorum;
+    // Accepted residual (spec "Veto"): when a signer removal left a TI's role without a
+    // key, the time that removal reached its quorum, per TI and role.
+    mapping(uint8 => mapping(uint8 => uint64)) internal emptiedByRemovalApprovedAt;
     mapping(uint256 => mapping(address => Role)) internal roleAtSigning;
     // What the events alone say
     mapping(bytes32 => uint8) internal evStanding;
@@ -531,7 +534,8 @@ abstract contract GovernanceModel is Test {
         }
         if (st == IGovernanceTypes.ProposalState.APPROVED && reachedAt != 0 && now_ < reachedAt + timelockAtQuorum[bk]) {
             RoleSet capable = RoleSet.wrap(
-                (RoleSet.unwrap(policy.vetoRoleMask) | RoleSet.unwrap(heldV[bk])) & RoleSet.unwrap(modelRolesConfigured(t))
+                ((RoleSet.unwrap(policy.vetoRoleMask) | RoleSet.unwrap(heldV[bk])) & RoleSet.unwrap(modelRolesConfigured(t)))
+                    | RoleSet.unwrap(_emptiedByEarlierRemoval(t, reachedAt))
             );
             if (!capable.includesAll(vetoAtQuorum[bk])) {
                 if (stepTaoCosigners) _flag(N_TAO_DISARMS_VETO, "the TAO alone took a role's veto during a timelock");
@@ -552,6 +556,18 @@ abstract contract GovernanceModel is Test {
         } else if (quorumSince[bk] != 0) {
             quorumPrevSince[bk] = quorumSince[bk];
             quorumSince[bk] = 0;
+        }
+    }
+
+    /// Roles of TI `t` that a signer removal approved no later than `reachedAt` left
+    /// without a key, and that are still without one. The spec accepts that such a role
+    /// loses its veto on a decision whose quorum came while the removal waited (spec
+    /// "Veto", contracts README "The veto, and why it is a single signer").
+    function _emptiedByEarlierRemoval(uint8 t, uint64 reachedAt) internal view returns (RoleSet roles) {
+        RoleSet configured = modelRolesConfigured(t);
+        for (uint8 r = 1; r <= 8; r++) {
+            uint64 at = emptiedByRemovalApprovedAt[t][r];
+            if (at != 0 && at <= reachedAt && !configured.contains(Role.wrap(r))) roles = roles.with(Role.wrap(r));
         }
     }
 
@@ -614,8 +630,12 @@ abstract contract GovernanceModel is Test {
                 // Fix d1d180c: apartness from the cosigners is checked at proposal only.
                 mRole[t][c.subject] = c.role;
             } else if (c.action == IGovernanceTypes.AdminAction.REMOVE_SIGNER) {
+                Role removed = mRole[t][c.subject];
                 mRole[t][c.subject] = NO_ROLE;
                 mRetired[t][c.subject] = true;
+                if (Role.unwrap(removed) != 0 && !modelRolesConfigured(t).contains(removed)) {
+                    emptiedByRemovalApprovedAt[t][Role.unwrap(removed)] = ap.quorumReachedAt;
+                }
             } else if (c.action == IGovernanceTypes.AdminAction.REPLACE_SIGNER) {
                 if (mRetired[t][c.replacement]) _flag(V_RETIRED, "a retired key came back as a replacement");
                 // Fix d1d180c: apartness from the cosigners is checked at proposal only.

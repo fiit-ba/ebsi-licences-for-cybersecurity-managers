@@ -148,7 +148,7 @@ below; at the final commit all of them hold. Check the spec
 | Cosigners alone never meet a threshold, and hold no TI key's role | `invariant_FIX_cosignersNeverDecideAlone` | (added for the fix) | holds |
 | A proposal waits the timelock in force when its quorum was reached | `invariant_NEW_timelockFixedAtQuorum` | broken by PoC: [High] Under the pilot rules two roles can strip the veto and the timelock from an approved revocation | holds |
 | A signature counts under the role it was given with, or not at all | `invariant_NEW_signaturesKeepTheirRole` | **broken**: [Medium] Signatures count under the signer's current role, not the role they were given with | holds |
-| A role able to veto at quorum keeps the veto until the timelock ends | `invariant_NEW_vetoHeldThroughTimelock` | **broken**: the pilot-rules High above | holds |
+| A role able to veto at quorum keeps the veto until the timelock ends (narrowed to the residual the spec documents under "Veto": a removal approved before the quorum may take the role's last key; `VetoResidual.t.sol`) | `invariant_NEW_vetoHeldThroughTimelock` | **broken**: the pilot-rules High above | holds |
 | The TAO alone cannot take a role's veto during a timelock | `invariant_NEW_taoDoesNotDisarmAVetoInATimelock` | **broken**: [Medium] The TAO can remove the supervisory authority's veto from a decision that is already pending | holds |
 | `suspendNow` only by the issuing TI's own keys (spec §10.6) | `invariant_NEW_suspendNowOnlyByTheIssuingTi` | **broken**: [Medium] Cosigner keys act as the TI's own keys in `suspendNow` and `registerCertificate` | holds |
 | Only the issuing TI's own keys register (spec §4) | `invariant_NEW_registerOnlyByTheIssuingTi` | **broken**: same Medium | holds |
