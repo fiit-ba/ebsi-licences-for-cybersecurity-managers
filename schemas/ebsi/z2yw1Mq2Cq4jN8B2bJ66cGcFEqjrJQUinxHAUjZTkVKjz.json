@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "EBSI Type Extension for use of IssuanceCertificate",
+  "title": "EBSI type extension for use of IssuanceCertificate",
   "description": "Defines accredited trust chain bindings for an issued Verifiable Credentials",
   "type": "object",
   "properties": {

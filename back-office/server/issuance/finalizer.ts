@@ -2,12 +2,24 @@ import { randomBytes } from 'node:crypto';
 import { secretDigest } from './protection.ts';
 import type { FinalizerOptions, FinalizationInput, PreparedFinalization } from './types.ts';
 import { ebsiSchemaIds } from '../schemas/ebsi-schemas.ts';
-import { dayStart, defaultYears, issueDateOf, yearsLater } from './validity.ts';
 
+/** Years a licence is valid unless its issuer says otherwise (NBÚ certification scheme, 5.1). */
+const defaultYears = 3;
 const reserved = new Set(['id', 'licenceNumber', '_metadata', '_sd', '_sd_alg', '...']);
 const schemaType = 'FullJsonSchemaValidator2021';
 const epoch = (date: Date) => Math.floor(date.getTime() / 1000);
 const iso = (timestamp: number) => new Date(timestamp * 1000).toISOString();
+/**
+ * The same instant the given number of calendar years later.
+ * @param timestamp - Seconds since the epoch.
+ * @param years - Whole years to add.
+ * @returns Seconds since the epoch; 29 February moves to 1 March in a common year.
+ */
+const yearsLater = (timestamp: number, years: number) => {
+  const date = new Date(timestamp * 1000);
+  date.setUTCFullYear(date.getUTCFullYear() + years);
+  return epoch(date);
+};
 
 /**
  * Create a selective-disclosure credential signer with ledger references.
@@ -107,23 +119,12 @@ export function certificateFinalizer(options: FinalizerOptions) {
     const number = certificate.licence_number;
     const id = certificate.credential_id;
     const issuedAt = now();
-    // Validity is in whole seconds, as the JWT's nbf and exp are. A licence is valid from its date
-    // of issue: the schema makes `issueDate` the UTC date of validFrom and issuanceDate
-    // (validity.ts). Anything else starts no earlier than its signing.
-    const issueDate = issueDateOf(claims);
-    const validFrom = certificate.valid_from
-      ? epoch(certificate.valid_from)
-      : issueDate
-        ? dayStart(issueDate)
-        : epoch(issuedAt);
-    if (issueDate && iso(validFrom).slice(0, 10) !== issueDate)
-      throw new Error("The certificate's validity does not start on its date of issue.");
-    if (!issueDate && certificate.valid_from && +certificate.valid_from < +issuedAt)
-      throw new Error('"validFrom" can not be before "issuanceDate"');
+    // Validity is in whole seconds, as the JWT's nbf and exp are.
+    const validFrom = certificate.valid_from ? epoch(certificate.valid_from) : epoch(issuedAt);
     const start = iso(validFrom);
     const validUntil = certificate.valid_until
       ? epoch(certificate.valid_until)
-      : yearsLater(issueDate ? validFrom : epoch(issuedAt), defaultYears);
+      : yearsLater(epoch(issuedAt), defaultYears);
     if (validUntil <= validFrom || validUntil <= epoch(now())) {
       throw new Error('Certificate validity ended before finalization.');
     }

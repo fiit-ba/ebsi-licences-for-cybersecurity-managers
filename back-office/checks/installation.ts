@@ -214,7 +214,6 @@ try {
         ...(seeded
           ? {
               holderName: 'Installation Holder',
-              trainingName: 'Installation training',
               trainingStart: '2026-01-01',
               trainingEnd: '2026-01-02',
               trainingDays: 2,

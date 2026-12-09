@@ -1,5 +1,4 @@
 import { validateVerificationSchema } from './schema-validation.ts';
-import { licenceDateProblem, unnamedSchemas } from './licence-rules.ts';
 import { revealDisclosures } from './disclosures.ts';
 import { verificationRegistry, VerificationRegistryError, underRegistry } from './registry.ts';
 import {
@@ -148,7 +147,6 @@ export function credentialEvaluator(options: EvaluationOptions) {
           'The credential names no schema',
           'schemas_valid',
         );
-      let own: Record<string, any> | undefined;
       for (const schema of schemas) {
         if (schema?.type !== 'FullJsonSchemaValidator2021')
           throw new VerificationStop(
@@ -175,29 +173,8 @@ export function credentialEvaluator(options: EvaluationOptions) {
         await validateVerificationSchema(vc, document, schema.id, (url) =>
           registry.schema(url, fresh),
         );
-        own ??= document;
         outcome.schemas.push(schema.id);
       }
-      // What the schema leaves to verifiers: the credential names the schemas its own includes
-      // (for a licence, the status entry's and EBSI's IssuanceCertificate extension), and the
-      // dates it discloses agree with each other and with its validity.
-      const unnamed = unnamedSchemas(
-        own ?? {},
-        schemas.map((schema: { id: string }) => schema.id),
-      );
-      if (unnamed.length)
-        throw new VerificationStop(
-          'INDETERMINATE',
-          `The credential does not name the schemas its own includes: ${unnamed.join(', ')}`,
-          'schemas_valid',
-        );
-      const dates = licenceDateProblem(vc);
-      if (dates)
-        throw new VerificationStop(
-          'INDETERMINATE',
-          `The certificate's dates do not agree: ${dates}`,
-          'schemas_valid',
-        );
       checks.schemas_valid = true;
 
       const statuses = Array.isArray(vc.credentialStatus)

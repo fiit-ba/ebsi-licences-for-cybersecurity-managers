@@ -441,24 +441,18 @@ const SERVER: [RegExp, string][] = [
   ],
   [/^The certificate needs its number\.$/, 'Certifikát potrebuje číslo.'],
   [
-    /^The credential names no record on the (?:governance contract|certificate registry)$/,
-    'Certifikát neuvádza svoj záznam v registri certifikátov.',
+    /^The credential names no record on the governance contract$/,
+    'Certifikát neuvádza svoj záznam v kontrakte riadenia.',
   ],
-  [
-    /^No (?:governance contract|certificate registry) is configured here$/,
-    'Overovateľ nemá nastavený register certifikátov.',
-  ],
+  [/^No governance contract is configured here$/, 'Overovateľ nemá nastavený kontrakt riadenia.'],
   [
     /^The credential names a governance contract other than the registry's$/,
     'Certifikát uvádza iný kontrakt riadenia, než aký používa register.',
   ],
+  [/^The governance contract could not be read$/, 'Kontrakt riadenia sa nepodarilo prečítať.'],
   [
-    /^The (?:governance contract|certificate registry) could not be read$/,
-    'Register certifikátov sa nepodarilo prečítať.',
-  ],
-  [
-    /^The certificate does not match its record on the (?:governance contract|certificate registry) \((.+)\)$/,
-    'Certifikát nezodpovedá svojmu záznamu v registri certifikátov ({1}).',
+    /^The certificate does not match its record on the governance contract \((.+)\)$/,
+    'Certifikát nezodpovedá svojmu záznamu v kontrakte riadenia ({1}).',
   ],
   [
     /^The disclosures do not match the certificate: (.+)$/,
@@ -473,16 +467,16 @@ const SERVER: [RegExp, string][] = [
     'Prezentácia neukazuje, čo overovateľ vyžaduje: {1}.',
   ],
   [
-    /^The (?:governance contract|certificate registry) records the certificate as suspended$/,
-    'Register certifikátov vedie certifikát ako pozastavený.',
+    /^The governance contract records the certificate as suspended$/,
+    'Kontrakt riadenia vedie certifikát ako pozastavený.',
   ],
   [
-    /^The (?:governance contract|certificate registry) records the certificate as revoked$/,
-    'Register certifikátov vedie certifikát ako odňatý.',
+    /^The governance contract records the certificate as revoked$/,
+    'Kontrakt riadenia vedie certifikát ako odňatý.',
   ],
   [
-    /^The (?:governance contract|certificate registry) has no record of the certificate yet$/,
-    'Register certifikátov certifikát ešte nemá zapísaný.',
+    /^The governance contract has no record of the certificate yet$/,
+    'Kontrakt riadenia certifikát ešte nemá zapísaný.',
   ],
   [/^The holder's answer holds no presentation$/, 'Odpoveď držiteľa neobsahuje prezentáciu.'],
   [/^Not the QR code of a wallet's exchange$/, 'Toto nie je QR kód z peňaženky (Preukázať sa).'],

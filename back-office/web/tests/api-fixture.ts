@@ -44,16 +44,6 @@ export const fields = [
     required: true,
     default: 'Odborná akadémia',
   },
-  {
-    // A value the schema fixes (`const`).
-    key: 'role',
-    kind: 'text',
-    label: { sk: 'Rola', en: 'Role' },
-    hint: {},
-    required: true,
-    default: 'Cybersecurity Manager',
-    fixed: true,
-  },
 ];
 
 /**

@@ -22,10 +22,6 @@ export type SchemeField = {
   default: string
   /** Filled with the organization's name and not edited; schemas from the registry set none. */
   organization?: boolean
-  /** The schema fixes the value (`const`): `default` holds it, shown and sent, not edited. */
-  fixed?: boolean
-  /** Attributes the schema accepts this one only beside (`dependentRequired`). */
-  requires?: string[]
   label?: Texts
   hint?: Texts
 }

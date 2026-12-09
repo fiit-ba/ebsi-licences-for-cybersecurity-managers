@@ -227,7 +227,7 @@ The back-office is the only place where a holder is linked to their license. On 
 - Putting into the credential a `credentialStatus` pointing to the registry of the issuing TI's TAO, the TI's accreditation (`termsOfUse`) and three schemas (see 2.2)
 - Selective disclosure: every attribute of `credentialSubject` except `id` and `licenceNumber` is signed as the digest of an SD-JWT disclosure
 - Signing the credential (ES256) with the issuing TI's key in the KMS, which the TI lists in its DID document as `assertionMethod`; each TI is an issuer in its own right, with its own `did:ebsi`
-- Dates according to EBSI's rules: `issued` is the signing instant (the JWT's `iat`), `issuanceDate` equals `validFrom` (`nbf`), `expirationDate` (`exp`) three years later by default, as NBÚ's certification scheme sets the validity of a certificate. Validity starts on the license's date of issue: `validFrom` is the start of `issueDate` in UTC (the license schema makes `issueDate` the UTC date of `validFrom`), however much later the holder collects it
+- Dates according to EBSI's rules: `issued` is the signing instant (the JWT's `iat`), `issuanceDate` equals `validFrom` (`nbf`), `expirationDate` (`exp`) three years later by default, as NBÚ's certification scheme sets the validity of a certificate
 - OpenID4VCI 1.0: a pre-authorized code bound to one license, single-use, with an expiry, a 6-digit PIN (`tx_code`) and a limit of five attempts, after which the TI offers the license again; a nonce from the Nonce Endpoint and proof of the binding key (`proofs`)
 
 ### 2.1 License issuance sequence
@@ -277,7 +277,7 @@ The link between the internal record (`holder_reference`), the credential ID and
 
 ### 2.2 Structure of credentialStatus and credentialSchema
 
-A license carries **three schemas** in `credentialSchema`: the license's own schema, the schema of its `credentialStatus` entry, and EBSI's type extension for `termsOfUse` of type `IssuanceCertificate`. The license schema includes the other two by their registry ids, and the back-office and the wallet refuse a license that does not name them.
+A license carries **three schemas** in `credentialSchema`: the license's own schema, the schema of its `credentialStatus` entry, and EBSI's type extension for `termsOfUse` of type `IssuanceCertificate`. The back-office and the wallet refuse a license in any other form.
 
 ```json
 {
@@ -286,7 +286,7 @@ A license carries **three schemas** in `credentialSchema`: the license's own sch
       "type": "FullJsonSchemaValidator2021" },
     { "id": "https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/[STATUS_ENTRY_SCHEMA]",
       "type": "FullJsonSchemaValidator2021" },
-    { "id": "https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8",
+    { "id": "https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/z2yw1Mq2Cq4jN8B2bJ66cGcFEqjrJQUinxHAUjZTkVKjz",
       "type": "FullJsonSchemaValidator2021" }
   ],
   "termsOfUse": [
@@ -604,9 +604,6 @@ VALID =
   AND holder binding is verified
   AND the issuer's accreditation is valid for this credential type
   AND the credential conforms to its schemas
-  AND it names the schemas its own includes, and its disclosed dates agree
-      (issueDate is the UTC date of validFrom; examDate and trainingEnd not after
-      issueDate; trainingEnd not before trainingStart)
   AND the record is available on the registry of the TAO that accredited the issuer
   AND the record belongs to this license
   AND the record's standing is VALID

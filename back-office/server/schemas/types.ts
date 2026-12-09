@@ -9,12 +9,7 @@ export interface SchemaField {
   label: { sk: string; en: string };
   hint: { sk: string; en: string };
   required: boolean;
-  /** The value the form starts with: the schema's `const`, else its `default`. */
   default: string;
-  /** The schema fixes the value (`const`): the form shows it, and no other is accepted. */
-  fixed?: boolean;
-  /** Attributes the certificate must also carry when it carries this one (`dependentRequired`). */
-  requires?: string[];
 }
 
 /** Registered schema version offered to an accredited issuer. */

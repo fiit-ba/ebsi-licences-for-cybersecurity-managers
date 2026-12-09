@@ -140,8 +140,7 @@ const useIssueScreen = (_props: IssueScreenProps) => {
     const invalid: string[] = []
     if (!holderReference.trim()) missing.push('holderReference')
     for (const field of scheme.fields) {
-      // A value the schema fixes is sent as it is.
-      const value = (field.fixed ? field.default : (values[field.key] ?? '')).trim()
+      const value = (values[field.key] ?? '').trim()
       if (!value) {
         if (field.required && !field.default) missing.push(field.key)
         continue
@@ -155,11 +154,6 @@ const useIssueScreen = (_props: IssueScreenProps) => {
         else invalid.push(field.key)
       } else claims[field.key] = value
     }
-    // A training's details need its name (the schema's dependentRequired).
-    for (const field of scheme.fields)
-      if (field.key in claims)
-        for (const needed of field.requires ?? [])
-          if (!(needed in claims) && !missing.includes(needed)) missing.push(needed)
     if (missing.length || invalid.length) {
       setFlagged([...missing, ...invalid])
       setProblem({ key: missing.length ? IssueI18nKeys.FILL_REQUIRED : IssueI18nKeys.CHECK_FIELDS })

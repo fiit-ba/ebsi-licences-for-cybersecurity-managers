@@ -2,7 +2,6 @@ import { compactVerify, decodeJwt, decodeProtectedHeader, importJWK } from 'jose
 import { certificateStatusKey, credentialHash, secretDigest } from '../issuance/protection.ts';
 import type { CredentialVerifierOptions, CredentialPayload, VerifyCredential } from './types.ts';
 import { ebsiSchemaIds, registrySchemaId } from '../schemas/ebsi-schemas.ts';
-import { licenceDateProblem } from './licence-rules.ts';
 
 /** Credential verification failure that cannot establish an accepted credential. */
 export class CredentialVerificationError extends Error {
@@ -283,11 +282,6 @@ export function credentialVerifier(options: CredentialVerifierOptions): VerifyCr
     const accreditation = terms.find((term) => term?.type === 'IssuanceCertificate')?.id;
     requireCredential(typeof accreditation === 'string', 'InvalidAccreditationReference');
     const claims = revealed(subject, payload._sd_alg, disclosures);
-    // The dates it discloses agree with each other and with its validity (licence-rules.ts).
-    requireCredential(
-      isLegacy || !licenceDateProblem({ ...vc, credentialSubject: { ...subject, ...claims } }),
-      'InvalidCertificateDates',
-    );
     if (isIssuerRevoked && (await isIssuerRevoked(issuer))) {
       throw new BoundCredentialRefusal('AccreditationRevoked', 'REVOKED');
     }
