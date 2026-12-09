@@ -135,6 +135,11 @@ jobs:
         working-directory: ${{ runner.temp }}/contracts
       - name: Contract tests and the generated ABI is current
         working-directory: ${{ runner.temp }}/contracts
+        # A fixed seed, so a commit's fuzz and invariant results are the same on every run and
+        # can be replayed locally. Other seeds are for longer campaigns run by hand
+        # (contracts/test/invariant-codespect/README.md).
+        env:
+          FOUNDRY_FUZZ_SEED: "1"
         run: forge test && node scripts/export-abi.js --check
       - name: The contracts build without the local mocks
         working-directory: ${{ runner.temp }}/contracts
