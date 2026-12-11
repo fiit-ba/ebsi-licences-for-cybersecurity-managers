@@ -61,8 +61,9 @@ export type Checks = {
   standing_valid: Check
 }
 
-const getJson = (url: string) =>
-  fetchWithin(url, { headers: { Accept: 'application/json' } }, FETCH_TIMEOUT_MS, (response) => {
+// A DID document is asked for as one: EBSI's Core API v1 DID Registry refuses application/json (406).
+const getJson = (url: string, accept = 'application/json') =>
+  fetchWithin(url, { headers: { Accept: accept } }, FETCH_TIMEOUT_MS, (response) => {
     if (!response.ok) throw new Error(`${response.status} from ${url}`)
     return response.json()
   })
@@ -90,7 +91,10 @@ const decodeHeader = (jwt: string) =>
 /** The P-256 key a DID document lists under `kid`, as it stood at `at`. */
 const issuerKey = async (did: string, kid: string, at?: string): Promise<PublicJwk | null> => {
   const query = at ? `?valid-at=${encodeURIComponent(at)}` : ''
-  const document = await getJson(`${ebsi.didRegistry()}/identifiers/${encodeURIComponent(did)}${query}`)
+  const document = await getJson(
+    `${ebsi.didRegistry()}/identifiers/${encodeURIComponent(did)}${query}`,
+    'application/did+json, application/json',
+  )
   const wanted = kid.startsWith(did) ? kid : `${did}#${kid.replace(/^#/, '')}`
   const method = (document?.verificationMethod ?? []).find((m: any) => m?.id === wanted)
   const asserts = (document?.assertionMethod ?? []).some(
