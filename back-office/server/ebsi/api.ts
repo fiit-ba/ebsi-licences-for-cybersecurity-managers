@@ -1,3 +1,4 @@
+import { issuersRegistryPath } from './references.ts';
 import type { EbsiScope } from './authorisation.ts';
 
 /**
@@ -99,12 +100,17 @@ const issuersRegistryMarkers = ['/trusted-issuers-registry/v5/', '/v1/issuers-re
 /**
  * A link into a Trusted Issuers Registry, in whichever shape it was written (an accreditation
  * names its parent, a licence its issuer's attribute), moved onto the configured registry when it
- * is at the same origin. A link anywhere else is returned as it is, for the caller to refuse.
+ * is at the same origin or is an EBSI URI of the installation's network
+ * (`ebsi:pilot:issuers-registry:/issuers/…`, as Core API v1 accreditations write it). A link
+ * anywhere else is returned as it is, for the caller to refuse.
  * @param value - The link.
  * @param base - The configured registry base (`PLR_TIR_URL`).
+ * @param network - The EBSI network the installation is on.
  * @returns The link below the configured base, or the value unchanged.
  */
-export function onIssuersRegistry(value: string, base: string) {
+export function onIssuersRegistry(value: string, base: string, network = 'pilot') {
+  const path = typeof value === 'string' ? issuersRegistryPath(value, network) : undefined;
+  if (path) return base.replace(/\/+$/, '') + '/' + path;
   try {
     const url = new URL(value);
     const root = new URL(base.replace(/\/+$/, '') + '/');

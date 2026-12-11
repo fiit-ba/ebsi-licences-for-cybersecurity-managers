@@ -114,6 +114,11 @@ export function postgresOrganizationOnboarding(
     keys?: KeyCeremonyProvider<CeremonyPurpose>;
     publication?: OrganizationPublication;
     schemaAddress: (id: string) => string;
+    /**
+     * EBSI's registries to read an organization's state from where onboarding is not automated:
+     * its DID document (the DID Registry's identifiers base) and the Trusted Issuers Registry.
+     */
+    registries?: { didRegistryUrl: string; tirUrl: string };
   },
 ) {
   const { publication } = options;
@@ -453,11 +458,13 @@ export function postgresOrganizationOnboarding(
    * DID Registry lists them in every relationship they need.
    * @param id - Organization UUID.
    * @param did - Its DID.
+   * @param read - Its DID document, when already read; otherwise the publisher reads it.
    * @returns Active keys with their kid, relationships and whether they are listed.
    * @throws Registry or database errors.
    */
-  async function keysToList(id: string, did: string) {
-    const document = (await publication!.ebsi.publisher!.document(did)) ?? {};
+  async function keysToList(id: string, did: string, read?: Record<string, unknown>) {
+    const document: Record<string, any> =
+      read ?? (await publication!.ebsi.publisher!.document(did)) ?? {};
     const { rows } = await database.query(
       `SELECT purpose,kid,public_jwk FROM issuer_signing_keys
        WHERE organization_id=$1 AND active AND purpose=ANY($2::text[]) ORDER BY purpose`,
@@ -619,9 +626,76 @@ export function postgresOrganizationOnboarding(
     await issueAccreditation(id);
   }
 
+  /**
+   * Read one JSON resource of EBSI's registries.
+   * @param url - Its URL.
+   * @param accept - Optional Accept header.
+   * @returns The JSON, or undefined for 404.
+   * @throws Error for other answers and transport failures.
+   */
+  async function readRegistry(url: string, accept?: string) {
+    const response = await fetch(url, {
+      headers: accept ? { accept } : {},
+      redirect: 'error',
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (response.status === 404) {
+      await response.body?.cancel();
+      return undefined;
+    }
+    if (!response.ok) throw new Error(`EBSI answered HTTP ${response.status}.`);
+    return response.json();
+  }
+
+  /**
+   * What an organization did in EBSI's registries, read and nothing written: whether its DID
+   * document lists the back-office's keys, and whether the Trusted Issuers Registry holds its
+   * accreditation under the attribute recorded here. Where onboarding is not automated (outside
+   * development), the organization does both with its own wallet, and the key ceremony records
+   * them (scripts/signing-keys.ts).
+   * @param id - TAO or TI organization UUID.
+   * @returns The organization's DID, its credential, its keys and whether it is accredited.
+   * @throws Error without registries or for another kind of organization; registry errors.
+   */
+  async function inspect(id: string) {
+    const registries = options.registries;
+    if (!registries) throw new Error("EBSI's registries are not configured.");
+    const {
+      rows: [organization],
+    } = await database.query('SELECT * FROM accredited_organizations WHERE id=$1', [id]);
+    if (!organization || !['tao', 'ti'].includes(organization.kind) || !organization.did)
+      throw new Error('Only an appointed TAO or TI is checked in EBSI.');
+    const did = organization.did as string;
+    const document =
+      (await readRegistry(
+        `${registries.didRegistryUrl.replace(/\/+$/, '')}/${did}`,
+        'application/did+json',
+      )) ?? {};
+    const keys = await keysToList(id, did, document);
+    const attribute = organization.tir_attribute_id as string | null;
+    let accredited = false;
+    if (!organization.revoked_at && attribute && /^0x[0-9a-f]{64}$/.test(attribute)) {
+      const record = await readRegistry(
+        `${registries.tirUrl.replace(/\/+$/, '')}/issuers/${did}/attributes/${attribute.slice(2)}`,
+      );
+      accredited =
+        Boolean(record?.attribute?.body) &&
+        String(record.attribute.issuerType ?? '').toLowerCase() !== 'revoked';
+    }
+    const terms = issuedTerms(organization.accreditation_credential);
+    return {
+      did,
+      accreditation: organization.accreditation_credential as string | null,
+      attribute_id: terms?.attribute ?? null,
+      keys: keys.map(({ public_jwk: publicJwk, ...key }) => ({ ...key, public_jwk: publicJwk })),
+      accredited,
+    };
+  }
+
   return {
     ensureAuthority,
     check,
+    inspect,
 
     /**
      * Issue an organization's accreditation again after what it may do changed (its schemas, its

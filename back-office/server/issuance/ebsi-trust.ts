@@ -1,8 +1,10 @@
+import { createPublicKey, verify } from 'node:crypto';
 import { didRegistry, DidResolutionError } from '../ebsi/did-registry.ts';
 import { decodeJwt, decodeProtectedHeader, importJWK, jwtVerify } from 'jose';
 import { IssuanceError } from './claims.ts';
 import type { CredentialPayload } from '../verification/types.ts';
 import { onIssuersRegistry } from '../ebsi/api.ts';
+import { sameSchema } from '../ebsi/references.ts';
 
 const attestation = 'VerifiableAccreditationToAttest';
 const accreditation = 'VerifiableAccreditationToAccredit';
@@ -136,17 +138,24 @@ export function ebsiIssuerTrust(options: {
   }
 
   /**
-   * Resolve a public P-256 key authorized by the issuer DID document.
+   * Resolve a public key authorized by the issuer DID document: P-256, or secp256k1 for an
+   * accreditation signed with ES256K.
    *
    * @param did - Expected controlling DID.
    * @param kid - Exact assertion verification-method identifier.
    * @param at - Optional issuance instant for historical DID resolution.
+   * @param curve - The key's curve, P-256 unless given.
    * @returns The authorized public JWK.
    * @throws IssuanceError for invalid or unavailable DID documents, relationships or keys.
    */
-  async function assertionKey(did: string, kid: string, at?: Date) {
+  async function assertionKey(
+    did: string,
+    kid: string,
+    at?: Date,
+    curve: 'P-256' | 'secp256k1' = 'P-256',
+  ) {
     try {
-      return await dids.key(did, kid, 'assertionMethod', at, 'P-256');
+      return await dids.key(did, kid, 'assertionMethod', at, curve);
     } catch (error) {
       if (error instanceof DidResolutionError && error.unavailable) {
         throw new IssuanceError(
@@ -179,12 +188,15 @@ export function ebsiIssuerTrust(options: {
     );
     let signer;
     let kid;
+    let alg;
     try {
       signer = decodeJwt(token).iss;
-      ({ kid } = decodeProtectedHeader(token));
+      ({ kid, alg } = decodeProtectedHeader(token));
     } catch {
       requireTrust(false, 'Invalid accreditation credential.');
     }
+    // EBSI's accreditors sign with P-256 or secp256k1 assertion keys.
+    requireTrust(alg === 'ES256' || alg === 'ES256K', 'Unsupported accreditation signature.');
     const unsigned = decodeJwt(token).vc as
       { issuanceDate?: unknown; issued?: unknown } | undefined;
     const issuedAt = unsigned?.issued ?? unsigned?.issuanceDate;
@@ -197,14 +209,37 @@ export function ebsiIssuerTrust(options: {
       !at || (Number.isFinite(+at) && +at >= 0 && +at <= now + 5_000),
       'Invalid accreditation issuance timestamp.',
     );
-    const jwk = await assertionKey(signer!, kid!, at);
+    const jwk = await assertionKey(signer!, kid!, at, alg === 'ES256' ? 'P-256' : 'secp256k1');
     let payload: CredentialPayload;
     try {
-      ({ payload } = await jwtVerify<CredentialPayload>(token, await importJWK(jwk, 'ES256'), {
-        algorithms: ['ES256'],
-        issuer: signer,
-        currentDate: new Date(now),
-      }));
+      if (alg === 'ES256') {
+        ({ payload } = await jwtVerify<CredentialPayload>(token, await importJWK(jwk, alg), {
+          algorithms: [alg],
+          issuer: signer,
+          currentDate: new Date(now),
+        }));
+      } else {
+        // jose 6 has no ES256K: the signature is checked as the verifier checks it, and the
+        // claims as jwtVerify checks them.
+        const [head, body, signature] = token.split('.');
+        const valid = verify(
+          'sha256',
+          Buffer.from(head + '.' + body),
+          { key: createPublicKey({ key: { ...jwk }, format: 'jwk' }), dsaEncoding: 'ieee-p1363' },
+          Buffer.from(signature, 'base64url'),
+        );
+        payload = decodeJwt(token) as unknown as CredentialPayload;
+        const seconds = Math.floor(now / 1000);
+        const claims = payload as unknown as { iss?: unknown; nbf?: unknown; exp?: unknown };
+        if (
+          !valid ||
+          claims.iss !== signer ||
+          (claims.nbf !== undefined &&
+            !(typeof claims.nbf === 'number' && claims.nbf <= seconds)) ||
+          (claims.exp !== undefined && !(typeof claims.exp === 'number' && claims.exp > seconds))
+        )
+          throw new Error('invalid');
+      }
     } catch {
       requireTrust(false, 'The accreditation signature or validity is invalid.');
     }
@@ -257,10 +292,9 @@ export function ebsiIssuerTrust(options: {
       const { vc, signer } = await signedAccreditation(record.attribute.body, subject, now);
       const isRoot = depth > 0 && vc.type.includes(trustChain);
       if (isRoot) {
-        requireTrust(
-          roots.has(signer!) && signer !== subject,
-          'The chain does not end at a configured trust anchor.',
-        );
+        // The Support Office authorises a RootTAO; a RootTAO configured as an anchor itself
+        // (on a network where it authorised itself) ends the chain too.
+        requireTrust(roots.has(signer!), 'The chain does not end at a configured trust anchor.');
         return;
       }
       const expected = depth === 0 ? attestation : accreditation;
@@ -270,7 +304,7 @@ export function ebsiIssuerTrust(options: {
         Array.isArray(scope) &&
           scope.some(
             (entry) =>
-              entry?.schemaId === schemaId &&
+              sameSchema(entry?.schemaId, schemaId) &&
               Array.isArray(entry.types) &&
               requiredTypes.every((value) => entry.types.includes(value)),
           ),

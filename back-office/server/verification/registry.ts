@@ -8,6 +8,7 @@ import {
 } from './outcomes.ts';
 import type { CredentialOutcome } from './outcomes.ts';
 import { onIssuersRegistry } from '../ebsi/api.ts';
+import { sameSchema } from '../ebsi/references.ts';
 
 /** Registry transport refusal; a missing record is distinguished from an outage. */
 export class VerificationRegistryError extends Error {
@@ -417,7 +418,8 @@ export function verificationRegistry(options: VerificationRegistryOptions) {
             expected !== 'VerifiableAuthorisationForTrustChain' &&
             !(result.vc.credentialSubject?.accreditedFor ?? []).some(
               (scope: any) =>
-                scope.schemaId === schema && types.every((type) => scope.types?.includes(type)),
+                sameSchema(scope.schemaId, schema) &&
+                types.every((type) => scope.types?.includes(type)),
             )
           )
             continue;

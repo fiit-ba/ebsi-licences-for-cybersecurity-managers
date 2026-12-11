@@ -78,7 +78,8 @@ export function configuredEbsi(
   const invoked = async (address: string) =>
     listed.has(address) || (typeof contracts === 'function' && (await contracts(address)));
   const signers = new Map<string, Promise<Signer & { keyId: string }>>();
-  const owners = new Map<string, { organizationId: string; did: string }>();
+  /** Who holds a ledger key, and for what: the purpose of the key that sends. */
+  const owners = new Map<string, { organizationId: string; did: string; purpose: LedgerPurpose }>();
 
   /**
    * Load an organization's active key of one purpose.
@@ -109,13 +110,60 @@ export function configuredEbsi(
     const known = owners.get(getAddress(address));
     if (known) return known;
     const { rows } = await database.query(
-      `SELECT o.id,o.did,k.public_jwk FROM issuer_signing_keys k JOIN accredited_organizations o ON o.id=k.organization_id
+      `SELECT o.id,o.did,k.public_jwk,k.purpose FROM issuer_signing_keys k JOIN accredited_organizations o ON o.id=k.organization_id
        WHERE k.purpose=ANY($1::text[]) AND o.did IS NOT NULL`,
       [[...ledgerPurposes]],
     );
     for (const row of rows)
-      owners.set(jwkAddress(row.public_jwk), { organizationId: row.id, did: row.did });
+      owners.set(jwkAddress(row.public_jwk), {
+        organizationId: row.id,
+        did: row.did,
+        purpose: row.purpose,
+      });
     return owners.get(getAddress(address));
+  }
+
+  /**
+   * The authorisation an organization presents to call a contract: the one its deployer issued for
+   * that contract (Core API v1), or else the one for every Trusted Contract (the development
+   * Support Office's).
+   * @param organizationId - The calling organization.
+   * @param contract - The contract's address.
+   * @returns The credential JWT, or undefined.
+   */
+  async function invokeCredential(organizationId: string, contract: string) {
+    const {
+      rows: [own],
+    } = await database.query(
+      `SELECT credential FROM organization_invoke_credentials
+       WHERE organization_id=$1 AND contract=$2 AND (valid_until IS NULL OR valid_until > now())`,
+      [organizationId, contract.toLowerCase()],
+    );
+    if (own) return own.credential as string;
+    const {
+      rows: [organization],
+    } = await database.query(
+      'SELECT ebsi_invoke_credential FROM accredited_organizations WHERE id=$1',
+      [organizationId],
+    );
+    return (organization?.ebsi_invoke_credential as string | null) ?? undefined;
+  }
+
+  /**
+   * The key that signs an organization's presentation for a `ledger:invoke` token: its ledger key,
+   * or, for a TI whose only ledger keys are its A and B keys, the key that sends the transaction,
+   * which its DID lists for capabilityInvocation.
+   * @param owner - The sending key's organization and purpose.
+   * @returns The signer.
+   * @throws Error when the organization holds neither key.
+   */
+  async function presentationSigner(owner: { organizationId: string; purpose: LedgerPurpose }) {
+    try {
+      return await jws(owner.organizationId, 'ledger_transactions');
+    } catch (error) {
+      if (owner.purpose === 'ledger_transactions') throw error;
+      return jws(owner.organizationId, owner.purpose);
+    }
   }
 
   const provider = new EbsiLedgerProvider(
@@ -127,23 +175,20 @@ export function configuredEbsi(
         if (!tx.to || !(await invoked(getAddress(tx.to))) || !tx.from) return undefined;
         const owner = await ownerOf(tx.from);
         if (!owner) return undefined;
-        const {
-          rows: [organization],
-        } = await database.query(
-          'SELECT ebsi_invoke_credential FROM accredited_organizations WHERE id=$1',
-          [owner.organizationId],
-        );
-        if (!organization?.ebsi_invoke_credential)
+        const contract = getAddress(tx.to);
+        const credential = await invokeCredential(owner.organizationId, contract);
+        if (!credential)
           throw new Error(
-            'The organization holds no EBSI authorisation for the Trusted Contracts.',
+            `The organization holds no EBSI authorisation to call ${contract}; its deployer issues one.`,
           );
-        if (fresh) auth.forget(owner.did, 'ledger:invoke');
+        if (fresh) auth.forget(owner.did, 'ledger:invoke', contract);
         return auth.token({
           scope: 'ledger:invoke',
+          contract,
           holder: owner.did,
-          signer: await jws(owner.organizationId, 'ledger_transactions'),
+          signer: await presentationSigner(owner),
           alternate: await authentication(owner.organizationId),
-          credential: organization.ebsi_invoke_credential,
+          credential,
         });
       }),
     // The pilot's Ledger API forwards no fee method: fees are priced from the block.
@@ -196,7 +241,7 @@ export function configuredEbsi(
         const created = await kmsLedgerSigner({ provider, kms, keyId: key.kms_key_id, chainId });
         if ((await created.getAddress()) !== jwkAddress(key.public_jwk))
           throw new Error('The KMS key does not match the stored ledger key.');
-        owners.set(await created.getAddress(), { organizationId, did: key.did });
+        owners.set(await created.getAddress(), { organizationId, did: key.did, purpose });
         return created;
       })().catch((error) => {
         signers.delete(cacheKey);

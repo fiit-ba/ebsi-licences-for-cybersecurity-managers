@@ -4,8 +4,8 @@ import { transaction } from '../adapters/transaction.ts';
 import { appendAudit } from '../audit/journal.ts';
 import { authorizeAdministrator } from '../identity/administration/management.ts';
 import type { didRegistry, PublicEcKey } from '../ebsi/did-registry.ts';
-import { signingPurposes } from '../../shared/signing-keys.ts';
-import type { SigningPurpose, SigningKeyView } from '../../shared/signing-keys.ts';
+import { keyPurposes } from '../../shared/signing-keys.ts';
+import type { KeyPurpose, SigningKeyView } from '../../shared/signing-keys.ts';
 import type { KeyCeremonyProvider, KmsKeyMaterial } from './kms-provider.ts';
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -42,7 +42,7 @@ interface KeyRow {
   organization_id: string;
   kid: string;
   kms_key_id: string;
-  purpose: SigningPurpose;
+  purpose: KeyPurpose;
   public_jwk: PublicEcKey;
   active: boolean;
   created_at: Date | null;
@@ -56,10 +56,10 @@ interface KeyRow {
  * @returns The recognized signing purpose.
  * @throws KeyManagementError for an unknown purpose.
  */
-function purposeValue(value: string): SigningPurpose {
-  if (!Object.hasOwn(signingPurposes, value))
+function purposeValue(value: string): KeyPurpose {
+  if (!Object.hasOwn(keyPurposes, value))
     throw new KeyManagementError('InvalidPurpose', 'Unknown signing purpose.');
-  return value as SigningPurpose;
+  return value as KeyPurpose;
 }
 
 /**
@@ -169,11 +169,13 @@ function sameKey(left: PublicEcKey, right: PublicEcKey): boolean {
 async function prepare(
   client: PoolClient,
   owner: OrganizationRow,
-  purpose: SigningPurpose,
+  purpose: KeyPurpose,
   material: KmsKeyMaterial,
 ): Promise<{ key: SigningKeyView; inserted: boolean }> {
   if (purpose === 'timestamp_transactions' && owner.kind !== 'rtao')
     throw new KeyManagementError('TimestampOwner', 'The registry RootTAO owns timestamp keys.');
+  if ((purpose === 'governance_role_a' || purpose === 'governance_role_b') && owner.kind !== 'ti')
+    throw new KeyManagementError('GovernanceKeyOwner', 'Only a TI holds A and B governance keys.');
   await client.query('SELECT pg_advisory_xact_lock(780264156)');
   const kid = owner.did + '#' + material.thumbprint;
   const existing = (
@@ -221,7 +223,7 @@ async function prepare(
 export function postgresKeyManagement(
   database: Pool,
   options: {
-    kms: KeyCeremonyProvider;
+    kms: KeyCeremonyProvider<KeyPurpose>;
     dids: ReturnType<typeof didRegistry>;
     ensureAccredited?: (
       did: string,
@@ -533,7 +535,7 @@ export function postgresKeyManagement(
             'The active key changed; inspect it before rotating.',
           );
         const material = await kms.inspect(target.kms_key_id, target.purpose);
-        const relationship = signingPurposes[target.purpose].relationship;
+        const relationship = keyPurposes[target.purpose].relationship;
         const published = await dids.key(
           owner.did,
           target.kid,

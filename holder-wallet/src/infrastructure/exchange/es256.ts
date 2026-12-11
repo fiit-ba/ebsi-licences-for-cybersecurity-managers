@@ -3,6 +3,7 @@
 // holder presents - its did:key's signature, the issuer's and those of the
 // accreditations above it (D34).
 import { base64url } from 'jose'
+import { ec as EC } from 'elliptic'
 import { Resolver } from 'did-resolver'
 import { getKeyDidResolver } from '@infrastructure/identity/keyDid/keyDid'
 import { PublicJwk, publicJwk, publicKeyOf, sha256 } from '@infrastructure/crypto/p256'
@@ -18,6 +19,30 @@ export const verifyEs256 = (jws: string, jwk: PublicJwk): boolean => {
     if (raw.length !== 64) return false
     const toHex = (bytes: Uint8Array) => Buffer.from(bytes).toString('hex')
     return publicKeyOf(jwk).verify(Array.from(sha256(`${header}.${payload}`)), {
+      r: toHex(raw.subarray(0, 32)),
+      s: toHex(raw.subarray(32)),
+    })
+  } catch {
+    return false
+  }
+}
+
+const secp256k1 = new EC('secp256k1')
+
+/**
+ * Whether an ES256K JWS verifies with a secp256k1 public key: an accreditor may sign with its
+ * DID's secp256k1 assertion key, as a TAO on EBSI's pilot does.
+ */
+export const verifyEs256k = (jws: string, jwk: { kty?: string; crv?: string; x?: string; y?: string }): boolean => {
+  try {
+    if (jwk?.kty !== 'EC' || jwk?.crv !== 'secp256k1' || !jwk.x || !jwk.y) return false
+    const [header, payload, signature] = String(jws).split('.')
+    const raw = base64url.decode(signature)
+    if (raw.length !== 64) return false
+    const toHex = (bytes: Uint8Array) => Buffer.from(bytes).toString('hex')
+    const key = secp256k1.keyFromPublic({ x: toHex(base64url.decode(jwk.x)), y: toHex(base64url.decode(jwk.y)) } as any)
+    if (!key.validate().result) return false
+    return key.verify(Array.from(sha256(`${header}.${payload}`)), {
       r: toHex(raw.subarray(0, 32)),
       s: toHex(raw.subarray(32)),
     })

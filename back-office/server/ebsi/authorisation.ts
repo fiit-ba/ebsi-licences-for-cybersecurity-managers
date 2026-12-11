@@ -41,6 +41,26 @@ export interface TokenRequest {
   alternate?: JwsSigner;
   /** The credential the scope asks for; omitted for scopes satisfied by a self-attestation. */
   credential?: string;
+  /**
+   * For `ledger:invoke` in Core API v1: the contract the token is for. The scope then names it
+   * (`ledger:invoke:<address>`), and its credential is the VerifiableAuthorisationToInvoke the
+   * contract's deployer issued for it.
+   */
+  contract?: string;
+}
+
+/**
+ * The scope as a Core API v1 request names it: `ledger:invoke` with its contract, any other as it is.
+ * @param scope - The scope.
+ * @param contract - The contract a `ledger:invoke` token is for, if one.
+ * @returns The scope text.
+ * @throws Error for a contract that is not an address, or a contract with another scope.
+ */
+export function scopeText(scope: EbsiScope, contract?: string) {
+  if (!contract) return scope;
+  if (scope !== 'ledger:invoke') throw new Error(`${scope} names no contract.`);
+  if (!/^0x[0-9a-fA-F]{40}$/.test(contract)) throw new Error('The contract is not an address.');
+  return `${scope}:${contract}`;
 }
 
 const tokenLifetimeMargin = 120_000;
@@ -69,6 +89,31 @@ export function ebsiAuthorisation(options: {
   const auth = api.authorisation;
   const request = options.fetchApi ?? fetch;
   const cache = new Map<string, { token: string; until: number }>();
+  let issuer: Promise<string> | undefined;
+
+  /**
+   * The audience a Core API v1 presentation names: the issuer the Authorisation API's metadata
+   * gives (`<origin>/v1` on EBSI's nodes), or its base when the metadata names none.
+   * @returns The audience.
+   */
+  function audience() {
+    issuer ??= (async () => {
+      try {
+        const response = await request(`${auth}/.well-known/openid-configuration`, {
+          redirect: 'error',
+          signal: AbortSignal.timeout(30_000),
+        });
+        const body = await response.json().catch(() => undefined);
+        if (response.ok && typeof body?.issuer === 'string' && /^https?:\/\//.test(body.issuer))
+          return body.issuer as string;
+      } catch {
+        // The base below.
+      }
+      issuer = undefined;
+      return auth;
+    })();
+    return issuer;
+  }
 
   /**
    * Read the credential query a scope asks for.
@@ -76,7 +121,7 @@ export function ebsiAuthorisation(options: {
    * @returns The DCQL credential-query id and its accepted types.
    * @throws EbsiAuthorisationError for an unknown scope or an unavailable API.
    */
-  async function dcql(scope: EbsiScope) {
+  async function dcql(scope: string) {
     let response: Response;
     try {
       response = await request(
@@ -261,7 +306,9 @@ export function ebsiAuthorisation(options: {
    */
   async function token(input: TokenRequest) {
     const invite = input.scope === 'did-registry:invite';
-    const key = `${input.holder} ${input.scope}`;
+    // The pilot's Authorisation API v4 names no contract in a scope.
+    const scope = api.version === 'pilot' ? input.scope : scopeText(input.scope, input.contract);
+    const key = `${input.holder} ${scope}`;
     const cached = cache.get(key);
     if (!invite && cached && cached.until > Date.now()) return cached.token;
     if (api.version === 'pilot') {
@@ -270,7 +317,7 @@ export function ebsiAuthorisation(options: {
         cache.set(key, { token: issued, until: Date.now() + expires * 1000 - tokenLifetimeMargin });
       return issued;
     }
-    const query = await dcql(input.scope);
+    const query = await dcql(scope);
     const credential =
       input.credential ??
       (query.types.some((set) => set.includes('SelfAttestation'))
@@ -287,9 +334,10 @@ export function ebsiAuthorisation(options: {
       {
         iss: input.holder,
         sub: input.holder,
-        aud: auth,
+        aud: await audience(),
         nonce: randomUUID(),
         iat: now,
+        nbf: now,
         exp: now + 120,
         vp: {
           '@context': ['https://www.w3.org/2018/credentials/v1'],
@@ -308,7 +356,7 @@ export function ebsiAuthorisation(options: {
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
           grant_type: 'vp_token',
-          scope: `openid ${input.scope}`,
+          scope: `openid ${scope}`,
           vp_token: JSON.stringify({ [query.id]: [presentation] }),
         }),
         redirect: 'error',
@@ -339,10 +387,11 @@ export function ebsiAuthorisation(options: {
      * Drop a cached token the Ledger API refused, so the next call obtains a fresh one.
      * @param holder - Token holder.
      * @param scope - Token scope.
+     * @param contract - The contract a `ledger:invoke` token was for, if one.
      * @returns No return value.
      */
-    forget(holder: string, scope: EbsiScope) {
-      cache.delete(`${holder} ${scope}`);
+    forget(holder: string, scope: EbsiScope, contract?: string) {
+      cache.delete(`${holder} ${api.version === 'pilot' ? scope : scopeText(scope, contract)}`);
     },
   };
 }

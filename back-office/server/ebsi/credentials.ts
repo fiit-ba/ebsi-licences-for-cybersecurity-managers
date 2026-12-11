@@ -79,6 +79,63 @@ export async function trustChainCredential(options: {
 }
 
 /**
+ * Let a DID call contracts through the Ledger API: the VerifiableAuthorisationToInvoke its holder
+ * presents for a `ledger:invoke` token. In Core API v1 the contracts' deployer issues it, as
+ * recorded in the Contracts Registry (for a TAO's pair, the TAO), naming the contracts in
+ * `credentialSubject.contractAddress` (hub.ebsi.eu/api/access-control).
+ *
+ * @param options - The deployer's signer (an assertionMethod key of its DID), its DID, the
+ * holder's DID, the contracts, the deployer's own accreditation (`termsOfUse`), the schema the
+ * credential follows and when it ends.
+ * @returns The credential JWT.
+ * @throws Signer errors.
+ */
+export async function invokeAuthorisation(options: {
+  signer: JwsSigner;
+  issuer: string;
+  subject: string;
+  contracts: string[];
+  termsOfUse?: string;
+  schema: string;
+  validUntil: Date;
+}) {
+  if (!options.contracts.length || options.contracts.some((c) => !/^0x[0-9a-fA-F]{40}$/.test(c)))
+    throw new Error('Name the contracts by their addresses.');
+  const now = Math.floor(Date.now() / 1000);
+  const until = Math.floor(+options.validUntil / 1000);
+  if (!(until > now)) throw new Error('The authorisation must end in the future.');
+  const id = `urn:uuid:${randomUUID()}`;
+  const vc = {
+    '@context': ['https://www.w3.org/2018/credentials/v1'],
+    id,
+    type: ['VerifiableCredential', 'VerifiableAttestation', 'VerifiableAuthorisationToInvoke'],
+    issuer: options.issuer,
+    issuanceDate: iso(now),
+    issued: iso(now),
+    validFrom: iso(now),
+    expirationDate: iso(until),
+    credentialSubject: {
+      id: options.subject,
+      contractAddress: options.contracts.length === 1 ? options.contracts[0] : options.contracts,
+    },
+    ...(options.termsOfUse
+      ? { termsOfUse: { id: options.termsOfUse, type: 'IssuanceCertificate' } }
+      : {}),
+    // As EBSI's own credentials name their schema.
+    credentialSchema: { id: options.schema, type: 'JsonSchema' },
+  };
+  return signJwt(options.signer, {
+    iss: options.issuer,
+    sub: options.subject,
+    jti: id,
+    iat: now,
+    nbf: now,
+    exp: until,
+    vc,
+  });
+}
+
+/**
  * Read what a stored accreditation covers, to tell whether it must be reissued.
  *
  * @param credential - Accreditation JWT as the TIR holds it.

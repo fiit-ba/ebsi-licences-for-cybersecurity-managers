@@ -1,3 +1,4 @@
+import { canonicalSchemaId, schemaIdOf } from '../ebsi/references.ts';
 import { ebsiSchemaIds } from '../schemas/ebsi-schemas.ts';
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -32,17 +33,10 @@ export function licenceDateProblem(vc: Record<string, any>) {
   if (start && end && end < start) return 'trainingEnd is before trainingStart';
 }
 
-/**
- * The id a schema reference names: the last segment of `…/schemas/<id>`, in a registry URL or an
- * EBSI URI (`ebsi:pilot:schemas-registry:/schemas/<id>`).
- * @param reference - A `$ref` or credentialSchema id.
- * @returns The id, or undefined for another kind of reference.
- */
-const schemaIdOf = (reference: unknown) =>
-  /\/schemas\/([A-Za-z0-9._-]{1,200})$/.exec(String(reference ?? ''))?.[1];
-
 /** EBSI's Verifiable Attestation, which a schema extends and a credential does not name. */
-const attestationIds = new Set<string>([ebsiSchemaIds.attestation, ebsiSchemaIds.attestationHex]);
+const attestationIds = new Set<string>(
+  [ebsiSchemaIds.attestation, ebsiSchemaIds.attestationHex].map(canonicalSchemaId),
+);
 
 /**
  * The schemas a credential's own schema includes but its `credentialSchema` does not name. The
@@ -55,9 +49,18 @@ const attestationIds = new Set<string>([ebsiSchemaIds.attestation, ebsiSchemaIds
  * @returns The registry ids missing from the list.
  */
 export function unnamedSchemas(own: Record<string, any>, named: string[]) {
-  const listed = new Set(named.map(schemaIdOf));
+  // A registry may write an id as base58 (`z…`) or hex (`0x…`); both name the same schema.
+  const listed = new Set(
+    named
+      .map(schemaIdOf)
+      .filter((id): id is string => Boolean(id))
+      .map(canonicalSchemaId),
+  );
   const included = (Array.isArray(own?.allOf) ? own.allOf : [])
     .map((part: any) => schemaIdOf(part?.$ref))
-    .filter((id: string | undefined): id is string => Boolean(id) && !attestationIds.has(id!));
-  return [...new Set<string>(included)].filter((id) => !listed.has(id));
+    .filter(
+      (id: string | undefined): id is string =>
+        Boolean(id) && !attestationIds.has(canonicalSchemaId(id!)),
+    );
+  return [...new Set<string>(included)].filter((id) => !listed.has(canonicalSchemaId(id)));
 }

@@ -195,6 +195,10 @@ export function configuredOrganizations(
     keys: kms ? kmsKeyCeremony(kms) : undefined,
     publication,
     schemaAddress: schemas.address,
+    registries:
+      env.PLR_DIDR_URL && env.PLR_TIR_URL
+        ? { didRegistryUrl: env.PLR_DIDR_URL, tirUrl: env.PLR_TIR_URL }
+        : undefined,
   });
   const withdrawals = postgresAccreditationWithdrawal(
     database,
@@ -289,7 +293,12 @@ export function configuredOrganizations(
       didRegistered,
       onboard: onboardIssuer,
       refresh: onboarding.refresh,
-      check: publication ? onboarding.check : undefined,
+      // Outside development an organization acts in EBSI with its own wallet: its state is read.
+      check: publication
+        ? onboarding.check
+        : env.PLR_DIDR_URL && env.PLR_TIR_URL
+          ? onboarding.inspect
+          : undefined,
       withdraw: (organizationId: string) =>
         enqueueCommitted({ operation: 'withdraw-accreditation', organizationId }),
       reportIntegrationError: (operation: string) =>

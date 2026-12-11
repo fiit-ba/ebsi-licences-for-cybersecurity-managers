@@ -33,7 +33,8 @@ import {
 } from '@infrastructure/ledger'
 import { reveal, split } from '@domain/credentials/sdJwt'
 import { fetchWithin } from '@infrastructure/network/http'
-import { PublicJwk, didKeyJwk, verifyEs256 } from './es256'
+import { PublicJwk, didKeyJwk, verifyEs256, verifyEs256k } from './es256'
+import { canonicalSchemaId, issuersRegistryPath, sameSchema, schemaIdOf } from './references'
 import { FieldSelection, Presentation, presentedJwtOf } from './protocol'
 import type { CredentialEvidence, VerificationResult } from '@infrastructure/verifier/verifier.types'
 import { base64url } from 'jose'
@@ -127,8 +128,13 @@ const attributesOf = async (did: string): Promise<TirRecord[]> => {
   )
 }
 
-const attributeAt = async (url: string): Promise<TirRecord> =>
-  getJson(rebase(url, ebsi.trustedIssuersRegistry(), TIR_MARKER))
+// A link the accreditations write as an EBSI URI (`ebsi:pilot:issuers-registry:/issuers/…`) is
+// read from the configured registry too.
+const attributeAt = async (url: string): Promise<TirRecord> => {
+  const tir = ebsi.trustedIssuersRegistry()
+  const path = issuersRegistryPath(url)
+  return getJson(path ? `${tir}/${path}` : rebase(url, tir, TIR_MARKER))
+}
 
 const taoByAttribute = new Map<string, Promise<string | undefined>>()
 
@@ -157,7 +163,10 @@ const verifiedAccreditation = async (token: string, now: number) => {
   const issuer = String(payload?.iss ?? vc?.issuer ?? '')
   if (!vc || !issuer || !header?.kid) return null
   const key = await issuerKey(issuer, String(header.kid)).catch(() => null)
-  if (!key || !verifyEs256(token, key)) return null
+  // An accreditor signs with a P-256 (ES256) or secp256k1 (ES256K) assertion key.
+  const verified =
+    header.alg === 'ES256K' ? Boolean(key) && verifyEs256k(token, key as any) : Boolean(key) && verifyEs256(token, key!)
+  if (!verified) return null
   const seconds = now / 1000
   const from = payload.nbf ?? (vc.validFrom ? Date.parse(vc.validFrom) / 1000 : undefined)
   const until = payload.exp ?? (vc.validUntil ? Date.parse(vc.validUntil) / 1000 : undefined)
@@ -185,7 +194,8 @@ export const walkTrustChain = async (
   const covers = (vc: any) =>
     asList(vc?.credentialSubject?.accreditedFor).some(
       (scope: any) =>
-        schemaIds.includes(scope?.schemaId) && specific.every((type) => asList(scope?.types).includes(type)),
+        schemaIds.some((id) => sameSchema(id, scope?.schemaId)) &&
+        specific.every((type) => asList(scope?.types).includes(type)),
     )
   // The certificate's terms of use name the TI's accreditation; without
   // them, or when the TIR does not have that attribute, its attributes are
@@ -293,13 +303,12 @@ export const schemaValidator = () => {
 }
 
 /** EBSI's Verifiable Attestation, which a schema extends and a credential does not name. */
-const ATTESTATION_IDS = new Set([
-  'zH74MKkYTbQ6ZfTxufi6A3Aw8giS4piGm8dpgxFmkJjmu',
-  '0xef484394a9c6622016a2e2e4eba7e093d96433474938fa2a70935697a139c5ec',
-])
-
-/** The id a schema reference names: `…/schemas/<id>`, in a registry URL or an EBSI URI. */
-const schemaIdOf = (reference: unknown) => /\/schemas\/([A-Za-z0-9._-]{1,200})$/.exec(String(reference ?? ''))?.[1]
+const ATTESTATION_IDS = new Set(
+  [
+    'zH74MKkYTbQ6ZfTxufi6A3Aw8giS4piGm8dpgxFmkJjmu',
+    '0xef484394a9c6622016a2e2e4eba7e093d96433474938fa2a70935697a139c5ec',
+  ].map(canonicalSchemaId),
+)
 
 /**
  * The schemas a credential's own schema includes but its `credentialSchema` does not name. The
@@ -308,11 +317,17 @@ const schemaIdOf = (reference: unknown) => /\/schemas\/([A-Za-z0-9._-]{1,200})$/
  * its own includes; EBSI's Verifiable Attestation, which every schema extends, is not named.
  */
 export const unnamedSchemas = (own: any, named: string[]): string[] => {
-  const listed = new Set(named.map(schemaIdOf))
+  // A registry may write an id as base58 (`z…`) or hex (`0x…`); both name the same schema.
+  const listed = new Set(
+    named
+      .map(schemaIdOf)
+      .filter((id): id is string => Boolean(id))
+      .map(canonicalSchemaId),
+  )
   const included = asList(own?.allOf)
     .map((part: any) => schemaIdOf(part?.$ref))
-    .filter((id): id is string => Boolean(id) && !ATTESTATION_IDS.has(id!))
-  return [...new Set(included)].filter((id) => !listed.has(id))
+    .filter((id): id is string => Boolean(id) && !ATTESTATION_IDS.has(canonicalSchemaId(id!)))
+  return [...new Set(included)].filter((id) => !listed.has(canonicalSchemaId(id)))
 }
 
 /**
