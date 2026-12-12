@@ -890,7 +890,7 @@ Tap **Confirm** to delete or **Cancel** to keep it. The organisation's web conso
 
 *Figure 97. Accreditation revoked*
 
-The organisation's accreditation, or that of the TAO that selected it, has been revoked. The app locks the organisation profile at once and shows **Accreditation revoked** with the date. The profile can no longer sign in, and the licenses it issued have been withdrawn.
+The organisation's accreditation, or that of the TAO that selected it, has been revoked. The app locks the organisation profile at once and shows **Accreditation revoked** with the date. The profile can no longer sign in, and the licenses it issued are suspended and proposed for revocation.
 
 You can still tap **Switch to license holder** or **Verify a license without signing in**. **Remove the organisation profile from this device** deletes the unusable profile.
 

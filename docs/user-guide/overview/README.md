@@ -93,7 +93,7 @@ Atest uses three levels of organisational trust:
 
 1. The **RootTAO**, or Root Trusted Accreditation Organisation, selects TAOs and grants the certificate schemas they may delegate.
 2. A **TAO**, or Trusted Accreditation Organisation, selects and accredits issuing organisations and assigns the schemas they may use.
-3. A **TI**, or Trust Issuer, issues certificates within that accreditation and schema scope.
+3. A **TI**, or Trusted Issuer, issues certificates within that accreditation and schema scope.
 
 A **schema** describes a certificate type and its attributes. It determines the issuance form and how the verifier checks the presented data. A **DID**, or decentralised identifier, identifies an organisation or cryptographic identity. An organisation's registered DID and public keys let the system check who signed its information.
 
@@ -125,7 +125,7 @@ The issuing TI needs suitable accreditation and an assigned certificate schema. 
 
 For example, a certification body prepares a professional qualification for a holder named Alex. Its operator selects an authorised type, enters the internal holder reference and required certificate information, and supplies a validity end date where appropriate.
 
-The **Cybersecurity Manager Licence V2** records the holder's name, licence number, certification body, knowledge standard, certification scheme and date of issue. Its **Role** and **ECSF role profile** are fixed by the schema. Optional training details require a training name. The examination and training end dates cannot be after the date of issue, and training cannot end before it starts. The internal holder reference is a separate file or case reference, not the holder's name.
+The **Cybersecurity Manager Licence**, in its second schema version, records the holder's name, licence number, certification body, knowledge standard, certification scheme and date of issue. Its **Role** and **ECSF role profile** are fixed by the schema. Optional training details require a training name. The examination and training end dates cannot be after the date of issue, and training cannot end before it starts. The internal holder reference is a separate file or case reference, not the holder's name.
 
 For this licence, validity starts on the recorded date of issue, even if the holder collects it later. Collection does not restart its validity period. For recertification, a new certificate can identify the earlier one through **Previous licence number**; it does not rewrite the earlier certificate.
 
@@ -208,9 +208,9 @@ The pilot's default policy requires two distinct signer roles. Roles A and B are
 
 Permanent revocation has a 24-hour time lock after quorum, and a rule change waits at least as long. Rules can be changed, so check the current **Governance** view. An authorised veto closes a pending proposal without executing it.
 
-Check execution and effective status before assuming a change has taken effect. Before collection, status changes act on the local record because no collected certificate is on the ledger yet; a suspended or revoked record cannot be collected. A certificate revoked before collection gets a suspended record on the ledger, and its revocation then goes through the quorum and time lock like any other.
+Check execution and effective status before assuming a change has taken effect. Before collection, status changes act on the local record because no collected certificate is on the ledger yet. They do not cancel an offer the holder already has: if the holder collects it, the certificate's ledger record starts suspended, even after a revocation, and the revocation then goes through the quorum and time lock like any other. A new offer can be created only for an active certificate.
 
-Emergency suspension is a separate protective route for the issuing TI's authorised status manager, its TAO or the RootTAO. A request may still await ledger delivery; an unknown or unavailable status is not valid evidence.
+Emergency suspension is a separate protective route for the issuing TI's own organisation account, when it has the status manager role, for its TAO and for the RootTAO. Other staff accounts of the TI do not have it, even as status managers. A request may still await ledger delivery; an unknown or unavailable status is not valid evidence.
 
 ### From a supervisory request to an executed decision
 
