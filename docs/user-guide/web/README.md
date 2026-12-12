@@ -452,7 +452,7 @@ If the change is still needed, propose it again.
 
 *Figure 45. Emergency suspension*
 
-**Emergency suspend** lets one person suspend a certificate at once, without a second approver, for example after a reported key compromise. It is available only to the issuing TI's status manager, the TAO that selected that TI, and the RootTAO.
+**Emergency suspend** lets one person suspend a certificate at once, without a second approver, for example after a reported key compromise. It is available only to the issuing TI's own account (the one the TI registered with) when it is in `plr_status_manager`, to the TAO that selected that TI, and to the RootTAO. Other staff accounts of the TI do not see it, even in `plr_status_manager`.
 
 Choose a **Reason**, optionally add a note, and click **Suspend now**. Lifting the suspension needs a normal, approved reinstatement.
 
@@ -478,7 +478,7 @@ Choose a **Reason** (for example *the reason for the suspension no longer applie
 
 The second status manager approved the proposal. The console shows *Approved. The change takes effect when the governance contract confirms it*; until then the certificate keeps its old status.
 
-The approval adds the second signature on chain. Once any time lock has passed, a signer clicks **Execute** in **Governance** → **On-chain proposals**, and the certificate's status changes.
+The approval adds the second signature on chain. The back office executes the decision on its own as soon as any time lock has passed, and the certificate's status changes; nobody needs to click **Execute**. If a decision stays *approved* after its time lock, a signer can execute it with **Execute** in **Governance** → **On-chain proposals**.
 
 <img src="images/128m-lifecycle-revoked-expired.png" alt="Revoked, expired and unreadable certificates" width="760">
 
@@ -712,7 +712,7 @@ Ask the holder to connect the phone to the same Wi-Fi as the console and show a 
 
 ## Governance
 
-This section is for everyone; **Governance** is in every side menu. It shows the governance contract that records status decisions on the ledger. Everyone can read it, but only signers vote. In **On-chain proposals** you click **Sign** to add your signature, **Execute** once enough roles have signed and any time lock has passed, or **Veto** to close the proposal. **Release** frees an expired proposal so that the certificate can be proposed again, and **Close** closes a rule change that has ended but is still open on the contract. A role signs a proposal only once. If an approved proposal loses its quorum, **Sign** appears again. When a new signature restores quorum, the time lock starts over. Each TAO has its own contract; the page shows the one of the TI you select.
+This section is for everyone; **Governance** is in every side menu. It shows the governance contract that records status decisions on the ledger. Everyone can read it, but only signers vote. In **On-chain proposals** you click **Sign** to add your signature, **Execute** once enough roles have signed and any time lock has passed, or **Veto** to close the proposal. The back office executes approved status decisions on its own, also when the last signature came from an external signer wallet; rule changes wait for **Execute**. **Release** frees an expired proposal so that the certificate can be proposed again, and **Close** closes a rule change that has ended but is still open on the contract. A role signs a proposal only once. If an approved proposal loses its quorum, **Sign** appears again. When a new signature restores quorum, the time lock starts over. Each TAO has its own contract; the page shows the one of the TI you select.
 
 <img src="images/80-governance-overview.png" alt="Overview" width="760">
 
