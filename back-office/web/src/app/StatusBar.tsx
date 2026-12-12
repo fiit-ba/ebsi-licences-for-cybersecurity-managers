@@ -3,7 +3,7 @@
 // the MIT License (see LICENSE).
 
 import { useEffect, useRef, useState } from 'react';
-import { ledgerInfo } from '../blockchain/governance.ts';
+import { LEDGER_NAME, ledgerInfo } from '../blockchain/governance.ts';
 import { t } from '../shared/i18n/index.ts';
 import Icon from '../shared/ui/Icon.tsx';
 import TextInput from '../shared/ui/TextInput.tsx';
@@ -108,7 +108,7 @@ export default function StatusBar(options) {
       </div>
       <div className="status-line">
         <i className={`dot ${ledger ? 'ok' : 'bad'}`} />
-        <span className="status-label">Besu</span>
+        <span className="status-label">{LEDGER_NAME || 'Besu'}</span>
         {ledger ? (
           <b>
             chain {ledger.chainId} · {t('blok')} {ledger.blockNumber}

@@ -544,6 +544,9 @@ export function isBrowserWalletAvailable() {
 /** The chain the contract lives on. A vote sent anywhere else goes nowhere. */
 export const LEDGER_CHAIN_ID = Number(import.meta.env.VITE_LEDGER_CHAIN_ID || 1337);
 
+/** The network's name as the deployment gives it (EBSI pilot, say); empty for the local Besu node. */
+export const LEDGER_NAME = String(import.meta.env.VITE_LEDGER_NAME || '');
+
 /**
  * The RPC URL a wallet is told to use when it adds the ledger.
  *
@@ -635,7 +638,7 @@ export async function switchToLedger() {
       params: [
         {
           chainId,
-          chainName: t('PLR Besu (lokálna sieť)'),
+          chainName: LEDGER_NAME || t('PLR Besu (lokálna sieť)'),
           rpcUrls: [LEDGER_WALLET_RPC],
           nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
         },

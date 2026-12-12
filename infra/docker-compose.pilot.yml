@@ -18,6 +18,7 @@ x-runtime: &runtime
     args:
       VITE_GOVERNANCE_CONTRACT: ${PLR_GOVERNANCE_CONTRACT:?}
       VITE_LEDGER_CHAIN_ID: ${PLR_LEDGER_CHAIN_ID:?}
+      VITE_LEDGER_NAME: ${PLR_LEDGER_NAME:-EBSI pilot}
       VITE_LEDGER_WALLET_RPC: ${PLR_LEDGER_WALLET_RPC:-}
   image: atest-back-office:pilot
   environment: &environment
