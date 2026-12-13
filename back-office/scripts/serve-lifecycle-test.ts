@@ -5,7 +5,7 @@ import { backOfficeServer } from '../server/http/app.ts';
 import { loadConsoleAssets } from '../server/http/console.ts';
 import { postgresAccounts } from '../server/identity/auth/accounts.ts';
 import { operatorTokens } from '../server/identity/auth/tokens.ts';
-import { postgresCertificateList } from '../server/lifecycle/certificates.ts';
+import { postgresLicenceList } from '../server/lifecycle/licences.ts';
 import { postgresStatusProposals } from '../server/lifecycle/proposals.ts';
 import { postgresEmergencySuspension } from '../server/lifecycle/emergency.ts';
 import { postgresNotifications } from '../server/lifecycle/notifications.ts';
@@ -21,8 +21,17 @@ import { postgresTrustChain } from '../server/accreditation/chain.ts';
 import pg from 'pg';
 
 // The watcher reads the shared test ledger from here on, not what earlier checks did there.
-const start = await (await testLedger()).provider.getBlockNumber();
-const fixture = await lifecycleFixture('browser.lifecycle');
+const ledger = await testLedger();
+const start = await ledger.provider.getBlockNumber();
+// Every test TI names the supervisory authority's DID as its cosigner in role C. Here that DID is
+// the root's, so the root's account votes in role C through the console, with its key held here.
+const fixture = await lifecycleFixture('browser.lifecycle', undefined, {
+  cosignerKeys: { [ledger.supervisorDid]: ledger.supervisor },
+});
+await fixture.database.query('UPDATE accredited_organizations SET did=$2 WHERE id=$1', [
+  fixture.organizations[0],
+  ledger.supervisorDid,
+]);
 // Normal reads use live views. The negative browser case replaces these with
 // damaged fixture copies; immutable public history is never edited or erased.
 await fixture.database.query(`CREATE SCHEMA stage5_browser_audit;
@@ -74,7 +83,7 @@ const inner = backOfficeServer({
   }),
   governance: fixture.governance,
   governanceProfile: { contract: await fixture.contract.getAddress(), consoleRoles: ['A', 'B'] },
-  listCertificates: postgresCertificateList(fixture.database, fixture.protection),
+  listLicences: postgresLicenceList(fixture.database, fixture.protection),
   emergencySuspend: postgresEmergencySuspension(fixture.database, {
     protection: fixture.protection,
   }),

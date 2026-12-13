@@ -68,7 +68,7 @@ const useCredentialDetail = (props: CredentialDetailProps): CredentialDetailView
   // The licence by its type's name in the holder's language, as every other screen names it
   // (shared/utils/labels.ts). Its licenceTitle is what the issuer wrote, in the issuer's words and
   // language; it stays among the licence's details below.
-  const displayCertificateTitle = displayCredentialType.join(', ')
+  const displayLicenceTitle = displayCredentialType.join(', ')
   const reference = useMemo(() => {
     if (!subject || typeof subject !== 'object') return undefined
     for (const name of ['licenceNumber', 'registrationNumber']) {
@@ -91,7 +91,7 @@ const useCredentialDetail = (props: CredentialDetailProps): CredentialDetailView
     loading,
     currentStatus,
     needsAttention,
-    displayCertificateTitle,
+    displayLicenceTitle,
     reference,
     formattedIssueDate,
     formattedExpDate,

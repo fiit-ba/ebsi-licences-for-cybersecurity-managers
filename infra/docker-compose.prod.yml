@@ -13,8 +13,7 @@ x-runtime: &runtime
     context: ../back-office
     args:
       VITE_GOVERNANCE_CONTRACT: ${PLR_GOVERNANCE_CONTRACT:?}
-      VITE_LEDGER_CHAIN_ID: ${PLR_LEDGER_CHAIN_ID:?}
-      VITE_LEDGER_WALLET_RPC: ${PLR_LEDGER_WALLET_RPC:?}
+      VITE_LEDGER_EXPLORER: ${PLR_LEDGER_EXPLORER:-}
   image: atest-back-office:release
   cap_drop: [ALL]
   environment: &environment
@@ -56,14 +55,14 @@ x-runtime: &runtime
     PLR_DIDR_URL: ${PLR_EBSI_API_ORIGIN}/did-registry/v5/identifiers
     PLR_TIR_URL: ${PLR_EBSI_API_ORIGIN}/trusted-issuers-registry/v5
     PLR_TSR_URL: ${PLR_EBSI_API_ORIGIN}/trusted-schemas-registry/v3
-    # Registry ids of the certificate schemas this installation issues, oldest first.
-    PLR_TSR_SCHEMAS: ${PLR_TSR_SCHEMAS:?Name the certificate schemas, by their ids in the Trusted Schemas Registry}
+    # Registry ids of the licence schemas this installation issues, oldest first.
+    PLR_TSR_SCHEMAS: ${PLR_TSR_SCHEMAS:?Name the licence schemas, by their ids in the Trusted Schemas Registry}
     PLR_TRUSTED_ROOT_DIDS: ${PLR_TRUSTED_ROOT_DIDS:?}
     PLR_LEDGER_STATUS_ENTRY_SCHEMA_URL: ${PLR_LEDGER_STATUS_ENTRY_SCHEMA_URL:?}
     PLR_LEDGER_RPC_URL: ${PLR_LEDGER_RPC_URL:?}
     PLR_LEDGER_CHAIN_ID: ${PLR_LEDGER_CHAIN_ID:?}
     PLR_GOVERNANCE_CONTRACT: ${PLR_GOVERNANCE_CONTRACT:?}
-    PLR_CERTIFICATE_REGISTRY: ${PLR_CERTIFICATE_REGISTRY:?}
+    PLR_LICENCE_REGISTRY: ${PLR_LICENCE_REGISTRY:?}
     PLR_PROXY_FACTORY: ${PLR_PROXY_FACTORY:?}
     PLR_CONTRACT_TEMPLATES: ${PLR_CONTRACT_TEMPLATES:-CertificateRegistry@1,CertificateGovernance@1}
     PLR_GOVERNANCE_CONSOLE_ROLES: ${PLR_GOVERNANCE_CONSOLE_ROLES:-A,B}
@@ -148,15 +147,13 @@ services:
       dockerfile: web/Dockerfile
       args:
         VITE_GOVERNANCE_CONTRACT: ${PLR_GOVERNANCE_CONTRACT}
-        VITE_LEDGER_CHAIN_ID: ${PLR_LEDGER_CHAIN_ID}
-        VITE_LEDGER_WALLET_RPC: ${PLR_LEDGER_WALLET_RPC}
+        VITE_LEDGER_EXPLORER: ${PLR_LEDGER_EXPLORER:-}
     image: atest-edge:release
     environment:
       PLR_PUBLIC_HOSTNAME: ${PLR_PUBLIC_HOSTNAME}
       PLR_CONSOLE_HOSTNAME: ${PLR_CONSOLE_HOSTNAME:?}
       PLR_STAFF_CIDR: ${PLR_STAFF_CIDR:?}
       PLR_LEDGER_RPC_URL: ${PLR_LEDGER_RPC_URL}
-      PLR_LEDGER_WALLET_RPC: ${PLR_LEDGER_WALLET_RPC}
     volumes:
       - ./prod/nginx/edge.conf.template:/etc/nginx/templates/edge.conf.template:ro
       - ./prod/nginx/backend-upstream.inc.template:/etc/nginx/templates/backend-upstream.inc.template:ro

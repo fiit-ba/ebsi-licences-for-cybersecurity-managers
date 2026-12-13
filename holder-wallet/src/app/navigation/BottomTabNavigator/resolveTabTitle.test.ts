@@ -5,13 +5,13 @@ const screens = [
   {
     name: 'Credentials',
     component: () => null,
-    options: { title: 'Certificates' },
+    options: { title: 'Licences' },
   },
 ] as TabScreenConfig[]
 
 describe('resolveTabTitle', () => {
   it('returns the configured title', () => {
-    expect(resolveTabTitle('Credentials', screens)).toBe('Certificates')
+    expect(resolveTabTitle('Credentials', screens)).toBe('Licences')
   })
 
   it('falls back to the route name', () => {

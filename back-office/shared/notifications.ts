@@ -1,4 +1,4 @@
-import type { StatusAction } from './certificate-status.ts';
+import type { StatusAction } from './licence-status.ts';
 
 /** Open status request summarized for the operator's sign-in notice. */
 export interface OperatorNotification {

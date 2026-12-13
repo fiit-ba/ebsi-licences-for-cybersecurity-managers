@@ -1,4 +1,4 @@
-import { Contract, ZeroHash, keccak256, toBeHex, toUtf8Bytes, type EventLog } from 'ethers';
+import { Contract, ZeroHash, keccak256, toUtf8Bytes, type EventLog } from 'ethers';
 import type { Page } from '@playwright/test';
 import { apiFixture, type Row } from './api-fixture.ts';
 import { GOVERNANCE_ABI } from '../../shared/governance-contract.ts';
@@ -6,18 +6,16 @@ import { testLedger, type TestLedger } from '../../server/lifecycle/fixtures/led
 
 /** JSON-RPC request forwarded to the test ledger. */
 type RpcRequest = { id: number; method: string; params?: unknown[] };
-/** Browser wallet request forwarded through the isolated EIP-1193 bridge. */
-type WalletRequest = { method: string; params?: unknown[] };
 
 /**
  * Set up a fresh TI on the governance contract as deployed, and connect browser reads and votes to
- * it: the console's back-office role B, or an external wallet holding the supervisory
- * authority's key (role C, through its DID).
- * @param page - Isolated browser page receiving the JSON-RPC and wallet bridges.
- * @param options - Existing back-office-role or external-wallet signing path, optional wrong chain,
- * and how the TI is set up on the contract (the pilot's setup by default).
- * @returns The ledger, the contract, the TI and its keys, and captured API/wallet calls for
- * behavioral assertions.
+ * it: the console's back-office role B, or the operator of the organization whose DID is the TI's
+ * cosigner in role C (the supervisory authority's), whose key the back-office holds.
+ * @param page - Isolated browser page receiving the JSON-RPC bridge.
+ * @param options - Whether the operator votes as the cosigner in role C rather than in role B, and
+ * how the TI is set up on the contract (the pilot's setup by default).
+ * @returns The ledger, the contract, the TI and its keys, and captured API calls for behavioral
+ * assertions.
  * @throws Ledger, contract or Playwright setup errors.
  * @remarks Only the test ledger is changed (BACK_OFFICE_TEST_LEDGER, or one started here). No
  * production signer or ledger is used.
@@ -25,8 +23,7 @@ type WalletRequest = { method: string; params?: unknown[] };
 export async function governanceFixture(
   page: Page,
   options: {
-    wallet?: boolean;
-    wrongChain?: boolean;
+    cosigner?: boolean;
     ti?: Parameters<TestLedger['newTi']>[0];
   } = {},
 ) {
@@ -38,13 +35,13 @@ export async function governanceFixture(
   const governance = new Contract(network.governance, GOVERNANCE_ABI, network.provider);
   const address = network.governance;
   /**
-   * Record a certificate of the TI and propose its suspension with key A.
+   * Record a licence of the TI and propose its suspension with key A.
    * @param suffix - Distinguishes the reason.
-   * @param id - The certificate's `vc.id`; a fresh one by default.
+   * @param id - The licence's `vc.id`; a fresh one by default.
    * @returns The proposal id.
    */
   const makeProposal = async (suffix: string, id?: string) => {
-    const statusKey = await network.recordCertificate(ti, id);
+    const statusKey = await network.recordLicence(ti, id);
     const receipt = await (
       await (governance.connect(a) as Contract).proposeAction(
         tiId,
@@ -64,10 +61,12 @@ export async function governanceFixture(
   const latest = await network.provider.getBlock('latest');
   await page.clock.setFixedTime(new Date((latest!.timestamp + 3600) * 1000));
   const rpcCalls: string[] = [];
-  const walletCalls: WalletRequest[] = [];
-  let connected = false;
-  let wrongChain = options.wrongChain ?? false;
-  const keys = { A: a.address, B: b.address };
+  // The keys the back-office holds for the TI: its A and B, and the cosigner's for its operator.
+  const keys: Record<string, string> = options.cosigner
+    ? { A: a.address, B: b.address, C: c.address }
+    : { A: a.address, B: b.address };
+  // The key the back-office signs a role's vote with.
+  const signerOf = (role: unknown) => (role === 'C' ? c : b);
   const state = await apiFixture(page, {
     roles: ['plr_status_manager', 'plr_auditor'],
     override: async (path, body) => {
@@ -75,7 +74,7 @@ export async function governanceFixture(
         return {
           json: {
             enabled: true,
-            roles: ['B'],
+            roles: options.cosigner ? [] : ['B'],
             console_roles: ['A', 'B'],
             ti: ti.did,
             addresses: keys,
@@ -87,6 +86,7 @@ export async function governanceFixture(
                 tao: 'Testovací TAO',
                 contract: address,
                 withdrawn: false,
+                cosigner_roles: options.cosigner ? ['C'] : [],
               },
             ],
             approver_role: 'B',
@@ -103,9 +103,7 @@ export async function governanceFixture(
           },
         };
       if (path === '/registry/governance/admin/check')
-        return { json: { allowed: true, supervisor_first: false, loosens: [] } };
-      if (path === '/registry/governance/sync')
-        return { json: { proposal_id: body.proposal_id, synced: true } };
+        return { json: { allowed: true, loosens: [] } };
       if (path === '/registry/governance/vote') {
         const methods: Record<string, string> = {
           sign: 'signProposal',
@@ -114,14 +112,20 @@ export async function governanceFixture(
           expire: 'expireProposal',
         };
         const args = body.vote === 'cancel' ? [body.proposal_id, ZeroHash] : [body.proposal_id];
-        const transaction = await (governance.connect(b) as Contract)[methods[String(body.vote)]](
-          ...args,
-        );
+        const transaction = await (governance.connect(signerOf(body.role)) as Contract)[
+          methods[String(body.vote)]
+        ](...args);
         await transaction.wait();
-        return { json: { transaction_hash: transaction.hash, approved: body.vote === 'sign' } };
+        // B's first signature is the back-office's second approval; a cosigner's is a signature.
+        return {
+          json: {
+            transaction_hash: transaction.hash,
+            approved: body.vote === 'sign' && body.role === 'B',
+          },
+        };
       }
       if (path === '/registry/governance/admin') {
-        const signer = governance.connect(b) as Contract;
+        const signer = governance.connect(signerOf(body.role)) as Contract;
         let transaction;
         if (body.vote === 'propose') {
           const change = body.change as Row;
@@ -136,8 +140,28 @@ export async function governanceFixture(
           };
           transaction = await signer[methods[String(body.vote)]](body.admin_proposal_id);
         }
-        await transaction.wait();
-        return { json: { transaction_hash: transaction.hash } };
+        const receipt = await transaction.wait();
+        // As the back-office answers a signature that completed the quorum.
+        const events = receipt.logs
+          .map((log: { topics: string[]; data: string }) => governance.interface.parseLog(log))
+          .filter(Boolean);
+        const quorum = events.find(
+          (event: { name: string }) => event.name === 'AdminQuorumReached',
+        );
+        const executed = events.some(
+          (event: { name: string }) => event.name === 'AdminProposalExecuted',
+        );
+        return {
+          json: {
+            transaction_hash: transaction.hash,
+            ...(quorum
+              ? {
+                  state: executed ? 'executed' : 'approved',
+                  executable_at: new Date(Number(quorum.args.executableAt) * 1000).toISOString(),
+                }
+              : {}),
+          },
+        };
       }
       return undefined;
     },
@@ -167,34 +191,6 @@ export async function governanceFixture(
         : await execute(payload),
     });
   });
-  if (options.wallet) {
-    await page.exposeFunction('atestWalletRequest', async (request: WalletRequest) => {
-      walletCalls.push(request);
-      if (request.method === 'eth_requestAccounts') {
-        connected = true;
-        return [c.address];
-      }
-      if (request.method === 'eth_accounts') return connected ? [c.address] : [];
-      if (request.method === 'eth_chainId') return wrongChain ? '0x1' : toBeHex(network.chainId);
-      if (request.method === 'wallet_switchEthereumChain') {
-        wrongChain = false;
-        return null;
-      }
-      // The development key is one of the ledger's own accounts, as in a wallet.
-      return network.provider.send(request.method, request.params ?? []);
-    });
-    await page.addInitScript(() => {
-      const bridge = window as unknown as {
-        atestWalletRequest: (request: WalletRequest) => Promise<unknown>;
-        ethereum: unknown;
-      };
-      bridge.ethereum = {
-        request: (request: WalletRequest) => bridge.atestWalletRequest(request),
-        on: () => undefined,
-        removeListener: () => undefined,
-      };
-    });
-  }
   return {
     network,
     state,
@@ -205,7 +201,6 @@ export async function governanceFixture(
     address,
     proposal,
     rpcCalls,
-    walletCalls,
     makeProposal,
   };
 }

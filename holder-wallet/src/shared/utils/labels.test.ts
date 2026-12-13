@@ -1,4 +1,4 @@
-// Names for certificate types and claims: attributes by their schema only.
+// Names for licence types and claims: attributes by their schema only.
 
 jest.mock('@app/localization/Language', () => {
   let language = 'sk'
@@ -17,7 +17,7 @@ const setLanguage = (language: string) => (require('@app/localization/Language')
 
 const SCHEMAS = [
   {
-    credential_type: 'IncidentHandlerCertificate',
+    credential_type: 'IncidentHandlerLicence',
     name: { sk: 'Riešiteľ kybernetických incidentov', en: 'Cyber incident handler' },
     labels: {
       practicalHours: { sk: 'Počet hodín praxe', en: 'Practical hours' },
@@ -35,16 +35,16 @@ describe('labels', () => {
   })
 
   it('shows an unknown type and claim as their identifiers without schema names', () => {
-    expect(credentialTypeName('IncidentHandlerCertificate')).toBe('Incident Handler Certificate')
+    expect(credentialTypeName('IncidentHandlerLicence')).toBe('Incident Handler Licence')
     expect(claimLabel('practicalHours')).toBe('practical Hours')
   })
 
   it('names them from the schemas in the active language', () => {
     applySchemaNames(SCHEMAS)
-    expect(credentialTypeName('IncidentHandlerCertificate')).toBe('Riešiteľ kybernetických incidentov')
+    expect(credentialTypeName('IncidentHandlerLicence')).toBe('Riešiteľ kybernetických incidentov')
     expect(claimLabel('practicalHours')).toBe('Počet hodín praxe')
     setLanguage('en')
-    expect(credentialTypeName('IncidentHandlerCertificate')).toBe('Cyber incident handler')
+    expect(credentialTypeName('IncidentHandlerLicence')).toBe('Cyber incident handler')
     expect(claimLabel('practicalHours')).toBe('Practical hours')
   })
 

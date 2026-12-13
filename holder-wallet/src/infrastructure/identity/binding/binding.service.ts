@@ -1,15 +1,15 @@
-// What a certificate is bound to (design decisions D34). The holder has one DID,
+// What a licence is bound to (design decisions D34). The holder has one DID,
 // the wallet's, derived from the recovery phrase, and it never leaves the
-// phone (D31). EBSI's issuance binds a certificate to a DID the issuer writes
+// phone (D31). EBSI's issuance binds a licence to a DID the issuer writes
 // into it, so the wallet gives each issuer a binding key of its own instead:
 // an EBSI did:key derived from the identity key and the issuer's identifier,
 // nothing else. It is no identity of the holder's: the wallet does not show
 // it, and HKDF is one-way, so it leads neither to the wallet's DID nor to the
 // binding key used with another issuer. One per issuer, because EBSI's
 // conformance tests follow a wallet by the DID it uses with their issuer, and
-// end by asking for one presentation of all the certificates they issued it.
+// end by asking for one presentation of all the licences they issued it.
 // The same phrase gives the same keys on any phone, so a restored wallet
-// presents its certificates again.
+// presents its licences again.
 import { ec as EC } from 'elliptic'
 import { decodeJwt } from 'jose'
 import { createKeyDid } from '@infrastructure/identity/keyDid/keyDid'
@@ -30,7 +30,7 @@ export const issuerLabel = (issuer: string): string =>
 /** The binding key this wallet uses with `issuer`. */
 export const bindingKey = (identityPrivateKeyHex: string, issuer: string): EC.KeyPair => {
   const label = issuerLabel(issuer)
-  if (!label) throw new Error('No issuer to bind a certificate to')
+  if (!label) throw new Error('No issuer to bind a licence to')
   const identity = Buffer.from(String(identityPrivateKeyHex).replace(/^0x/, ''), 'hex')
   return derivedKey(identity, SALT, label, '#')
 }
@@ -50,7 +50,7 @@ const unlockedIdentity = async (): Promise<string> => {
 /** The same, for the unlocked wallet. */
 export const bindingForIssuer = async (issuer: string): Promise<Binding> => binding(await unlockedIdentity(), issuer)
 
-/** The issuer-signed JWT: a certificate is presented with fewer disclosures than it is kept with (D36). */
+/** The issuer-signed JWT: a licence is presented with fewer disclosures than it is kept with (D36). */
 const signedOf = (credential: string): string => split(String(credential)).jwt
 
 const subjectOf = (credential: string): string => {
@@ -59,9 +59,9 @@ const subjectOf = (credential: string): string => {
 }
 
 /**
- * The binding to present certificates with: the one they are all bound to,
+ * The binding to present licences with: the one they are all bound to,
  * which must be the wallet's binding with the issuer it collected them from.
- * Certificates of different issuers are not presented together, and one bound
+ * Licences of different issuers are not presented together, and one bound
  * to anything else - the wallet's own DID among them - not at all.
  */
 export const bindingOfCredentials = async (credentials: string[]): Promise<Binding> => {

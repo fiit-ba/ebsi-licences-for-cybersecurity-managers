@@ -8,7 +8,7 @@ asymmetric signing retain their independent keys. Plaintext data keys are not ru
 The runtime unwraps the exact saved pair with KMS `Decrypt`, using authenticated
 installation/purpose context, and caches plaintext only in process memory. It
 never provisions keys. New envelopes carry an authenticated version marker and
-remain bound to the original certificate, presentation or reason owner through
+remain bound to the original licence, presentation or reason owner through
 AES-256-GCM AAD. Wrong owners, tampering and unknown formats fail authentication.
 Shutdown clears owned key buffers; it does not claim to erase every copy made by
 the JavaScript runtime or cryptographic library.
@@ -81,14 +81,14 @@ PIN derivation. No import is run automatically against a working DB.
      node scripts/field-keys.ts import-legacy /run/field-key
    ```
 
-3. The command authenticates **every** existing encrypted certificate payload,
+3. The command authenticates **every** existing encrypted licence payload,
    presentation result/session, decision snapshot, case reason and withdrawal
    field with its exact owner. A wrong key, corruption or KMS failure aborts.
    It wraps the old secret under the derivation context and generates an
    independent AES data key for future writes. No existing ciphertext, audit
    snapshot, offer digest or ledger record is rewritten.
 4. Restart backend and worker without the raw key. Check existing offers, private
-   disclosures and certificate verification, then remove the temporary secret
+   disclosures and licence verification, then remove the temporary secret
    file and old configuration copies according to the deployment's secret policy.
 
 The imported secret remains KMS-wrapped to read unversioned AES-GCM envelopes

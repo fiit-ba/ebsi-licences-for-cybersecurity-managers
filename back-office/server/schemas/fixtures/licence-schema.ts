@@ -1,14 +1,14 @@
 import type { SchemaField } from '../types.ts';
 
 /**
- * A certificate schema document as a test registers it in the development TSR: what
+ * A licence schema document as a test registers it in the development TSR: what
  * `registrySchema` reads back as the same type, title and fields (its Slovak label and hint).
- * @param credentialType - The certificate type.
+ * @param credentialType - The licence type.
  * @param title - The schema's title.
  * @param fields - Its attributes.
  * @returns A draft-2020-12 JSON Schema.
  */
-export function certificateSchemaDocument(
+export function licenceSchemaDocument(
   credentialType: string,
   title: string,
   fields: SchemaField[],

@@ -176,7 +176,7 @@ infra/**/.env
 infra/ebsi-mock/**/node_modules/
 
 # --- infra/prod/ ----------------------------------------------------------------
-# PLR: production secrets and certificates never go into the repository.
+# PLR: production secrets and licences never go into the repository.
 infra/prod/**/.env
 infra/prod/**/tls/
 

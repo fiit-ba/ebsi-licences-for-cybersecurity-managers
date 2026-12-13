@@ -53,8 +53,8 @@ test('existing lifecycle form opens an auditable case and A proposal before appr
   await login(page, 'proposer');
   await page.goto('/lifecycle');
   await expect(page.getByRole('cell', { name: 'STAGE5', exact: true })).toBeVisible();
-  const certificates = await api(page, '/registry/certificates/');
-  credential = certificates.body.results[0].credential_id;
+  const licences = await api(page, '/registry/licences/');
+  credential = licences.body.results[0].credential_id;
   await page.getByRole('button', { name: 'Odňať', exact: true }).click();
   await page.getByLabel('Dôvod', { exact: true }).selectOption('other');
   await page.getByLabel('Poznámka (povinná)', { exact: true }).fill('private browser evidence');
@@ -115,7 +115,7 @@ test('signer-only B uses the existing governance screen and waits for actual rev
     )
     // Approved by A and B; executable once the revocation timelock has passed.
     .toBe('approved');
-  expect((await api(page, '/registry/certificates/')).status).toBe(403);
+  expect((await api(page, '/registry/licences/')).status).toBe(403);
   expect((await api(page, '/registry/audit/')).status).toBe(403);
   expect(
     (
@@ -178,7 +178,7 @@ test('audit screen and source preimages retain reason privacy and recorded discl
 }) => {
   await login(page, 'auditor');
   await page.goto('/audit');
-  await expect(page.getByRole('heading', { name: 'Audit certifikátu', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Audit licencie', exact: true })).toBeVisible();
   const history = await api(
     page,
     '/registry/audit/?credential_id=' + encodeURIComponent(credential),
@@ -221,41 +221,13 @@ test('audit screen and source preimages retain reason privacy and recorded discl
   ).toBe(true);
 });
 
-test('external supervisory wallet veto reaches the real contract and actual backend reconciliation', async ({
+test('the root, cosigner in role C, vetoes through the console; the real contract and backend reconciliation follow', async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    const bridge = window as unknown as { ethereum: unknown; walletMethods: string[] };
-    bridge.walletMethods = [];
-    let connected = false;
-    const rpc = async (method: string, params: unknown[] = []) => {
-      const response = await fetch('/api-ledger', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-      });
-      const body = await response.json();
-      if (body.error) throw new Error(body.error.message);
-      return body.result;
-    };
-    bridge.ethereum = {
-      request: async ({ method, params = [] }: { method: string; params?: unknown[] }) => {
-        bridge.walletMethods.push(method);
-        if (method === 'eth_requestAccounts') connected = true;
-        // The supervisory authority's development key (contracts Networks.sol key 5), a key of
-        // the DID every test TI names as its role C cosigner.
-        if (method === 'eth_requestAccounts' || method === 'eth_accounts')
-          return connected ? [(await rpc('eth_accounts'))[5]] : [];
-        return rpc(method, params);
-      },
-      on: () => {},
-      removeListener: () => {},
-    };
-  });
-  await login(page, 'auditor');
+  await login(page, 'root');
   await page.goto('/governance?proposal=' + onchain);
-  await page.getByRole('button', { name: 'Externá peňaženka signatára', exact: true }).click();
-  await page.getByRole('button', { name: 'Pripojiť peňaženku', exact: true }).click();
+  // The root's DID is the TI's cosigner in role C: the console votes in it with the root's key.
+  await expect(page.getByLabel('Hlasovať ako', { exact: true })).toHaveValue('C');
   const row = page.locator('#proposal-' + onchain);
   await row.getByRole('button', { name: 'Vetovať', exact: true }).click();
   await page
@@ -279,11 +251,14 @@ test('external supervisory wallet veto reaches the real contract and actual back
   ).rows[0];
   expect(record.applied_at).toBeNull();
   expect(record.closed_at).not.toBeNull();
-  const methods = await page.evaluate(
-    () => (window as unknown as { walletMethods: string[] }).walletMethods,
-  );
-  expect(methods).toContain('eth_sendTransaction');
-  expect(methods.some((method) => /personal_sign|eth_signTypedData/.test(method))).toBe(false);
+  const veto = (
+    await database.query(
+      "SELECT detail FROM audit_entries WHERE event='governance.cancelled' AND proposal_id=$1 AND actor_id IS NOT NULL",
+      [proposal],
+    )
+  ).rows[0];
+  expect(veto.detail.signer_role).toBe('C');
+  await expect(row.locator('.vote.vetoed')).toHaveText('✕ C', { timeout: 30_000 });
 });
 
 test('the supervisory authority asks the TI to revoke; the TI opens a case and the authority is alerted', async ({
@@ -328,7 +303,7 @@ test('the supervisory authority asks the TI to revoke; the TI opens a case and t
   await expect(alert).toBeVisible();
   await alert.getByRole('button', { name: 'Prečítané', exact: true }).click();
   await expect(alert).toHaveCount(0);
-  // The case is rejected again, so the certificate is free for what follows.
+  // The case is rejected again, so the licence is free for what follows.
   expect((await api(ti, '/registry/reject/', { proposal_id: opened })).status).toBe(200);
   await root.close();
   await ti.close();
@@ -430,5 +405,5 @@ test('audit screen renders detected tampering from damaged PostgreSQL copies wit
   expect(response.body.chain_intact).toBe(false);
   expect(response.body.chain.tampered).toBe(true);
   expect(response.body.chain.altered.length).toBeGreaterThan(0);
-  await expect(page.getByRole('heading', { name: 'Audit certifikátu', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Audit licencie', exact: true })).toBeVisible();
 });

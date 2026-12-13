@@ -1,8 +1,8 @@
 // What a verifier asks for with OpenID4VP 1.0, a DCQL query (section 6), matched
-// against the certificates the wallet holds. A credential query names the
+// against the licences the wallet holds. A credential query names the
 // format and types it accepts and, by claims path pointers into the credential,
 // the claims it wants; its claim sets are the combinations it accepts, the one
-// it prefers first. The holder picks one of those the certificate can satisfy,
+// it prefers first. The holder picks one of those the licence can satisfy,
 // and the wallet discloses exactly the attributes of that set: those shown in
 // clear (the TI, number, validity, schemas, registry) need no disclosure.
 import { claimsOf, optionalAttributes } from './sdJwt'
@@ -21,8 +21,8 @@ export type DcqlCredentialQuery = {
 
 export type DcqlQuery = { credentials: DcqlCredentialQuery[]; credential_sets?: unknown[] }
 
-/** The format of the registry's certificates: W3C VCs signed as JWTs. */
-export const CERTIFICATE_FORMAT = 'jwt_vc_json'
+/** The format of the registry's licences: W3C VCs signed as JWTs. */
+export const LICENCE_FORMAT = 'jwt_vc_json'
 
 /** The values a claims path pointer (OpenID4VP 1.0, section 7) selects in `root`. */
 export const select = (root: unknown, path: DcqlClaim['path']): unknown[] => {
@@ -47,11 +47,11 @@ const claimId = (claim: DcqlClaim): string => claim.id ?? claim.path.map(String)
 export type ClaimOption = { ids: string[]; names: string[] }
 
 /**
- * The combinations of the query's claims this certificate can present, in the
+ * The combinations of the query's claims this licence can present, in the
  * verifier's order of preference; empty when it does not answer the query at all.
  */
 export const claimOptions = (query: DcqlCredentialQuery, token: string): ClaimOption[] => {
-  if (query.format !== CERTIFICATE_FORMAT) return []
+  if (query.format !== LICENCE_FORMAT) return []
   let vc: Record<string, unknown>
   let disclosable: string[]
   try {
@@ -85,11 +85,11 @@ export const claimOptions = (query: DcqlCredentialQuery, token: string): ClaimOp
     }))
 }
 
-/** Whether the certificate answers the credential query with at least one combination of claims. */
+/** Whether the licence answers the credential query with at least one combination of claims. */
 export const answers = (query: DcqlCredentialQuery, token: string): boolean => claimOptions(query, token).length > 0
 
 /**
- * Assign each chosen certificate to the first unanswered credential query it
+ * Assign each chosen licence to the first unanswered credential query it
  * answers. Undefined when they do not answer every query exactly once.
  */
 export const assignQueries = (

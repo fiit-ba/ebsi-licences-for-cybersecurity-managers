@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { KeyObject, sign } from 'node:crypto';
 import { actualWalletClients } from './fixtures/wallet.ts';
 import { generateKeyPair, jwtVerify } from 'jose';
-import { certificateFinalizer } from './finalizer.ts';
+import { licenceFinalizer } from './finalizer.ts';
 import { issuanceProtection } from './protection.ts';
 
 test('the actual Wallet SD-JWT consumer reconstructs replacement credential claims and rejects tampering', async () => {
@@ -17,7 +17,7 @@ test('the actual Wallet SD-JWT consumer reconstructs replacement credential clai
     trainingDays: 3,
     extra: { kept: true },
   };
-  const finalize = certificateFinalizer({
+  const finalize = licenceFinalizer({
     signingKey: async () => ({
       kid: issuer + '#assertion',
       sign: (input) =>
@@ -34,7 +34,7 @@ test('the actual Wallet SD-JWT consumer reconstructs replacement credential clai
     accreditationAddress: () => 'https://tir.example/attribute',
   });
   const token = await finalize({
-    certificate: {
+    licence: {
       id: 'df7e2d5b-aaef-4444-8151-1cf9154f60b7',
       issuer_id: 'ed4de780-87ca-48b2-82b9-05f9f73cdbfa',
       issuer_did: issuer,

@@ -17,9 +17,9 @@ cd infra
 
 Fill every required setting in `prod/.env` before running Compose. Prepare:
 
-- Public issuer and staff-console DNS names, a staff CIDR and public TLS certificate.
+- Public issuer and staff-console DNS names, a staff CIDR and public TLS licence.
 - The internal CA and `backend.crt/.key`, `edge.crt/.key`, `public.crt/.key` under
-  `PLR_TLS_DIR`. The backend certificate identity is `plr-backend`; the edge client
+  `PLR_TLS_DIR`. The backend licence identity is `plr-backend`; the edge client
   identity is `plr-edge`. `prod/make-staging-pki.sh` is for local staging only.
 - Independent PostgreSQL, Redis and authentication secrets; an enabled symmetric
   `SYMMETRIC_DEFAULT` / `ENCRYPT_DECRYPT` KMS wrapping key in `PLR_FIELD_KMS_KEY_ID`.
@@ -27,7 +27,7 @@ Fill every required setting in `prod/.env` before running Compose. Prepare:
 - Authorized AWS credentials/workload identity, real EBSI registry roots and issuer
   DID, EBSI's API origin (`PLR_EBSI_API_ORIGIN`, `https://api-pilot.ebsi.eu` on the
   pilot, whose API shape `docker-compose.prod.yml` selects with `PLR_EBSI_API=pilot`),
-  the addresses of the first TAO's certificate registry and governance contract as
+  the addresses of the first TAO's licence registry and governance contract as
   deployed with `contracts/`, EBSI's Proxy Factory (`PLR_PROXY_FACTORY`) through which
   the back-office deploys every further TAO's pair (EBSI's Support Office grants the
   RootTAO's ledger key `ProxyFactory:deployProxy` and a `VerifiableAuthorisationToInvoke`
@@ -35,8 +35,8 @@ Fill every required setting in `prod/.env` before running Compose. Prepare:
   URLs. The backend's `PLR_LEDGER_RPC_URL` is EBSI's Ledger API
   (`/ledger/v4/blockchains/besu` on the pilot), which needs a token from the
   Authorisation API for every transaction to the contracts; registry writes go
-  through each registry's own JSON-RPC; `PLR_LEDGER_WALLET_RPC` must be
-  client-reachable.
+  through each registry's own JSON-RPC. `PLR_LEDGER_EXPLORER` optionally names the
+  ledger's block explorer, which the console links the contracts to.
 - An owner-only initial administrator password file on the host. The command below
   mounts it only for the one-time ceremony; it is not a regular backend mount.
 
@@ -113,11 +113,11 @@ document with its own wallet; it also stores the accreditation its accreditor is
 Each TI signs on the governance contract with its own A and B keys, purposes
 `governance_role_a` and `governance_role_b` of the same ceremony, which it lists as
 capabilityInvocation keys of its DID; the TAO then sets the TI up on the
-certificate registry's governance with them and the supervisory authority's DID as
+licence registry's governance with them and the supervisory authority's DID as
 cosigner C, through the contract's own administration. Grant separate humans the
 A/B memberships. The development keys of `contracts/scripts/Networks.sol` are
 public test accounts and are not a hosted ceremony.
-No supervisory C private key enters the runtime. The certificate schemas come from
+No supervisory C private key enters the runtime. The licence schemas come from
 EBSI's Trusted Schemas Registry, where the Support Office registers them: name their
 ids in `PLR_TSR_SCHEMAS`, and accredit the TIs for them before issuing.
 

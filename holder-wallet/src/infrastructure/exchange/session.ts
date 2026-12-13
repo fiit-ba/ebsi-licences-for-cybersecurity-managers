@@ -1,6 +1,7 @@
 // The holder's side of an exchange (design decisions D33), as plain request and
 // response, so it can be tested without a socket (server.ts carries it over
-// TCP). One exchange takes one request and gives one answer, then closes.
+// TCP on the Wi-Fi, relay.ts through the back-office's relay; both reach the
+// same exchange). One exchange takes one request and gives one answer, then closes.
 //   POST /exchanges/{id}   the verifier's encrypted request         -> 202
 //   GET  /exchanges/{id}   202 until the holder decides, then the
 //                          encrypted presentation (200) or a refusal (403)
@@ -47,9 +48,15 @@ export class HolderExchange {
   private verifierKey?: PublicJwk
   private answerEnvelope?: Envelope
   private wrongTokens = 0
+  /** The exchange's URL at the back-office's relay, once it is open there. */
+  relayUrl?: string
 
+  /**
+   * @param origin - http://<the phone's Wi-Fi address>:<port> of the phone's own server, if it has
+   * one; it may also be given later, once the server listens.
+   */
   constructor(
-    readonly origin: string,
+    public origin: string | undefined,
     private readonly listeners: {
       onRequest?: (query: Query) => void
       onFinished?: (state: ExchangeState) => void
@@ -61,11 +68,16 @@ export class HolderExchange {
     this.openedAt = now()
   }
 
+  /** The QR code's content: the phone's own URL first, the relay's as well when both exist. */
   get invitation(): Invitation {
+    const direct = this.origin ? `${this.origin}/exchanges/${this.id}` : undefined
+    const url = direct ?? this.relayUrl
+    if (!url) throw new Error('The exchange has no address')
     return {
       type: INVITATION_TYPE,
       v: 1,
-      url: `${this.origin}/exchanges/${this.id}`,
+      url,
+      ...(direct && this.relayUrl ? { relay: this.relayUrl } : {}),
       token: this.token,
       key: publicJwk(this.key),
     }

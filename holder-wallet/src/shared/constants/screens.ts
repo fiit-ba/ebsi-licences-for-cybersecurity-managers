@@ -13,7 +13,7 @@ export const SCREEN = {
   Credentials: 'Credentials',
   Presentations: 'Presentations',
   Historical: 'Historical',
-  // The verifier: this phone asks another to present a certificate
+  // The verifier: this phone asks another to present a licence
   // (component 6, design decisions D14). A screen of its own before
   // registration, and a tab of the bottom bar once signed in.
   Verify: 'Verify',
@@ -25,7 +25,7 @@ export const SCREEN = {
   IssueTab: 'IssueTab',
   // Restoring a wallet from its security phrase (design decisions D31).
   Restore: 'Restore',
-  // A certificate presented phone to phone, and verified without the server
+  // A licence presented phone to phone, and verified without the server
   // (design decisions D33).
   Present: 'Present',
   VerifyOffline: 'VerifyOffline',

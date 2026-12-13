@@ -597,10 +597,7 @@ export function postgresKeyManagement(
       return transaction(database, async (client: PoolClient) => {
         const owner = await organization(client, actor, organizationId);
         if (owner.kind !== 'ti')
-          throw new KeyManagementError(
-            'NotATI',
-            'Only a TI is confirmed for certificate issuance.',
-          );
+          throw new KeyManagementError('NotATI', 'Only a TI is confirmed for licence issuance.');
         const key = (
           await client.query<KeyRow>(
             "SELECT * FROM issuer_signing_keys WHERE organization_id=$1 AND purpose='credential_signing' AND active FOR SHARE",

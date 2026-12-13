@@ -1,9 +1,9 @@
-// Recognising a TAO's certificate registry on the chain alone: EBSI's Proxy Factory deployed it
+// Recognising a TAO's licence registry on the chain alone: EBSI's Proxy Factory deployed it
 // and its governance from the registered templates, the two name each other, and the governance
-// serves the TAO that accredited the certificate's TI. Each TAO has its own pair; the wallet keeps
+// serves the TAO that accredited the licence's TI. Each TAO has its own pair; the wallet keeps
 // no list of them.
 import { utils } from 'ethers'
-import { certificates } from '@infrastructure/config/Ebsi'
+import { licences } from '@infrastructure/config/Ebsi'
 import { registryTao, trustLedgerEntry, trustRegistry, UntrustedRegistry } from './index'
 
 const FACTORY = '0x' + 'fa'.repeat(20)
@@ -13,7 +13,7 @@ const TAO = 'did:ebsi:zTao'
 
 jest.mock('@infrastructure/config/Ebsi', () => ({
   ebsi: { isConfigured: () => true, ledger: () => 'http://ebsi.test/ledger' },
-  certificates: {
+  licences: {
     registry: () => '',
     factory: () => '0x' + 'fa'.repeat(20),
     templates: () => ({
@@ -58,7 +58,7 @@ const chain = (
   }) as any
 }
 
-describe("a TAO's certificate registry", () => {
+describe("a TAO's licence registry", () => {
   it('is trusted for the TAO its governance serves', async () => {
     chain()
     await expect(registryTao(REGISTRY)).resolves.toBe(TAO)
@@ -96,7 +96,7 @@ describe("a TAO's certificate registry", () => {
 })
 
 // What the status entry's schema leaves to the verifier (licence-status-entry 1.0.0).
-describe("a certificate's status entry", () => {
+describe("a licence's status entry", () => {
   const entry = (chainId = 1337, id = `eip155:${chainId}:${REGISTRY}`) =>
     ({ id, type: 'PlrLedgerStatusEntry', chainId, contract: REGISTRY }) as const
 
@@ -121,7 +121,7 @@ describe("a certificate's status entry", () => {
 
   it('is not trusted when the wallet knows no EBSI ledger chain', async () => {
     chain()
-    jest.mocked(certificates.chainId).mockReturnValueOnce(0)
+    jest.mocked(licences.chainId).mockReturnValueOnce(0)
     await expect(trustLedgerEntry(entry(), TAO)).rejects.toThrow('No EBSI ledger chain is configured')
   })
 })

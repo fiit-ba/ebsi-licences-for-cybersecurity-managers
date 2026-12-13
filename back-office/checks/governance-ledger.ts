@@ -5,11 +5,11 @@ import { governanceActions } from '../server/lifecycle/governance.ts';
 import { emergencyLedger } from '../server/lifecycle/emergency-ledger.ts';
 import { kmsLedgerSigner } from '../server/issuance/kms-ledger-signer.ts';
 import { governanceLedger } from '../server/issuance/governance-ledger.ts';
-import { certificateStatusKey } from '../server/issuance/protection.ts';
+import { licenceStatusKey } from '../server/issuance/protection.ts';
 import type { KmsSigningClient } from '../server/issuance/kms-types.ts';
 import { testLedger } from '../server/lifecycle/fixtures/ledger.ts';
 
-// The Back Office's certificate registry and governance adapters against the contracts as
+// The Back Office's licence registry and governance adapters against the contracts as
 // deployed (contracts/), on the test ledger: BACK_OFFICE_TEST_LEDGER, or one started here.
 const network = await testLedger();
 const { provider, chainId } = network;
@@ -70,23 +70,23 @@ const ledger = governanceLedger({
 });
 
 /**
- * A collected certificate of the TI, as its record is registered.
+ * A collected licence of the TI, as its record is registered.
  * @param credentialHash - Hash of its JWT.
  * @returns The intended registration.
  */
-function certificate(credentialHash: string) {
+function licence(credentialHash: string) {
   const id = 'urn:uuid:' + randomUUID();
   return {
     id,
     issuer: ti.did,
-    statusKey: '0x' + certificateStatusKey(ti.did, id).toString('hex'),
+    statusKey: '0x' + licenceStatusKey(ti.did, id).toString('hex'),
     credentialHash,
     validFrom: 1767225600,
     validUntil: 1893456000,
   };
 }
 
-const record = certificate('0x' + '17'.repeat(32));
+const record = licence('0x' + '17'.repeat(32));
 await ledger.ensureRegistered(record);
 const first = await registry.certificateStatus(record.statusKey);
 assert.equal(first.issuerDid, record.issuer);
@@ -116,7 +116,7 @@ const wrongNetwork = governanceLedger({
 });
 await assert.rejects(wrongNetwork.ensureRegistered(record), /chain ID/);
 
-const lostRecord = certificate('0x' + '21'.repeat(32));
+const lostRecord = licence('0x' + '21'.repeat(32));
 let broadcasts = 0;
 const uncertainSigner = new Proxy(signer, {
   get(target, property) {
@@ -158,7 +158,7 @@ console.log(
   'Anvil confirmed registration, retry, confirmation depth, mismatch, wrong network and suspended standing.',
 );
 
-const secondRecord = certificate('0x' + '18'.repeat(32));
+const secondRecord = licence('0x' + '18'.repeat(32));
 await ledger.ensureRegistered(secondRecord);
 const actions = governanceActions({
   chainId,
@@ -205,9 +205,9 @@ console.log(
   'Anvil confirmed governance suspension, reinstatement, timelocked revocation and retry recovery.',
 );
 
-const emergencyRecord = certificate('0x' + '19'.repeat(32));
+const emergencyRecord = licence('0x' + '19'.repeat(32));
 await ledger.ensureRegistered(emergencyRecord);
-// Registered well before the emergency, as a collected certificate is.
+// Registered well before the emergency, as a collected licence is.
 await network.mine(50);
 const suspension = {
   ...case_,
@@ -269,7 +269,7 @@ console.log(
   'Anvil confirmed emergency suspension, confirmation depth and recovery after subsequent reinstatement.',
 );
 
-const withdrawalRecord = certificate('0x' + '20'.repeat(32));
+const withdrawalRecord = licence('0x' + '20'.repeat(32));
 await ledger.ensureRegistered(withdrawalRecord);
 const withdrawalCase = {
   ...case_,

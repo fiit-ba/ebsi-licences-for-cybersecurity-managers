@@ -1,6 +1,6 @@
 /** Existing domain operations carried by the broker; no private business data crosses Redis. */
 export type BackgroundTask =
-  | { operation: 'record-standing'; certificateId: string }
+  | { operation: 'record-standing'; licenceId: string }
   | {
       operation:
         | 'submit-governance-proposal'

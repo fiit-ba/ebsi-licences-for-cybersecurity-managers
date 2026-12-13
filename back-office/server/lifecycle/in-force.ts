@@ -1,7 +1,7 @@
 import type { PoolClient } from 'pg';
 import { anchorDecision } from '../audit/decisions.ts';
 import type { Protection } from '../issuance/protection.ts';
-import type { StatusAction } from '../../shared/certificate-status.ts';
+import type { StatusAction } from '../../shared/licence-status.ts';
 import { raiseAlert } from './alerts.ts';
 
 /** The standing each decision gives a licence. */
@@ -75,11 +75,11 @@ export async function anchorExecution(
   );
   await anchorDecision(client, protection, {
     kind: 'status_change',
-    certificate: record.licence_id,
+    licence: record.licence_id,
     credentialId: record.credential_id,
     proposal: record.id,
     decision: {
-      certificate: record.licence_id,
+      licence: record.licence_id,
       credential_id: record.credential_id,
       proposal: record.id,
       action: record.action,

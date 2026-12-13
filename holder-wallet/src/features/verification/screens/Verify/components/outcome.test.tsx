@@ -1,4 +1,4 @@
-// The verifier shows the TI that issued a certificate, judged at issuance
+// The verifier shows the TI that issued a licence, judged at issuance
 // (design decisions D23): an accreditation that ended since leaves it VALID.
 
 import { render } from '@testing-library/react-native'
@@ -60,7 +60,7 @@ describe('the certification body in the verifier', () => {
             accredited_until: '2027-10-01T00:00:00Z',
             in_force_now: false,
             revoked_at: '2026-10-13T10:00:00Z',
-            revoked_organization: 'MIRRI',
+            revoked_organization: 'TAO Entity',
             revoked_organization_kind: 'tao',
           }),
           outcome: 'REVOKED',
@@ -72,12 +72,12 @@ describe('the certification body in the verifier', () => {
     expect(queryByText('ACCREDITATION_ENDED_SINCE')).toBeNull()
   })
 
-  it('says it is unknown for a certificate from before the TI was recorded', () => {
+  it('says it is unknown for a licence from before the TI was recorded', () => {
     const { getByText } = render(<Outcome result={result({ recorded: false })} />)
     expect(getByText('ACCREDITED_AT_ISSUANCE_UNKNOWN')).toBeTruthy()
   })
 
-  it('shows nothing of a TI for a certificate from another issuer', () => {
+  it('shows nothing of a TI for a licence from another issuer', () => {
     const { queryByText } = render(<Outcome result={result(null)} />)
     expect(queryByText('CERTIFICATION_BODY')).toBeNull()
   })

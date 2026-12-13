@@ -5,7 +5,7 @@ import {
   templateId,
   type ContractTemplates,
 } from '../lifecycle/tao-contracts.ts';
-import type { CertificateRegistries } from './types.ts';
+import type { LicenceRegistries } from './types.ts';
 import { effectiveRecord } from '../issuance/governance-ledger.ts';
 
 /** A registry a credential names that is not a genuine registry of the issuing TI's TAO. */
@@ -14,8 +14,8 @@ export class UntrustedRegistry extends Error {
 }
 
 /**
- * The certificate registries of every TAO, recognised on the chain: a registry is trusted when
- * EBSI's Proxy Factory deployed it from the certificate registry template, its governance from the
+ * The licence registries of every TAO, recognised on the chain: a registry is trusted when
+ * EBSI's Proxy Factory deployed it from the licence registry template, its governance from the
  * governance template, the two name each other, and the governance serves the TAO that accredited
  * the issuing TI. No list of registries is configured: a TAO appointed later is recognised as soon
  * as its pair exists.
@@ -23,13 +23,13 @@ export class UntrustedRegistry extends Error {
  * recognised registry is remembered.
  * @returns The registries.
  */
-export function certificateRegistries(options: {
+export function licenceRegistries(options: {
   provider: Provider;
   chainId: number;
   factory: string;
   templates: ContractTemplates;
   cacheSeconds?: number;
-}): CertificateRegistries {
+}): LicenceRegistries {
   const { provider, chainId } = options;
   const factory = new Contract(getAddress(options.factory), PROXY_FACTORY_ABI, provider);
   const expected = {
@@ -99,7 +99,7 @@ export function certificateRegistries(options: {
         );
     },
     /**
-     * Read a record from a registry {@link CertificateRegistries.trust} accepted, as a verifier
+     * Read a record from a registry {@link LicenceRegistries.trust} accepted, as a verifier
      * does: `effectiveStatus`, the record with its TI's accreditation now and whether it is valid.
      * @param contract - The registry.
      * @param statusKey - The record's key.

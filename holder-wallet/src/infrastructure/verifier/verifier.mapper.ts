@@ -11,7 +11,7 @@ export const decidingCredential = (result: VerificationResult): CredentialEviden
   result.credentials?.find((credential) => credential.state === result.outcome) ?? result.credentials?.[0]
 export const mapVerificationLog = (state: string, result: VerificationResult): ActionLog => ({
   id: state,
-  actionType: 'Certificate verified',
+  actionType: 'Licence verified',
   issuer: decidingCredential(result)?.issuer ?? '',
   date: new Date(),
   data: { outcome: result.outcome, types: result.credential_types },

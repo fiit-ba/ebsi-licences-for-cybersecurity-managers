@@ -17,9 +17,9 @@ import AccordionDetailI18nKeys from '@features/credentials/components/Credential
 import { getTimeFormat } from '@shared/utils/dates'
 // Imports the Slovak strings and the English ones (project documentation,
 // Localization).
-// Imports the colours, to show a certificate that does not hold in the error
+// Imports the colours, to show a licence that does not hold in the error
 // colour.
-// Slovak labels for the credential's claims, in the order a certificate
+// Slovak labels for the credential's claims, in the order a licence
 // states them, and their values with dates in the holder's form.
 import { claimLabel, claimValue, inClaimOrder } from '@shared/utils/labels'
 import PressToCopy from '@shared/components/PressToCopy'
@@ -143,7 +143,7 @@ const CredentialAccordionDetailView: React.FC<CredentialAccordionDetailViewProps
             <SectionTitle>{t(AccordionDetailI18nKeys.ADDITIONAL_INFO)}</SectionTitle>
           </SectionHeader>
           {/*
-              The claims in the certificate's order, not the credential's alphabetical one. */}
+              The claims in the licence's order, not the credential's alphabetical one. */}
           {inClaimOrder(Object.entries(additionalInfo)).map(([key, value]) => {
             const label = claimLabel(key)
             const formattedValue = claimValue(value)

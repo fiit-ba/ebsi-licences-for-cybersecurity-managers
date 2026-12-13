@@ -14,7 +14,7 @@ import { GOVERNANCE_ABI, REGISTRY_ABI } from '../../shared/governance-contract.t
 import { transaction } from '../adapters/transaction.ts';
 import { appendAudit } from '../audit/journal.ts';
 
-/** A TAO's certificate registry and governance contract, and where reading their events starts. */
+/** A TAO's licence registry and governance contract, and where reading their events starts. */
 export interface TaoContracts {
   taoId: string;
   taoDid: string;
@@ -95,9 +95,9 @@ export function factoryDeployments(provider: Provider, factory: string) {
 // A pair's TAO is a DID, fixed at deployment. A TAO accredited again after a revocation is another
 // organization with the same DID, and goes on with the pair its first one recorded.
 const rowColumns = `tao.id AS tao_id, tao.did AS tao_did, pair.governance_contract,
-  pair.certificate_registry, pair.contracts_block`;
+  pair.licence_registry, pair.contracts_block`;
 const pairJoin = `LEFT JOIN LATERAL (
-    SELECT p.governance_contract, p.certificate_registry, p.contracts_block
+    SELECT p.governance_contract, p.licence_registry, p.contracts_block
     FROM accredited_organizations p
     WHERE p.kind='tao' AND p.governance_contract IS NOT NULL
       AND (p.id=tao.id OR (p.did<>'' AND p.did=tao.did))
@@ -110,12 +110,12 @@ const pairJoin = `LEFT JOIN LATERAL (
  * @returns The pair, or undefined while the TAO has none.
  */
 function pairOf(row: Record<string, unknown> | undefined): TaoContracts | undefined {
-  if (!row?.governance_contract || !row.certificate_registry) return undefined;
+  if (!row?.governance_contract || !row.licence_registry) return undefined;
   return {
     taoId: String(row.tao_id),
     taoDid: String(row.tao_did),
     governance: getAddress(String(row.governance_contract)),
-    registry: getAddress(String(row.certificate_registry)),
+    registry: getAddress(String(row.licence_registry)),
     block: Number(row.contracts_block ?? 0),
   };
 }
@@ -128,9 +128,9 @@ export interface ExistingPair {
 }
 
 /**
- * Where each TAO's pair is: one certificate registry and governance contract serve every TI of a
- * TAO, so anything about a certificate or a TI goes to its TAO's pair. A pair deployed beforehand
- * (`PLR_GOVERNANCE_CONTRACT`, `PLR_CERTIFICATE_REGISTRY`) is the pair of the TAO its governance
+ * Where each TAO's pair is: one licence registry and governance contract serve every TI of a
+ * TAO, so anything about a licence or a TI goes to its TAO's pair. A pair deployed beforehand
+ * (`PLR_GOVERNANCE_CONTRACT`, `PLR_LICENCE_REGISTRY`) is the pair of the TAO its governance
  * contract names; the pairs the back-office deploys are recorded on their TAOs.
  * @param database - Installation pool.
  * @param options - The pair deployed beforehand and a provider to read it, if there is one.
@@ -195,7 +195,7 @@ export function taoContractDirectory(
 
   /**
    * The pair deployed beforehand, when a TAO of this installation is the one it serves. The pair
-   * of a TAO whose accreditation was revoked still holds its TIs' certificates and their
+   * of a TAO whose accreditation was revoked still holds its TIs' licences and their
    * revocations, so it is read and watched like any other.
    * @returns The pair, or undefined.
    */
@@ -229,8 +229,8 @@ export function taoContractDirectory(
       return resolved(rows[0]);
     },
     /**
-     * The pair a TI's certificates are recorded in now. One another TAO took over has older
-     * certificates in its former TAO's pair: ask for those by the organization that issued them.
+     * The pair a TI's licences are recorded in now. One another TAO took over has older
+     * licences in its former TAO's pair: ask for those by the organization that issued them.
      * @param issuerDid - The TI's DID.
      * @returns Its TAO's pair, or undefined.
      */
@@ -252,7 +252,7 @@ export function taoContractDirectory(
     async byContract(address: string) {
       const { rows } = await database.query(
         `SELECT ${rowColumns} FROM accredited_organizations tao ${pairJoin}
-         WHERE tao.kind='tao' AND (lower(pair.governance_contract)=lower($1) OR lower(pair.certificate_registry)=lower($1))
+         WHERE tao.kind='tao' AND (lower(pair.governance_contract)=lower($1) OR lower(pair.licence_registry)=lower($1))
          ORDER BY tao.revoked_at DESC NULLS FIRST LIMIT 1`,
         [address],
       );
@@ -341,7 +341,7 @@ export function taoContractDeployment(
   ) {
     await transaction(database, async (client) => {
       const { rowCount } = await client.query(
-        `UPDATE accredited_organizations SET governance_contract=$2, certificate_registry=$3,
+        `UPDATE accredited_organizations SET governance_contract=$2, licence_registry=$3,
            contracts_block=$4, contracts_recorded_at=clock_timestamp()
          WHERE id=$1 AND kind='tao' AND governance_contract IS NULL`,
         [tao.id, pair.governance, pair.registry, pair.block],

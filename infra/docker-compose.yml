@@ -1,5 +1,5 @@
 # Ordinary development product: separate TypeScript API and BullMQ worker processes.
-# Start the Besu network and deploy the EBSI registries and the certificate registry with
+# Start the Besu network and deploy the EBSI registries and the licence registry with
 # its governance first (contracts/: make deploy-besu); mvp-scripts/start-mvp.sh does both.
 name: plr
 
@@ -8,8 +8,6 @@ x-runtime: &runtime
     context: ../back-office
     args:
       VITE_GOVERNANCE_CONTRACT: ${PLR_GOVERNANCE_CONTRACT:?Deploy the governance contract first}
-      VITE_LEDGER_CHAIN_ID: ${PLR_LEDGER_CHAIN_ID:-1337}
-      VITE_LEDGER_WALLET_RPC: ${PLR_LEDGER_WALLET_RPC:-}
   image: atest-back-office:local
   environment: &environment
     PGHOST: postgres
@@ -51,13 +49,13 @@ x-runtime: &runtime
     PLR_TIR_URL: http://${PLR_PUBLIC_HOST}:${PLR_REGISTRY_PORT:-8090}/trusted-issuers-registry/v5
     PLR_DIDR_URL: http://${PLR_PUBLIC_HOST}:${PLR_REGISTRY_PORT:-8090}/did-registry/v5/identifiers
     PLR_TSR_URL: http://${PLR_PUBLIC_HOST}:${PLR_REGISTRY_PORT:-8090}/trusted-schemas-registry/v3
-    # The certificate schemas the installation takes from the TSR; the development Support Office
+    # The licence schemas the installation takes from the TSR; the development Support Office
     # registers this one (back-office/scripts/development-schema.ts).
     PLR_TSR_SCHEMAS: ${PLR_TSR_SCHEMAS:-zPlrCybersecurityManagerV4}
     PLR_TRUSTED_ROOT_DIDS: ${PLR_TRUSTED_ROOT_DIDS:-did:ebsi:zSupport}
     PLR_LEDGER_STATUS_ENTRY_SCHEMA_URL: http://${PLR_PUBLIC_HOST}:${PLR_REGISTRY_PORT:-8090}/trusted-schemas-registry/v3/schemas/z9p6GgoB97cSJegQFPjkWHAVQKedxbD9q8DHck3cCyyR1
     PLR_GOVERNANCE_CONTRACT: ${PLR_GOVERNANCE_CONTRACT:?}
-    PLR_CERTIFICATE_REGISTRY: ${PLR_CERTIFICATE_REGISTRY:?Deploy the certificate registry first}
+    PLR_LICENCE_REGISTRY: ${PLR_LICENCE_REGISTRY:?Deploy the licence registry first}
     # EBSI's Proxy Factory: the back-office deploys every further TAO's registry and governance
     # through it, and a verifier recognises a TAO's registry by it.
     PLR_PROXY_FACTORY: ${PLR_PROXY_FACTORY:?Deploy EBSI's contracts first}
@@ -135,7 +133,7 @@ services:
       MOCK_SUPERVISOR_DID: ${PLR_SUPERVISOR_DID:-did:ebsi:zrFwbt4GwApPbWm9racT3x9}
       MOCK_BASE_URL: http://${PLR_PUBLIC_HOST}:${PLR_REGISTRY_PORT:-8090}
       MOCK_LEDGER_RPC_URL: ${PLR_BESU_RPC_URL:-http://host.docker.internal:8545}
-      # The EBSI registries and the certificate registry with its governance, as deployed.
+      # The EBSI registries and the licence registry with its governance, as deployed.
       MOCK_EBSI_DEPLOYMENT: /deployments/besu-ebsi.json
       MOCK_GOVERNANCE_DEPLOYMENT: /deployments/besu.json
     volumes:

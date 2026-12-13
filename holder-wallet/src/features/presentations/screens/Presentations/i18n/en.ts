@@ -32,7 +32,7 @@ const localeEN: typeof localeSK = {
   VERIFIER: 'Verifier',
   PRESENTATION_ID: 'Presentation ID',
   NETWORK: 'Network',
-  SHARED_CERTIFICATES: 'Shared licenses',
+  SHARED_LICENCES: 'Shared licenses',
   LEGACY_RECORD: 'Older record – the verifier was not stored',
   UNKNOWN_CREDENTIAL: 'Unknown license type',
   DETAILS: 'Presentation details',

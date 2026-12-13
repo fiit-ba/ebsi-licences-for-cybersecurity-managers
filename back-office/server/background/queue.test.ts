@@ -25,10 +25,7 @@ test('broker DB isolation, configured retry limits, integer full jitter and sche
     ],
   );
   assert.throws(() => backgroundSchedules({ PLR_STANDING_SWEEP_SECONDS: 'NaN' }));
-  assert.equal(
-    taskOptions({ operation: 'record-standing', certificateId: randomUUID() }).priority,
-    1,
-  );
+  assert.equal(taskOptions({ operation: 'record-standing', licenceId: randomUUID() }).priority, 1);
   assert.equal(taskOptions({ operation: 'submit-timestamp', anchorId: randomUUID() }).attempts, 6);
   assert.equal(
     taskOptions({ operation: 'reconcile-governance-proposal', proposalId: randomUUID() }).attempts,

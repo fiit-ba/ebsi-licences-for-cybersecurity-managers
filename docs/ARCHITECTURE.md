@@ -17,11 +17,11 @@ This document describes the architecture of a system for issuing, holding, prese
 
 The system uses EBSI as the European trust layer. The EBSI registries establish three things: the identity and authority of the certification body, its accreditation chain, and the schema of the license it issues. The license itself is issued as a W3C Verifiable Credential and kept in the cybersecurity manager's digital wallet.
 
-The standing of each license is recorded on a certificate registry contract on the EBSI ledger: valid, suspended or revoked. A governance contract next to it decides every change.
+The standing of each license is recorded on a licence registry contract on the EBSI ledger: valid, suspended or revoked. A governance contract next to it decides every change.
 - **Single source of truth.** The record on the registry is the only source of a license's status. A verifier reads it through the EBSI Ledger API and does not depend on the issuer's servers being available.
 - **Governed changes.** A change of status needs a configurable multi-signature approval by independent roles of the issuing body and the supervisory authority, with a timelock and a veto. Every decision leaves an immutable audit trail.
 - **No holder identity on chain.** The record carries no name, attributes or DID of the holder. The reasons for decisions are stored only as salted commitments.
-- **One pair of contracts per accreditation organization.** Each TAO has its own certificate registry and governance contract, serving all its certification bodies. EBSI is a permissioned network, so both contracts are deployed through EBSI's Smart Contracts Factory from approved templates, and verifiers recognise a TAO's registry by the factory's own record.
+- **One pair of contracts per accreditation organization.** Each TAO has its own licence registry and governance contract, serving all its certification bodies. EBSI is a permissioned network, so both contracts are deployed through EBSI's Smart Contracts Factory from approved templates, and verifiers recognise a TAO's registry by the factory's own record.
 
 As a result, an employer, an operator of essential services or a public authority can verify within seconds:
 
@@ -39,7 +39,7 @@ Verification also works phone to phone, without the registry's back-office.
 
 ### 1.1 Starting point
 
-In Slovakia, cybersecurity managers are certified under the certification scheme for verifying professional competence issued by the National Security Authority (NBÚ). Accredited certification bodies carry out the certification according to the scheme's rules and the requirements of ISO/IEC 17024. The certificates they issue have a limited validity and are subject to surveillance, re-certification, suspension and withdrawal.
+In Slovakia, cybersecurity managers are certified under the certification scheme for verifying professional competence issued by the National Security Authority (NBÚ). Accredited certification bodies carry out the certification according to the scheme's rules and the requirements of ISO/IEC 17024. The licences they issue have a limited validity and are subject to surveillance, re-certification, suspension and withdrawal.
 
 Today, verification usually rests on a paper or electronic document and on the certification body's records or a public list. Cross-border use lacks a uniform, machine-readable way for a verifier to check three things at once: the authenticity of the document, the authority of the issuer and the current status.
 
@@ -60,7 +60,7 @@ The prototype demonstrates a trustworthy, cross-border verifiable digital licens
 The prototype includes:
 - the registry back-office: an API service, a background worker and the operator console. Issuance, verification and the integration with EBSI are modules of it;
 - the integration with the EBSI registries, the Proxy Factory and the EBSI ledger;
-- the certificate registry and governance contracts, which hold each license's record and decide its changes;
+- the licence registry and governance contracts, which hold each license's record and decide its changes;
 - the holder wallet (Atest Wallet), which can also act as a verifier and, for a certification body, as an issuer;
 - for development, a local ledger with EBSI's own registry contracts and a development service that serves EBSI's APIs over them.
 
@@ -120,7 +120,7 @@ flowchart TB
         TSR["Trusted Schemas Registry"]
         TS["Timestamp"]
         PF["Proxy Factory (approved templates)"]
-        GC["Per TAO: certificate registry and governance contract (Ledger API)"]
+        GC["Per TAO: licence registry and governance contract (Ledger API)"]
     end
 
     Issuer --> DIDR
@@ -138,7 +138,7 @@ flowchart TB
     Verifier --> GC
 ```
 
-The back-office writes to the ledger only through EBSI's Ledger API, with a token from EBSI's Authorisation API. The organizations write their own DID documents and accreditations with their own wallets. Verifiers read the registries, the Proxy Factory and the certificate registry. The supervisory authority signs on the governance contracts with keys of its own DID, from its own wallet.
+The back-office writes to the ledger only through EBSI's Ledger API, with a token from EBSI's Authorisation API. The organizations write their own DID documents and accreditations with their own wallets. Verifiers read the registries, the Proxy Factory and the licence registry. The supervisory authority signs on the governance contracts with keys of its own DID, from its own wallet.
 
 ### 4.1 Registry back-office
 
@@ -216,9 +216,9 @@ Every write is a transaction signed in the KMS. The back-office records each tra
 
 The organizations' own registry entries are not the back-office's to write. A TAO or TI registers its DID and writes its accreditation with its own wallet, after listing the back-office's keys for it in its DID document. On the pilot this onboarding is manual; in development a development wallet plays the organization.
 
-### 4.4 License status on the certificate registry
+### 4.4 License status on the licence registry
 
-Each collected license has a record on its TAO's certificate registry:
+Each collected license has a record on its TAO's licence registry:
 - its standing (`VALID`, `SUSPENDED` or `REVOKED`),
 - `validFrom` and `validUntil`,
 - when the record was made and when it last changed,
@@ -228,11 +228,11 @@ Each collected license has a record on its TAO's certificate registry:
 The record is kept under the key
 
 ```
-certificateIdHash = SHA-256(abi.encode("PLR-CERTIFICATE-ID-V1", certificateId))
-statusKey         = SHA-256(abi.encode("PLR-CERTIFICATE-V4", issuerDid, certificateIdHash))
+licenceIdHash = SHA-256(abi.encode("PLR-CERTIFICATE-ID-V1", licenceId))
+statusKey         = SHA-256(abi.encode("PLR-CERTIFICATE-V4", issuerDid, licenceIdHash))
 ```
 
-where `certificateId` is the license's random `urn:uuid`. The contract computes the key itself, so a TI can only take a key of its own, and keeps one record per license. A verifier recomputes the key from the presented license.
+where `licenceId` is the license's random `urn:uuid`. The contract computes the key itself, so a TI can only take a key of its own, and keeps one record per license. A verifier recomputes the key from the presented license.
 
 **Writing.**
 - The record is registered with one signature once the holder collects the license. A license suspended before registration is registered as `SUSPENDED`. One revoked before registration is registered as `SUSPENDED` too and then revoked by an ordinary revocation proposal (quorum, timelock, veto): no record starts `REVOKED`.
@@ -250,7 +250,7 @@ Registry licenses use no status lists. Keeping status on a contract rather than 
 
 ### 4.5 One pair of contracts per TAO
 
-Each TAO has its own certificate registry and governance contract, serving all its TIs:
+Each TAO has its own licence registry and governance contract, serving all its TIs:
 - **Deployment.** When a TAO is confirmed in EBSI, the back-office deploys its pair through EBSI's Proxy Factory, from the registered templates `CertificateRegistry` and `CertificateGovernance`. The RootTAO's key signs the deployment, as the holder of the `ProxyFactory:deployProxy` policy in the Trusted Policies Registry.
 - **Authority.** The TAO acts on the governance contract with any key of its DID (there is no owner), links the registry to governance once at deployment, and sets up each of its TIs on the governance contract: the TI's DID, its accreditation attribute and the date it ends, its signer keys with their roles, the supervisory authority as cosigner, and the policies.
 - **The first pair** is the one the installation deployed with its contracts. It becomes the pair of the TAO it names.
@@ -266,7 +266,7 @@ Atest Wallet is the registry's own mobile application for Android and iOS (React
 - **A binding key per issuer.** The wallet derives a separate binding `did:key` from the phrase for each issuer (HKDF). It signs the proof at issuance and the presentations. It leads neither to the wallet's DID nor to the binding key used with another issuer, so licenses from different issuers cannot be linked through a key.
 - **Receiving and showing licenses.** Licenses arrive via OID4VCI 1.0. The wallet shows their content, labelled by the license's schema, and their standing, which it reads from the license's registry through the EBSI Ledger API after checking that the registry is its TAO's. It keeps a history of events.
 - **Presenting via OID4VP 1.0**, after the holder consents. The request is a DCQL query: the fields the verifier requires are locked, and the others are shared only if the holder ticks them. A holder who declines tells the verifier at once. A holder who later withdraws the presentation has the disclosed data erased by the verification service; the result stays, and the verifier sees that it was withdrawn.
-- **Presenting phone to phone** according to the W3C VC-API. A small server runs on the holder's phone, the exchange is encrypted end to end and the back-office takes no part. Both phones must be on the same Wi-Fi.
+- **Presenting phone to phone** according to the W3C VC-API. A small server runs on the holder's phone and the exchange is encrypted end to end. On the same Wi-Fi the back-office takes no part. When the phones do not share a Wi-Fi, the holder's wallet also opens the exchange at the back-office's relay (`/exchange-relay/v1/exchanges/`), whose public URL its QR code names. The relay only passes the encrypted envelopes on, keeps them in memory and stores nothing; the verifier still checks the license itself.
 - **Verifying licenses itself.** Two options. Online, through the registry's verifier (OID4VP). Offline, phone to phone, reading DIDR, TIR, TSR, the Proxy Factory and the registry directly.
 - **Encrypted backup.** The backup is kept in the back-office and carries no DID. Restoring from the phrase brings back the same DID and the licenses. When the back-office is unavailable, a restore changes nothing and tells the holder that the services are under maintenance.
 - **Organization profile.** A TI can issue licenses straight from the wallet, after signing in with its account password; the sign-in lasts 15 minutes and ends when the wallet locks.
@@ -319,7 +319,7 @@ The result distinguishes at least the following states:
 
 A request the holder declined ends as `declined`. An unavailable record must never be read as a valid license. DID documents, accreditations and schemas may be cached, but the standing of a license is not.
 
-### 4.8 Certificate Governance Contract
+### 4.8 Licence Governance Contract
 
 The status register and its governance are two contracts, deployed as a pair for each TAO through EBSI's Smart Contracts Factory as approved templates:
 - **`CertificateRegistry`** keeps the records (section 4.4). It is all a verifier reads.
@@ -332,7 +332,7 @@ Combining a per-issuer multi-signature governance with an on-chain status regist
   - B: its second, independent approver,
   - C: the supervisory authority (NBÚ), external to the certification body.
 
-  The keys of A and B are the TI's keys in the HSM/KMS, listed as keys of the TI's DID. Role C is a cosigner: any key of the supervisory authority's DID signs with it, from its own wallet, so the key rotates in the DID Registry. A role may hold several keys, such as a primary and a backup, and a quorum counts roles, not keys.
+  The keys of A and B are the TI's keys in the HSM/KMS, listed as keys of the TI's DID. Role C is a cosigner: any key of the supervisory authority's DID signs with it, so the key rotates in the DID Registry. When that DID is a TAO's or the RootTAO's of the installation, the organization's account votes in role C from the console and the back-office signs with the organization's ledger key; any other cosigner signs with its own key outside the installation. A role may hold several keys, such as a primary and a backup, and a quorum counts roles, not keys.
 - **Checked against EBSI on every use.** The contract asks the Trusted Issuers Registry whether the TI is still accredited by the contract's TAO, through the chain up to a RootTAO, when a record is made and when a proposal is opened or takes effect. A key holds its role only while the DID Registry shows it as a key of the TI's DID (or the cosigner's). Revoking either in EBSI is therefore enough. The same goes for the check that no change leaves a policy unmet: only listed keys keep a role present. That no key is both a TI key and a key of a cosigner's DID is asked when a TI is set up, when the TAO changes cosigners, and when the TI proposes a new key, not on every use: a cosigner that lists a TI key later, or with a validity start still ahead, loses only that key's voice as C, as the key keeps its TI role.
 - **Policies are data.** Each kind of decision has its own policy: suspension, revocation, reinstatement and changes to the TI's own rules. A policy sets the threshold, the roles that must be among the signers, the roles that may veto, and a timelock.
   - The pilot configuration requires 2 of the 3 roles for every policy and lets any role veto. Revocation has a 24-hour timelock, and proposals expire after 30 days.
@@ -346,7 +346,7 @@ Combining a per-issuer multi-signature governance with an on-chain status regist
 - **A proposal's lifetime is fixed when it opens.** It covers the timelock: a TI's proposal lifetime is at least a day longer than its longest timelock, to collect the signatures and execute, and at most a year, and once approved a proposal stays open at least a day past the moment it becomes executable, up to a year from opening, so a quorum once reached can still be executed, unless the proposal ends sooner (a changed standing, a cosigner change, a restored accreditation, or a second change of its policy after the stored end). An expired proposal stays expired: no later rule change brings it back. A later change of the lifetime applies only to proposals opened afterwards; it neither revives an expired proposal nor cuts an open one short.
 - **A lost quorum restarts the timelock.** If a quorum is lost (a key removed or no longer in the DID Registry, a stricter policy) and a signature brings it back, the full timelock runs again; so it does after a looser policy of the decision's kind, for every decision of that kind approved before, whose lifetime follows. A removed key can never be added back, and a change of cosigners ends the open proposals; the TAO makes one only while the TI is accredited, so a revocation of a TI being wound down always runs its course. A key the DID Registry drops and lists again brings its signature back on the original timelock, which a veto can still stop.
 - **A decision keeps the policy it was approved under.** It waits at least the timelock in force at its quorum, and every role that could veto it then still can: a later rule change makes a waiting decision stricter, never weaker. A rule change applies with the signature that completes its quorum only when nothing delays it, neither the current timelock nor one held from an earlier quorum.
-- **Self-administration.** A TI's rules change only by its own quorum, through typed changes: add, remove or replace a signer, change a policy, change the proposal lifetime. The key being replaced cannot veto its own replacement. The back-office signs a change that tightens the rules on its own, but one that loosens them only after the supervisory authority has signed.
+- **Self-administration.** A TI's rules change only by its own quorum, through typed changes: add, remove or replace a signer, change a policy, change the proposal lifetime. The key being replaced cannot veto its own replacement. A TI manages its rules and keys itself: the back-office signs any change within its configured bounds with the TI's own keys, with no cosigner's signature asked first; the contract's quorum and veto still apply. The console shows the rules panel to the TI's operators only.
 - **Emergency suspension.** A single signature suspends a license at once, so incidents are handled without waiting for the quorum.
 - **Upgrades.** Both contracts run behind beacon proxies, so a new implementation can be adopted without renumbering proposals.
 
@@ -407,7 +407,7 @@ The EUDI Wallet Architecture and Reference Framework uses SD-JWT VC and ISO mdoc
 The recommended path is:
 
 1. keep one canonical domain model of the license,
-2. run the pilot on the EBSI VC profile with status on the certificate registry,
+2. run the pilot on the EBSI VC profile with status on the licence registry,
 3. prepare a mapping to SD-JWT VC, with a status list derived from the registry, for the EUDI Wallet,
 4. run the conformance tests once the applicable Attestation Rulebook is published or approved,
 5. not use the label "EUDI Wallet compatible" until interoperability with a production wallet is confirmed.
@@ -593,7 +593,7 @@ The EBSI layer is not meant to replace internal records or to publish the nation
 
 | Environment | Purpose | Characteristics |
 |---|---|---|
-| **Local development** | Development and automated tests | Local Besu network with EBSI's own registry, Proxy Factory and Timestamp contracts, the certificate registry and governance contracts, and a development service serving EBSI's APIs over them in both shapes (pilot and Core API v1); local KMS emulator; synthetic data |
+| **Local development** | Development and automated tests | Local Besu network with EBSI's own registry, Proxy Factory and Timestamp contracts, the licence registry and governance contracts, and a development service serving EBSI's APIs over them in both shapes (pilot and Core API v1); local KMS emulator; synthetic data |
 | **EBSI Pilot** | Integration PoC and demo | Pilot registries, the schemas registered by the Support Office, the contract templates registered in the Proxy Templates Registry, test wallet |
 | **Pre-production** | Conformance, security and operational tests | Production-like configuration, HSM/KMS, monitoring and recovery |
 | **Production** | Live issuance and verification | Subject to production onboarding, contractual terms and the availability of the EBSI services |
@@ -621,7 +621,7 @@ As of August 2026, EBSI announces the business launch of its production version 
 | Issuance | OpenID4VCI 1.0 (pre-authorized code with `tx_code`, Nonce Endpoint) |
 | Presentation | OpenID4VP 1.0 (DCQL, `direct_post`); W3C VC-API phone to phone |
 | License schema | JSON Schema in English, registered in the EBSI TSR by the Support Office and read from there |
-| Status | Record per license on the TAO's certificate registry, read through the EBSI Ledger API |
+| Status | Record per license on the TAO's licence registry, read through the EBSI Ledger API |
 | Contracts | `CertificateRegistry` and `CertificateGovernance`: Solidity 0.8.26, OpenZeppelin 5.6.1, beacon proxies deployed through EBSI's Proxy Factory as approved templates; built and tested with Foundry |
 | EUDI branch (future) | SD-JWT VC, Token Status List, OpenID4VCI / OpenID4VP and the applicable Attestation Rulebook |
 | Back-office | TypeScript on Node.js 24: API service and background worker (BullMQ on Redis), PostgreSQL with field-level envelope encryption |
@@ -712,7 +712,7 @@ The proposed system digitizes the existing license of cybersecurity managers wit
 - the issuer's identity,
 - the accreditation chain,
 - the license schema,
-- through each TAO's certificate registry and governance contract, each license's standing and the audit trail of every decision about it.
+- through each TAO's licence registry and governance contract, each license's standing and the audit trail of every decision about it.
 
 Personal data and the license documentation stay off the blockchain.
 
@@ -744,7 +744,7 @@ The project's research contribution is the combination of a per-issuer multi-sig
 ---
 
 *Version 5.0, November 2026. Aligned with the component specification (docs/SPECIFICATION.md, version 1.4) and the prototype as built:*
-- *each license's status is a record on its TAO's certificate registry, keyed by the issuer's DID and the license identifier and bound to the hash of the signed credential;*
+- *each license's status is a record on its TAO's licence registry, keyed by the issuer's DID and the license identifier and bound to the hash of the signed credential;*
 - *per-TI multi-signature governance by policy, with a timelock and a veto, one governance contract per TAO;*
 - *each TAO's contracts deployed through EBSI's Proxy Factory and recognised by verifiers through it;*
 - *W3C JWT VC with SD-JWT selective disclosure, issued with OpenID4VCI 1.0 and presented with OpenID4VP 1.0;*

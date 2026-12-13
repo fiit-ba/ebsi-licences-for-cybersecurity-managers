@@ -1,19 +1,24 @@
-// Presenting a certificate phone to phone, after the W3C VC-API's exchanges
+// Presenting a licence phone to phone, after the W3C VC-API's exchanges
 // (design decisions D33).
 //   1. The holder's wallet opens an exchange on a small HTTP server of its
 //      own and shows a QR code: the exchange's URL, a one-time token and an
-//      ephemeral public key (the invitation).
+//      ephemeral public key (the invitation). When the back-office can be
+//      reached, the exchange is also opened at its relay, whose public URL
+//      the QR code carries too: a verifier that cannot reach the holder's
+//      phone on the Wi-Fi - another network, mobile data - goes through it.
+//      The relay passes only what is encrypted between the two phones.
 //   2. The verifier scans it and POSTs a VerifiablePresentationRequest - a
-//      QueryByExample for a certificate type, which of its fields it needs and
+//      QueryByExample for a licence type, which of its fields it needs and
 //      which it would like, a challenge and its domain - encrypted to that key.
-//   3. The holder sees who asks and for what, and that the whole certificate
+//   3. The holder sees who asks and for what, and that the whole licence
 //      goes - a W3C JWT-VC is signed as one, so it cannot be shown in part
 //      (D34) - and confirms with the PIN. The wallet answers with a
 //      VerifiablePresentation: a JWT-VP signed by the holder's DID over the
-//      challenge and the verifier's domain, holding the certificate,
+//      challenge and the verifier's domain, holding the licence,
 //      encrypted back to the verifier, who polls the exchange for it.
 //   4. The verifier checks everything itself, from EBSI's registries and the
-//      ledger. Neither phone asks the back-office anything. The Verifier
+//      ledger. Neither phone asks the back-office anything about the licence
+//      or the holder; the relay, if used, only carries the envelopes. The Verifier
 //      Service plays the verifier the same way, for the console and for
 //      relying parties that scan the code (D35).
 import { PublicJwk } from './es256'
@@ -36,8 +41,16 @@ export const DECISION_TTL_MS = 5 * 60 * 1000
 export type Invitation = {
   type: typeof INVITATION_TYPE
   v: 1
-  /** http://<the holder's address on the Wi-Fi>:<port>/exchanges/<id> */
+  /**
+   * http://<the holder's address on the Wi-Fi>:<port>/exchanges/<id>, or the
+   * relay's URL when the holder's phone is not on a Wi-Fi.
+   */
   url: string
+  /**
+   * <the back-office's public origin>/exchange-relay/v1/exchanges/<id>: the
+   * same exchange through the relay, for a verifier that cannot reach `url`.
+   */
+  relay?: string
   /** Bearer token of this exchange, shown only in the QR code. */
   token: string
   /** The holder's ephemeral key, which the request is encrypted to. */
@@ -68,7 +81,7 @@ export type Presentation = {
   id: string
 }
 
-/** What a verifier asks of a cybersecurity manager's certificate, unless it says otherwise. */
+/** What a verifier asks of a cybersecurity manager's licence, unless it says otherwise. */
 export const LICENCE_TYPE = 'CybersecurityManagerLicence'
 export const DEFAULT_FIELDS: FieldSelection = {
   mandatory: ['holderName', 'licenceNumber', 'role', 'ecsfRoleProfile', 'certificationBody'],
@@ -91,6 +104,19 @@ export const DEFAULT_FIELDS: FieldSelection = {
 }
 
 const BASE64URL = /^[A-Za-z0-9_-]+$/
+/** An exchange on the holder's phone itself, on the Wi-Fi. */
+const DIRECT_URL = /^http:\/\/[0-9a-zA-Z.:[\]-]+:\d{1,5}\/exchanges\/[A-Za-z0-9_-]{16,64}$/
+/** The same exchange through the back-office's relay. */
+export const RELAY_PATH = '/exchange-relay/v1/exchanges/'
+const RELAY_URL = /^https?:\/\/[0-9a-zA-Z.-]+(:\d{1,5})?\/exchange-relay\/v1\/exchanges\/[A-Za-z0-9_-]{16,64}$/
+
+/** Whether `url` is the relay's URL of the exchange `id`. */
+export const isRelayUrl = (url: string, id: string): boolean =>
+  RELAY_URL.test(String(url ?? '')) && String(url).endsWith(`${RELAY_PATH}${id}`)
+
+/** Where a verifier may reach the exchange, in the order to try: the phone itself, then the relay. */
+export const exchangeUrls = (invitation: Invitation): string[] =>
+  invitation.relay && invitation.relay !== invitation.url ? [invitation.url, invitation.relay] : [invitation.url]
 
 /** The exchange's id: the last segment of its URL. */
 export const exchangeIdOf = (url: string): string => {
@@ -110,18 +136,21 @@ export const parseInvitation = (text: string): Invitation | null => {
     return null
   }
   if (value?.type !== INVITATION_TYPE || value?.v !== 1) return null
-  if (typeof value.url !== 'string' || !/^http:\/\/[0-9a-zA-Z.:[\]-]+:\d{1,5}\/exchanges\//.test(value.url)) return null
+  if (typeof value.url !== 'string' || !(DIRECT_URL.test(value.url) || RELAY_URL.test(value.url))) return null
+  let id: string
   try {
-    exchangeIdOf(value.url)
+    id = exchangeIdOf(value.url)
   } catch {
     return null
   }
+  if (value.relay !== undefined && (typeof value.relay !== 'string' || !isRelayUrl(value.relay, id))) return null
   if (typeof value.token !== 'string' || value.token.length < 32 || !BASE64URL.test(value.token)) return null
   if (value.key?.kty !== 'EC' || value.key?.crv !== 'P-256' || !value.key?.x || !value.key?.y) return null
   return {
     type: INVITATION_TYPE,
     v: 1,
     url: value.url,
+    ...(value.relay ? { relay: value.relay } : {}),
     token: value.token,
     key: { kty: 'EC', crv: 'P-256', x: value.key.x, y: value.key.y },
   }
@@ -157,7 +186,7 @@ export const buildRequest = (
 export const queryOf = (request: PresentationRequest) => {
   const query = request?.query?.find((entry) => entry?.type === QUERY_TYPE)?.credentialQuery
   const types = query?.example?.type
-  if (!query || !Array.isArray(types) || types.length === 0) throw new Error('The request names no certificate type')
+  if (!query || !Array.isArray(types) || types.length === 0) throw new Error('The request names no licence type')
   if (typeof request.challenge !== 'string' || request.challenge.length < 16)
     throw new Error('The request has no challenge')
   if (typeof request.domain !== 'string' || !request.domain) throw new Error('The request has no domain')

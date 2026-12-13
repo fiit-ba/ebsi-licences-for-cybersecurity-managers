@@ -27,12 +27,12 @@ import {
   ENDING_SOON_DAYS,
   OrgSession,
   accreditationState,
-  certificateScheme,
+  licenceScheme,
   checkStanding,
   createOrganizationProfile,
   deleteOrganizationProfile,
   isOrganizationError,
-  issueCertificate,
+  issueLicence,
   onRevoked,
   organizationProfile,
   setPendingOrganization,
@@ -121,7 +121,7 @@ describe('the organization profile', () => {
     mocked.post.mockRejectedValueOnce({
       response: { status: 403, data: { reason: 'AccreditationExpired', accredited_until: until } },
     })
-    const refused = await issueCertificate('spis-1', { holderName: 'X' }, 'CybersecurityManagerLicence').catch((e) => e)
+    const refused = await issueLicence('spis-1', { holderName: 'X' }, 'CybersecurityManagerLicence').catch((e) => e)
     expect(isOrganizationError(refused)).toBe(true)
     expect(refused.key).toBe('ERROR_ACCREDITATION_EXPIRED')
     expect(refused.until).toBe(until)
@@ -170,7 +170,7 @@ describe('a revoked organization (D24)', () => {
 
   it('is signed out when a call made while signed in is refused', async () => {
     mocked.get.mockRejectedValueOnce({ response: { status: 401, data: REVOKED } })
-    const refused = await certificateScheme().catch((e) => e)
+    const refused = await licenceScheme().catch((e) => e)
     expect(refused.key).toBe('ERROR_ACCREDITATION_REVOKED')
     expect(OrgSession.token()).toBeNull()
     expect(organizationProfile()?.revoked).toEqual({ at: '2026-10-13', byTao: false })

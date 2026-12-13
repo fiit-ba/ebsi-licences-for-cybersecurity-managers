@@ -13,8 +13,11 @@ import { OPEN, quorumHolds, same, when } from '../governanceFormat.ts';
  * A role signs a ballot once (`RoleAlreadySigned`): a key whose role already has a signature that
  * counts is not offered the signature, whichever key of the role gave it. An approved one whose
  * quorum no longer holds is offered for signature again. `stopped` says why it cannot go on at all
- * for now (the TI is not accredited): then it can only be vetoed.
- * @param options - Existing component inputs: {p, policy, voter, voterRole, canAct, isSigner, busy, onVote, signBlocked = '', vetoBlocked = '', stopped = ''}.
+ * for now (the TI is not accredited): then it can only be vetoed. A cosigner's role (C, the
+ * supervisory authority's) signs and vetoes here; the TI's keys execute and close. `cosignerSigns`
+ * says whether a cosigner is offered the signature: on a rule change always, on a decision about a
+ * licence where its rule requires the cosigner's role, or to restore an approval's lost quorum.
+ * @param options - Existing component inputs: {p, policy, voter, voterRole, canAct, isSigner, busy, onVote, signBlocked = '', vetoBlocked = '', stopped = '', cosignerSigns = true}.
  * @returns The rendered React content.
  */
 export default function VoteButtons(options) {
@@ -30,7 +33,9 @@ export default function VoteButtons(options) {
     signBlocked = '',
     vetoBlocked = '',
     stopped = '',
+    cosignerSigns = true,
   } = options;
+  const cosigner = Boolean(voterRole) && voterRole !== 'A' && voterRole !== 'B';
 
   const now = Date.now() / 1000;
   const signed = Boolean(voter) && p.signatures.some((s) => same(s, voter));
@@ -40,7 +45,7 @@ export default function VoteButtons(options) {
   const lost = p.state === 'APPROVED' && !quorumHolds(p, policy);
   const buttons = [];
 
-  if (p.state === 'PROPOSED' || lost) {
+  if ((p.state === 'PROPOSED' || lost) && (!cosigner || cosignerSigns || lost)) {
     buttons.push(
       <Button
         key="sign"
@@ -73,7 +78,7 @@ export default function VoteButtons(options) {
       </Button>,
     );
   }
-  if (p.state === 'APPROVED' && !lost) {
+  if (p.state === 'APPROVED' && !lost && !cosigner) {
     const waiting = p.executableAt > now;
     buttons.push(
       <Button
@@ -106,14 +111,14 @@ export default function VoteButtons(options) {
       </Button>,
     );
   }
-  if (p.state === 'EXPIRED' && p.holdsKey) {
+  if (p.state === 'EXPIRED' && p.holdsKey && !cosigner) {
     buttons.push(
       <Button
         key="expire"
         size="sm"
         variant="ghost"
         disabled={locked}
-        title={t('Návrh prekročil lehotu, no stále blokuje certifikát pred novým návrhom.')}
+        title={t('Návrh prekročil lehotu, no stále blokuje licenciu pred novým návrhom.')}
         onClick={() => onVote(p, 'expire')}
       >
         {running('expire') ? t('Uvoľňuje sa…') : t('Uvoľniť')}
@@ -122,7 +127,7 @@ export default function VoteButtons(options) {
   }
   // A rule change that reads EXPIRED but is still open in the contract's storage: anyone may
   // close it, which leaves an event marking its end (offered only when the call would succeed).
-  if (p.state === 'EXPIRED' && p.closable) {
+  if (p.state === 'EXPIRED' && p.closable && !cosigner) {
     buttons.push(
       <Button
         key="expire"

@@ -20,20 +20,19 @@ export const ledgerStatusEntrySchema = registrySchemaFiles.licenceStatusEntry;
 /**
  * Register schemas in the development Trusted Schemas Registry, as EBSI's Support Office does on
  * EBSI: copies of EBSI's own (the Verifiable Attestation every credential extends, the trust
- * chain's, and the IssuanceCertificate type extension), the platform's certificate status entry,
- * then the given certificate schemas. The back-office never registers a certificate schema itself;
+ * chain's, and the IssuanceCertificate type extension), the platform's licence status entry,
+ * then the given licence schemas. The back-office never registers a licence schema itself;
  * it reads the ones it is configured with (`PLR_TSR_SCHEMAS`).
  * @param supportOffice - The development Support Office.
- * @param certificates - Certificate schemas to register, by registry id.
+ * @param licences - Licence schemas to register, by registry id.
  * @returns Completion once all are registered; an unchanged schema is left as it is.
  * @throws Registry errors.
  */
 export async function registerDevelopmentSchemas(
   supportOffice: DevelopmentSupportOffice,
-  certificates: { id: string; document: Record<string, unknown> }[] = [],
+  licences: { id: string; document: Record<string, unknown> }[] = [],
 ) {
   for (const copy of ebsiSchemaCopies()) await supportOffice.registerSchema(copy.id, copy.document);
   await supportOffice.registerSchema(ledgerStatusEntrySchemaId, ledgerStatusEntrySchema);
-  for (const certificate of certificates)
-    await supportOffice.registerSchema(certificate.id, certificate.document);
+  for (const licence of licences) await supportOffice.registerSchema(licence.id, licence.document);
 }

@@ -14,9 +14,9 @@
 
 The owner of the certification scheme for verifying the professional competence of a cybersecurity manager is NBÚ, which is also the supervisory authority under Act No. 69/2018 Coll. The current version 1.2 of the scheme, dated 12 January 2024, took effect on 1 February 2024. The knowledge standard for the role is set by Annex 5 of Decree No. 492/2022 Coll.
 
-The certification itself is carried out by accredited conformity assessment bodies, which follow NBÚ's scheme and meet the requirements of the accreditation standard ISO/IEC 17024:2012. The certificate is issued by the conformity assessment body, not by NBÚ. These bodies are accredited by SNAS as the national accreditation body.
+The certification itself is carried out by accredited conformity assessment bodies, which follow NBÚ's scheme and meet the requirements of the accreditation standard ISO/IEC 17024:2012. The licence is issued by the conformity assessment body, not by NBÚ. These bodies are accredited by SNAS as the national accreditation body.
 
-Competences are therefore split in three: NBÚ sets the content and rules of certification and supervises, SNAS assesses the competence of certification bodies, and the certification bodies certify and issue certificates.
+Competences are therefore split in three: NBÚ sets the content and rules of certification and supervises, SNAS assesses the competence of certification bodies, and the certification bodies certify and issue licences.
 
 ### The question that comes before choosing an institution
 
@@ -83,9 +83,9 @@ A comparable Portuguese solution for educational credentials uses a multi-level 
 
 ### Link to components 4 and 10
 
-Each TAO has its own pair of contracts: the certificate registry (component 4) and the governance contract (component 10), serving all its TIs. The back-office deploys the pair on behalf of the RootTAO through EBSI's Proxy Factory, and the TAO, acting with any key of its DID, sets up the TAO's TIs with it. Choosing the institution in the TAO role therefore also chooses who administers these contracts.
+Each TAO has its own pair of contracts: the licence registry (component 4) and the governance contract (component 10), serving all its TIs. The back-office deploys the pair on behalf of the RootTAO through EBSI's Proxy Factory, and the TAO, acting with any key of its DID, sets up the TAO's TIs with it. Choosing the institution in the TAO role therefore also chooses who administers these contracts.
 
-The institution in the RTAO role is a candidate for the external signer in the Certificate Governance Contract, if its legal and governance competences fit the role. Signer C is that institution's DID (a cosigner): any of its keys that the DID Registry lists signs. Linking the RTAO role with the signer role is not an automatic consequence of the EBSI trust-chain model and must be confirmed within the governance of component 10, including an assessment of powers, security and availability of the key infrastructure.
+The institution in the RTAO role is a candidate for the external signer in the Licence Governance Contract, if its legal and governance competences fit the role. Signer C is that institution's DID (a cosigner): any of its keys that the DID Registry lists signs. Linking the RTAO role with the signer role is not an automatic consequence of the EBSI trust-chain model and must be confirmed within the governance of component 10, including an assessment of powers, security and availability of the key infrastructure.
 
 ### Note on the names of accreditation credentials
 
@@ -145,7 +145,7 @@ Components 1, 2, 3 and 6 form one back-office: an API service (which also serves
 | 7 | EBSI registries (DIDR / TIR / TSR / TPR) and the Smart Contracts Factory | External infrastructure | — |
 | 8 | EBSI Authorisation API | External infrastructure | — |
 | 9 | EBSI Timestamp | External infrastructure | — |
-| 10 | Certificate Governance Contract (multisig, `CertificateGovernance`) | On chain, one per TAO, with its TIs | — |
+| 10 | Licence Governance Contract (multisig, `CertificateGovernance`) | On chain, one per TAO, with its TIs | — |
 
 For development, a development EBSI service stands in for components 7 to 9: it serves the EBSI APIs in both shapes over EBSI's registry contracts on a local Besu network.
 
@@ -227,7 +227,7 @@ The back-office is the only place where a holder is linked to their license. On 
 - Putting into the credential a `credentialStatus` pointing to the registry of the issuing TI's TAO, the TI's accreditation (`termsOfUse`) and three schemas (see 2.2)
 - Selective disclosure: every attribute of `credentialSubject` except `id` and `licenceNumber` is signed as the digest of an SD-JWT disclosure
 - Signing the credential (ES256) with the issuing TI's key in the KMS, which the TI lists in its DID document as `assertionMethod`; each TI is an issuer in its own right, with its own `did:ebsi`
-- Dates according to EBSI's rules: `issued` is the signing instant (the JWT's `iat`), `issuanceDate` equals `validFrom` (`nbf`), `expirationDate` (`exp`) three years later by default, as NBÚ's certification scheme sets the validity of a certificate. Validity starts on the license's date of issue: `validFrom` is the start of `issueDate` in UTC (the license schema makes `issueDate` the UTC date of `validFrom`), however much later the holder collects it
+- Dates according to EBSI's rules: `issued` is the signing instant (the JWT's `iat`), `issuanceDate` equals `validFrom` (`nbf`), `expirationDate` (`exp`) three years later by default, as NBÚ's certification scheme sets the validity of a licence. Validity starts on the license's date of issue: `validFrom` is the start of `issueDate` in UTC (the license schema makes `issueDate` the UTC date of `validFrom`), however much later the holder collects it
 - OpenID4VCI 1.0: a pre-authorized code bound to one license, single-use, with an expiry, a 6-digit PIN (`tx_code`) and a limit of five attempts, after which the TI offers the license again; a nonce from the Nonce Endpoint and proof of the binding key (`proofs`)
 
 ### 2.1 License issuance sequence
@@ -241,7 +241,7 @@ sequenceDiagram
     participant TIR as EBSI TIR
     participant TSR as EBSI TSR
     participant KMS as KMS
-    participant CR as TAO's certificate registry
+    participant CR as TAO's licence registry
     participant W as Holder Wallet
 
     Note over BO,TIR: Periodic operation, outside the per-transaction flow
@@ -312,7 +312,7 @@ A license has a single `credentialStatus` entry: the chain and address of the re
 - → EBSI TIR and TSR: accreditation revalidation, reading schemas
 - → KMS: signing with the TI's key
 - → Holder Wallet: OID4VCI (HTTPS, public internet)
-- → The TAO's certificate registry: the record after collection (through component 3)
+- → The TAO's licence registry: the record after collection (through component 3)
 
 **Dependencies:** EBSI integration (component 3), KMS
 
@@ -415,7 +415,7 @@ The back-office uses an organization's key only once the organization lists it i
 ### 4.1 The license's record
 
 ```solidity
-struct Certificate {
+struct Licence {
     Standing standing;        // NONE | VALID | SUSPENDED | REVOKED
     uint64   validFrom;
     uint64   validUntil;      // 0 = no end of validity
@@ -429,17 +429,17 @@ struct Certificate {
 The record's key:
 
 ```
-certificateIdHash = SHA-256(abi.encode("PLR-CERTIFICATE-ID-V1", certificateId))
-statusKey         = SHA-256(abi.encode("PLR-CERTIFICATE-V4", issuerDid, certificateIdHash))
+licenceIdHash = SHA-256(abi.encode("PLR-CERTIFICATE-ID-V1", licenceId))
+statusKey         = SHA-256(abi.encode("PLR-CERTIFICATE-V4", issuerDid, licenceIdHash))
 ```
 
-`certificateId` is the license's random `urn:uuid`. The contract computes the key itself, so a TI can only write the key of its own license, and keeps one record per license. A verifier computes the key from the presented license (or with the contract's `computeStatusKey(issuerDid, certificateId)`; a public RPC node, however, sees what it is given) and reads `certificateStatus(statusKey)`.
+`licenceId` is the license's random `urn:uuid`. The contract computes the key itself, so a TI can only write the key of its own license, and keeps one record per license. A verifier computes the key from the presented license (or with the contract's `computeStatusKey(issuerDid, licenceId)`; a public RPC node, however, sees what it is given) and reads `certificateStatus(statusKey)`.
 
 `credentialHash` is SHA-256 of the signed JWT as the TI issued it, that is, everything before the first `~` of the SD-JWT. It is the same in every presentation, whatever attributes are shared. A stolen signing key therefore cannot put another holder or other attributes under the identifier of a real license, as long as the keys that write to the registry are safe.
 
 ### 4.2 Writing
 
-- `registerCertificate(certificateIdHash, issuerDid, validFrom, validUntil, credentialHash, standing)` — one signature of one of the TI's own keys (the back-office uses role A), never a cosigner's, once the holder collects the license. A license suspended before registration is registered as `SUSPENDED`. One revoked before registration is registered as `SUSPENDED` too and then revoked by an ordinary revocation proposal (quorum, timelock, veto): no record starts `REVOKED`. The contract checks in the TIR that the TI is accredited by the TAO that owns the registry.
+- `registerCertificate(licenceIdHash, issuerDid, validFrom, validUntil, credentialHash, standing)` — one signature of one of the TI's own keys (the back-office uses role A), never a cosigner's, once the holder collects the license. A license suspended before registration is registered as `SUSPENDED`. One revoked before registration is registered as `SUSPENDED` too and then revoked by an ordinary revocation proposal (quorum, timelock, veto): no record starts `REVOKED`. The contract checks in the TIR that the TI is accredited by the TAO that owns the registry.
 - `suspendNow(statusKey, reasonHash)` — immediate suspension by one signature of one of the TI's own keys, never a cosigner's (the supervisory authority's included); suspends only a valid license and requires a reason (component 10.6). It works after the TI lost its accreditation, so that it can withdraw its licenses.
 - An executed proposal (component 10.5) sets the standing in the same transaction (`applyExecuted`): suspension gives `SUSPENDED`, reinstatement `VALID`, revocation `REVOKED` for good. An action is proposed and executed only if it changes the standing: suspension of a valid license, reinstatement of a suspended one, revocation of either. Nothing is proposed for a revoked license, and a proposal the standing has overtaken (a suspension after `suspendNow`) counts as expired.
 - The back-office writes asynchronously right after collection, an immediate suspension or a change of status. A periodic check catches up with anything not written. A change to a record made outside the back-office is not reverted, only logged.
@@ -480,7 +480,7 @@ Every license, case and immediate suspension of a TI goes to its TAO's pair.
 - Receiving a credential offer through OpenID4VCI 1.0 (pre-authorized code with `tx_code`, a nonce from the Nonce Endpoint)
 - Creating a Verifiable Presentation through OpenID4VP 1.0 with the holder's consent; the request is a DCQL query, the fields the verifier requires are locked, the others the holder shares only by choice (SD-JWT). A refusal is reported to the verifier at once (`access_denied`)
 - Withdrawing a presentation sent through OpenID4VP: the verification service is asked to erase the disclosed data, and the wallet marks the presentation withdrawn only once it has. Before sharing, the holder is told whether the verifier takes a withdrawal; what the verifier noted down meanwhile cannot be taken back
-- Phone-to-phone presentation according to the W3C VC-API, through a local server on the phone, encrypted and without the back-office; both phones must be on the same Wi-Fi
+- Phone-to-phone presentation according to the W3C VC-API, through a local server on the phone, encrypted end to end; on the same Wi-Fi without the back-office, otherwise through the back-office's relay, which passes on only the encrypted envelopes
 - Verifier: the same application verifies a license itself, reading the DIDR, TIR, TSR, the Proxy Factory and the registry through the EBSI Ledger API
 - Reads the status of stored licenses from the registry the license names, after checking that it belongs to the license's TAO
 - Encrypted backup of the licenses in the back-office, without the holder's DID; restoring from the phrase brings back the same DID and the licenses. When the back-office is unavailable, a restore changes nothing and reports maintenance
@@ -707,7 +707,7 @@ Only the project-defined cryptographic digest is sent to EBSI, never the decisio
 
 ---
 
-## 10. Certificate Governance Contract (multisig)
+## 10. Licence Governance Contract (multisig)
 
 > **Custom EBSI extension — subject to EBSI governance approval.**
 > This is not a standard EBSI revocation component but custom smart contracts on top of EBSI. EBSI is a permissioned network and contract deployment is not freely allowed — it goes through the **Smart Contracts Factory**, which lets authorised participants deploy and manage contracts on the EBSI ledger **only from pre-approved templates** (10.0). The back-office writes to the contracts and verifiers read from them through the EBSI Ledger API.
@@ -749,7 +749,7 @@ One governance contract serves all the TIs of one TAO. The TAO sets up each TI (
 |---|---|---|
 | Signer A | The certification body's decision maker | the TI's key in the KMS, listed in the TI's DID document (`capabilityInvocation`) |
 | Signer B | The certification body's second approver, independent of A | the TI's key in the KMS, listed in the TI's DID document |
-| Signer C | Representative of the supervisory authority (NBÚ), external to the certification body | cosigner: any key of the supervisory authority's DID, from its own wallet; no part of the installation holds one |
+| Signer C | Representative of the supervisory authority (NBÚ), external to the certification body | cosigner: any key of the supervisory authority's DID; when that DID is a TAO's or the RootTAO's of the installation, the console votes in its role with that organization's ledger key, otherwise the authority signs with its own key outside the installation |
 
 A role may hold several keys, such as a primary and a backup; a quorum counts roles, not keys.
 
@@ -852,7 +852,7 @@ sequenceDiagram
     GC-->>BO: Quorum per policy, state = APPROVED, executableAt
     GC-->>BO: QuorumReached event
 
-    Note over S3: The supervisory authority sees the proposal independently.<br/>It signs or vetoes with its own wallet.
+    Note over S3: The supervisory authority sees the proposal independently.<br/>It signs or vetoes in role C, from the console when its DID is the TAO's or the RootTAO's of the installation.
 
     S3->>GC: Optionally signProposal(proposalId) or cancelProposal(proposalId, reasonHash)
 

@@ -131,7 +131,7 @@ const useLoginScreen = ({ route, navigation }: LoginScreenProps): LoginScreenVie
     setPinState('')
     if (hasEbsiDid || (await ensureEbsiDid())) {
       void refreshStoredStatuses().catch((error) =>
-        console.warn("[wallet] the certificates' status could not be refreshed:", error),
+        console.warn("[wallet] the licences' status could not be refreshed:", error),
       )
       void resumeBackups()
       try {

@@ -14,7 +14,7 @@ both as EBSI's pilot network serves them and as Core API v1
 
 The Besu development ledger lives in `besu/besu-qbft-network/` and runs as
 a separate Compose project. Start it there with `docker compose up -d` before
-deploying the contracts (EBSI's registries, the certificate registry and its
+deploying the contracts (EBSI's registries, the licence registry and its
 governance) and starting this stack. Its address, chain and contract addresses are
 explicit configuration; `ebsi-mock` reads the deployed addresses from
 `contracts/deployments` (`PLR_DEPLOYMENTS_DIR`).

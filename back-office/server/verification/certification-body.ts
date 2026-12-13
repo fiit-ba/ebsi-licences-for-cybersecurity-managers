@@ -2,17 +2,17 @@ import type { Pool } from 'pg';
 import { evidenceTime } from './outcomes.ts';
 
 /**
- * Observe certification-body evidence from the existing certificate/organization model.
+ * Observe certification-body evidence from the existing licence/organization model.
  * @param database - Read-only PostgreSQL executor.
- * @returns A lookup using both certificate IDs and accreditation at issuance, plus live revocation.
+ * @returns A lookup using both licence IDs and accreditation at issuance, plus live revocation.
  */
 export function postgresCertificationBody(database: Pick<Pool, 'query'>) {
   /**
-   * Read the certificate's recorded TI without substituting its current accreditation for history.
+   * Read the licence's recorded TI without substituting its current accreditation for history.
    * @param vc - Signature-verified credential.
    * @param issuer - Signature-verified issuer DID.
    * @param now - Evaluation time.
-   * @returns Public certification-body evidence or null for an unrecorded external certificate.
+   * @returns Public certification-body evidence or null for an unrecorded external licence.
    * @throws Database errors; the owning verifier maps these to an indeterminate result.
    */
   return async function certificationBody(vc: Record<string, any>, issuer: string, now: Date) {

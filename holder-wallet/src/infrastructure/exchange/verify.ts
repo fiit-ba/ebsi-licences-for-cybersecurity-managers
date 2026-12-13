@@ -1,10 +1,10 @@
-// The verifier's own checks of a presented certificate (design decisions D33,
+// The verifier's own checks of a presented licence (design decisions D33,
 // D34, D36), made with EBSI's registries and the ledger, never the back-office:
 //   presentation  the JWT-VP is signed by the holder's did:key, for this
 //                 exchange's challenge and this verifier's domain, just made
-//   holder        the certificate is bound to that DID (credentialSubject.id)
+//   holder        the licence is bound to that DID (credentialSubject.id)
 //   signature     the issuer's key from the DID Registry, as it stood when
-//                 the certificate was issued, verifies the certificate
+//                 the licence was issued, verifies the licence
 //   disclosures   every attribute the holder disclosed matches a digest the
 //                 issuer signed (SD-JWT inside the JWT-VC); the rest stays
 //                 hidden
@@ -12,21 +12,21 @@
 //                 its TAO, up to a RootTAO the Support Office authorised, and
 //                 nothing on the way is revoked
 //   schema        the Trusted Schemas Registry's schemas accept it
-//   status        the certificate registry's record, through the Ledger API,
-//                 found by the TI and the certificate's id - the only source
-//                 of truth about the certificate: its own (TI, hash of this
+//   status        the licence registry's record, through the Ledger API,
+//                 found by the TI and the licence's id - the only source
+//                 of truth about the licence: its own (TI, hash of this
 //                 credential, dates), and valid, or not (suspended and
 //                 revoked alike)
 //   time          it is in force now
-// URLs the certificate names are followed only within the registries this
-// wallet is configured with: the holder hands over the certificate, and a
+// URLs the licence names are followed only within the registries this
+// wallet is configured with: the holder hands over the licence, and a
 // URL in it could lead anywhere.
 import { Schema, Validator } from 'jsonschema'
 import { ebsi, issuersRegistryMarkers, supportOfficeDid } from '@infrastructure/config/Ebsi'
 import {
   UntrustedRegistry,
   ledgerEntryOf,
-  readCertificateStatus,
+  readLicenceStatus,
   recordDiffers,
   statusKeyOfCredential,
   trustLedgerEntry,
@@ -69,7 +69,7 @@ const getJson = (url: string, accept = 'application/json') =>
   })
 
 /**
- * A registry URL the certificate names, moved onto the configured registry - or an error. The
+ * A registry URL the licence names, moved onto the configured registry - or an error. The
  * markers say where the registry's paths start, in either shape of EBSI's APIs.
  */
 export const rebase = (url: string, base: string, marker: string | string[]): string => {
@@ -143,7 +143,7 @@ const attributeAt = async (url: string): Promise<TirRecord> => {
 const taoByAttribute = new Map<string, Promise<string | undefined>>()
 
 /**
- * The TAO that accredited a certificate's TI, as the TI's accreditation in the Trusted Issuers
+ * The TAO that accredited a licence's TI, as the TI's accreditation in the Trusted Issuers
  * Registry names it (its `tao`); asked once per accreditation.
  */
 export const issuerTaoOf = (vc: any): Promise<string | undefined> => {
@@ -182,7 +182,7 @@ const verifiedAccreditation = async (token: string, now: number) => {
  * Walk the trust chain from the issuer up (component 3.1), as the
  * back-office's verifier does (back-office/server/verification/credential.ts): at each level an
  * accreditation of the expected kind in the TIR, signed by the DID above, for
- * this one, in force, covering the certificate's schema and type - up to a
+ * this one, in force, covering the licence's schema and type - up to a
  * RootTAO the Support Office authorised. An attribute marked revoked anywhere
  * on the way ends it.
  */
@@ -201,7 +201,7 @@ export const walkTrustChain = async (
         schemaIds.some((id) => sameSchema(id, scope?.schemaId)) &&
         specific.every((type) => asList(scope?.types).includes(type)),
     )
-  // The certificate's terms of use name the TI's accreditation; without
+  // The licence's terms of use name the TI's accreditation; without
   // them, or when the TIR does not have that attribute, its attributes are
   // found by its DID.
   const term = asList(termsOfUse).find((entry) => entry?.id)
@@ -231,7 +231,7 @@ export const walkTrustChain = async (
       chosen = accreditation
       break
     }
-    if (!chosen) return { ok: false, chain, reason: `${subject} holds no ${expected} for this certificate` }
+    if (!chosen) return { ok: false, chain, reason: `${subject} holds no ${expected} for this licence` }
     chain.push({ did: subject, role: CHAIN_ROLES[expected] })
     if (expected === ROOT_TYPE) {
       const trusted = Boolean(supportOfficeDid()) && chosen.issuer === supportOfficeDid()
@@ -454,7 +454,7 @@ export const verifyPresentation = async (
     }
   }
 
-  // One certificate, a JWT-VC, in a JWT-VP - with the disclosures the holder
+  // One licence, a JWT-VC, in a JWT-VP - with the disclosures the holder
   // chose after it (D36).
   let vpJwt: string
   let vpHeader: any
@@ -468,7 +468,7 @@ export const verifyPresentation = async (
     vpHeader = decodeHeader(vpJwt)
     vpPayload = decodePayload(vpJwt)
     const listed = asList(vpPayload?.vp?.verifiableCredential)
-    if (listed.length !== 1 || typeof listed[0] !== 'string') throw new Error('Not one certificate')
+    if (listed.length !== 1 || typeof listed[0] !== 'string') throw new Error('Not one licence')
     ;({ jwt: credentialJwt, disclosures } = split(listed[0]))
     header = decodeHeader(credentialJwt)
     payload = decodePayload(credentialJwt)
@@ -525,10 +525,10 @@ export const verifyPresentation = async (
   const forThisExchange = vpPayload.nonce === challenge && audiences.includes(domain) && fresh
   const oneHolder = (vpPayload.sub ?? holder) === holder && (vpPayload.vp?.holder ?? holder) === holder
   checks.presentation_valid = presentationSigned && forThisExchange && oneHolder && missingFields.length === 0
-  // The certificate is the presenter's: bound to the DID that signed.
+  // The licence is the presenter's: bound to the DID that signed.
   checks.holder_bound = presentationSigned && oneHolder && subject === holder
 
-  // The issuer's signature, with its key in the DIDR when the certificate was issued.
+  // The issuer's signature, with its key in the DIDR when the licence was issued.
   try {
     const key = header.kid
       ? // Its key when it was signed (`issued`), which may be after the day its validity starts.
@@ -552,7 +552,7 @@ export const verifyPresentation = async (
     checks.issuer_accredited = null
   }
 
-  // The schemas the TSR holds, over the whole certificate, and what they leave to verifiers.
+  // The schemas the TSR holds, over the whole licence, and what they leave to verifiers.
   try {
     checks.schemas_valid = await validateSchemas(schemaIds, vc)
   } catch {
@@ -561,7 +561,7 @@ export const verifyPresentation = async (
   const dates = licenceDateProblem(vc)
   if (dates) {
     checks.schemas_valid = false
-    evidence.reason = `The certificate's dates do not agree: ${dates}`
+    evidence.reason = `The licence's dates do not agree: ${dates}`
   }
 
   // In force now, by its own dates.
@@ -569,11 +569,11 @@ export const verifyPresentation = async (
   const expired = typeof validUntil === 'number' && validUntil <= nowSeconds
   checks.time_valid = !notYet && !expired
 
-  // The record on the certificate registry, through the Ledger API, under the
-  // key computed from the certificate's TI and id: the certificate's own, and
+  // The record on the licence registry, through the Ledger API, under the
+  // key computed from the licence's TI and id: the licence's own, and
   // its standing.
   let standing: string | undefined
-  // Whether the registry's governance counts the TI as accredited now, and the certificate as
+  // Whether the registry's governance counts the TI as accredited now, and the licence as
   // valid (`effectiveStatus`).
   let accreditation: string | undefined
   let ledgerValid = false
@@ -593,7 +593,7 @@ export const verifyPresentation = async (
   }
   if (ledger && statusKey && trusted) {
     try {
-      const record = await readCertificateStatus(statusKey, undefined, ledger.contract)
+      const record = await readLicenceStatus(statusKey, undefined, ledger.contract)
       standing = record.standing
       accreditation = record.issuerAccreditation
       ledgerValid = record.valid
@@ -601,7 +601,7 @@ export const verifyPresentation = async (
         contract: ledger.contract.toLowerCase(),
         standing: record.standing,
         issuer_accreditation: record.issuerAccreditation,
-        certificate_number: String(vc?.credentialSubject?.licenceNumber ?? '') || null,
+        licence_number: String(vc?.credentialSubject?.licenceNumber ?? '') || null,
         registered_at: iso(record.registeredAt),
         changed_at: iso(record.changedAt),
       }
@@ -610,7 +610,7 @@ export const verifyPresentation = async (
         const differs = recordDiffers(record, vc, credentialJwt)
         checks.record_matches = differs.length === 0
         if (differs.length)
-          evidence.reason = `The record on the certificate registry is not this certificate's (${differs.join(', ')})`
+          evidence.reason = `The record on the licence registry is not this licence's (${differs.join(', ')})`
         checks.standing_valid = record.standing === 'valid'
       }
     } catch {
@@ -644,7 +644,7 @@ export const verifyPresentation = async (
   // TAO stated) issues nothing valid; an answer it could not give is no answer.
   if (accreditation === 'not_accredited') {
     checks.issuer_accredited = false
-    evidence.reason = 'The certificate registry no longer counts the issuing TI as accredited'
+    evidence.reason = 'The licence registry no longer counts the issuing TI as accredited'
     return result('UNTRUSTED_ISSUER', types, missingFields)
   }
   if (accreditation !== 'accredited') return result('STATUS_UNAVAILABLE', types, missingFields)

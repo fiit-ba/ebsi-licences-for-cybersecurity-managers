@@ -33,11 +33,11 @@ const messages: Record<string, string> = {
 
 /**
  * Ask the governance contract, before signing, whether a key may act alone for a TI: register a
- * certificate (`requireActiveOwnSigner`, which also asks for the TI's accreditation) or suspend
+ * licence (`requireActiveOwnSigner`, which also asks for the TI's accreditation) or suspend
  * one at once (`requireOwnSigner`, which works after the TI lost its accreditation, so it can
- * still withdraw its certificates). Only one of the TI's own keys may, never a cosigner's.
+ * still withdraw its licences). Only one of the TI's own keys may, never a cosigner's.
  * @param provider - Read provider.
- * @param registry - The certificate registry the call goes to; it names its governance.
+ * @param registry - The licence registry the call goes to; it names its governance.
  * @param issuerDid - The TI.
  * @param account - The signing key's address.
  * @param active - Whether the TI must be accredited too (registration).

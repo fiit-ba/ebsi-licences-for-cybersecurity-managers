@@ -78,7 +78,7 @@ test("a licence's training details come with the training's name, in order", () 
   };
   assert.deepEqual(refusal({ trainingDays: 5, trainingEnd: '2026-11-07' }), {
     reason: 'InvalidClaims',
-    detail: 'The certificate does not fit the certificate scheme.',
+    detail: 'The licence does not fit the licence scheme.',
     missing: ['trainingName'],
     invalid: [],
   });

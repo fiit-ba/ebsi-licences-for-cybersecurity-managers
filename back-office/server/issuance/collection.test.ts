@@ -5,12 +5,12 @@ import { encodeBase58 } from 'ethers';
 import { generateKeyPair, exportJWK, SignJWT, jwtVerify, importJWK } from 'jose';
 import { issuanceFixture, mockFixture } from './fixtures/issuance.ts';
 import {
-  certificateStatusKey,
+  licenceStatusKey,
   issuanceProtection,
   preAuthorizedGrant,
   secretDigest,
 } from './protection.ts';
-import { postgresCertificateRegistration } from './registration.ts';
+import { postgresLicenceRegistration } from './registration.ts';
 import { postgresCredentialTokenExchange } from './token-exchange.ts';
 import { postgresCredentialRedemption } from './redemption.ts';
 import { postgresCredentialNonces } from './nonces.ts';
@@ -22,7 +22,7 @@ import { postgresAccounts } from '../identity/auth/accounts.ts';
 import { operatorTokens } from '../identity/auth/tokens.ts';
 import type { AddressInfo } from 'node:net';
 import { postgresAudit } from '../audit/service.ts';
-import { postgresCertificateList } from '../lifecycle/certificates.ts';
+import { postgresLicenceList } from '../lifecycle/licences.ts';
 
 /**
  * The default end of a licence's validity: three calendar years after it (NBÚ scheme, 5.1).
@@ -35,7 +35,7 @@ function threeYearsAfter(milliseconds: number) {
   return +date;
 }
 
-test('certificate issuance and collection with real PostgreSQL, DID/TIR/TSR and KMS signing adapter', async (context) => {
+test('licence issuance and collection with real PostgreSQL, DID/TIR/TSR and KMS signing adapter', async (context) => {
   const origin = 'https://stage-three.example';
   const fixture = await issuanceFixture(origin);
   const { database, issuer, accounts, organizations, state, records, type, trust } = fixture;
@@ -98,7 +98,7 @@ test('certificate issuance and collection with real PostgreSQL, DID/TIR/TSR and 
   /** The record key of a collected credential: its TI and its id. */
   const recordKey = (offer: { issuer_did: string }, credential: string) =>
     '0x' +
-    certificateStatusKey(
+    licenceStatusKey(
       offer.issuer_did,
       JSON.parse(Buffer.from(credential.split('.')[1], 'base64url').toString()).jti,
     ).toString('hex');
@@ -182,7 +182,7 @@ test('certificate issuance and collection with real PostgreSQL, DID/TIR/TSR and 
       assert.equal(stored.registered_id, offer.credential_id);
       assert.equal(stored.credential_id, payload.jti);
       for (const reference of [stored.credential_id, stored.registered_id]) {
-        const listed = await postgresCertificateList(database, fixture.protection)(
+        const listed = await postgresLicenceList(database, fixture.protection)(
           accounts[0],
           new URLSearchParams({ q: reference }),
         );
@@ -276,7 +276,7 @@ test('certificate issuance and collection with real PostgreSQL, DID/TIR/TSR and 
         'invalid_credential_request',
       );
       assert.equal(
-        await refusal({ credential_configuration_id: 'OtherCertificate' }),
+        await refusal({ credential_configuration_id: 'OtherLicence' }),
         'unknown_credential_configuration',
       );
       assert.equal(state.signCalls, signs);
@@ -518,7 +518,7 @@ test('certificate issuance and collection with real PostgreSQL, DID/TIR/TSR and 
       assert.equal(
         (race.find((item) => item.status === 'rejected') as PromiseRejectedResult).reason.body
           .reason,
-        'CertificateNumberTaken',
+        'LicenceNumberTaken',
       );
       await database.query(
         'UPDATE accredited_organizations SET accredited_until=now() WHERE id=$1',
@@ -608,7 +608,7 @@ test('certificate issuance and collection with real PostgreSQL, DID/TIR/TSR and 
   );
 
   await context.test(
-    'reoffer waiting for finalization cannot reopen an already collected certificate',
+    'reoffer waiting for finalization cannot reopen an already collected licence',
     async () => {
       const offer = await register();
       const grant = (await exchange(offer)).body;
@@ -660,7 +660,7 @@ test('certificate issuance and collection with real PostgreSQL, DID/TIR/TSR and 
     async () => {
       for (const policy of [{ pinDigits: 8, ttlMinutes: 3 }, { requirePin: false }]) {
         const protection = issuanceProtection(Buffer.alloc(32, 73), policy);
-        const registration = postgresCertificateRegistration(database, {
+        const registration = postgresLicenceRegistration(database, {
           publicOrigin: origin,
           protection,
           ensureAccredited: trust.ensureAccredited,
@@ -702,7 +702,7 @@ test('certificate issuance and collection with real PostgreSQL, DID/TIR/TSR and 
       // every one and wait for another until the pool gave up.
       const small = new pg.Pool({ max: 2, connectionTimeoutMillis: 2000 });
       try {
-        const registration = postgresCertificateRegistration(small, {
+        const registration = postgresLicenceRegistration(small, {
           publicOrigin: origin,
           protection: issuanceProtection(Buffer.alloc(32, 74)),
           async ensureAccredited(...args) {
@@ -745,21 +745,21 @@ test('certificate issuance and collection with real PostgreSQL, DID/TIR/TSR and 
           audience: origin,
           protection: fixture.protection,
           nonces: postgresCredentialNonces(small),
-          async prepare(certificate) {
+          async prepare(licence) {
             await takeConnection();
             return {
-              issuer: certificate.issuer_did,
-              type: certificate.credential_type,
-              attribute: certificate.tir_attribute_id,
-              schemaId: fixture.schemas.address(certificate.tsr_id),
+              issuer: licence.issuer_did,
+              type: licence.credential_type,
+              attribute: licence.tir_attribute_id,
+              schemaId: fixture.schemas.address(licence.tsr_id),
               contract: '0x' + 'ab'.repeat(20),
             };
           },
           // Only what redemption reads of a credential: its id and dates, unsigned.
-          async finalize({ certificate, prepared }) {
+          async finalize({ licence, prepared }) {
             if (!prepared) await takeConnection();
             const vc = {
-              id: certificate.credential_id,
+              id: licence.credential_id,
               issuanceDate: new Date().toISOString(),
               expirationDate: new Date(Date.now() + 86_400_000).toISOString(),
             };

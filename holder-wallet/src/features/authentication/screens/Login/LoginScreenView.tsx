@@ -58,7 +58,7 @@ const LoginScreenView = ({
 
         <LoginStyled.Card>
           {/*
-              Says whose sign-in this is: a certificate holder's, or an
+              Says whose sign-in this is: a licence holder's, or an
               organization's, named, in its violet. */}
           {organization && <LoginStyled.OrgName>{organization.organization}</LoginStyled.OrgName>}
           <LoginStyled.Title testID="title">

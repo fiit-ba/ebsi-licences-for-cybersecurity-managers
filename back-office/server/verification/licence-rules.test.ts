@@ -67,7 +67,7 @@ test('a licence names the schemas its own schema includes', () => {
   const named = [
     address('zPlrCybersecurityManagerV4'),
     address(ledgerStatusEntrySchemaId),
-    address(ebsiSchemaIds.issuanceCertificate),
+    address(ebsiSchemaIds.issuanceTerms),
   ];
   assert.deepEqual(unnamedSchemas(licence, named), []);
   // The example names them by EBSI URIs.
@@ -78,7 +78,7 @@ test('a licence names the schemas its own schema includes', () => {
     ),
     [],
   );
-  assert.deepEqual(unnamedSchemas(licence, named.slice(0, 2)), [ebsiSchemaIds.issuanceCertificate]);
+  assert.deepEqual(unnamedSchemas(licence, named.slice(0, 2)), [ebsiSchemaIds.issuanceTerms]);
   assert.deepEqual(unnamedSchemas(licence, [named[0], named[2], address('zOther')]), [
     ledgerStatusEntrySchemaId,
   ]);

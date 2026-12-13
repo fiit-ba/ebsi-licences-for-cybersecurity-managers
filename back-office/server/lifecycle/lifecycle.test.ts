@@ -16,9 +16,9 @@ import { backOfficeServer } from '../http/app.ts';
 import { postgresAccounts } from '../identity/auth/accounts.ts';
 import { hashPassword } from '../identity/auth/passwords.ts';
 import { operatorTokens } from '../identity/auth/tokens.ts';
-import { postgresCertificateList } from './certificates.ts';
+import { postgresLicenceList } from './licences.ts';
 import { postgresStatusProposals } from './proposals.ts';
-import { certificateStatusKey, issuanceProtection } from '../issuance/protection.ts';
+import { licenceStatusKey, issuanceProtection } from '../issuance/protection.ts';
 
 async function unexpectedWithdrawal(): Promise<never> {
   assert.fail('An unrequested withdrawal must not be submitted.');
@@ -33,8 +33,8 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
   const foreignRoot = randomUUID();
   const foreignTao = randomUUID();
   const schema = randomUUID();
-  const certificate = randomUUID();
-  const credentialId = 'urn:uuid:' + certificate;
+  const licence = randomUUID();
+  const credentialId = 'urn:uuid:' + licence;
   const issuerDid = 'did:ebsi:zLifecycle';
   const protection = issuanceProtection(Buffer.alloc(32, 39));
   // SHA-256 of the collected credential's signed JWT, as its record keeps it.
@@ -44,12 +44,10 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
   context.after(async () => {
     try {
       await database.query('DELETE FROM licence_emergency_suspensions WHERE licence_id = $1', [
-        certificate,
+        licence,
       ]);
-      await database.query('DELETE FROM licence_status_proposals WHERE licence_id = $1', [
-        certificate,
-      ]);
-      await database.query('DELETE FROM registered_licences WHERE id = $1', [certificate]);
+      await database.query('DELETE FROM licence_status_proposals WHERE licence_id = $1', [licence]);
+      await database.query('DELETE FROM registered_licences WHERE id = $1', [licence]);
       await database.query('DELETE FROM accredited_organizations WHERE id = ANY($1::uuid[])', [
         [ti, tao, root, foreignTao, foreignRoot],
       ]);
@@ -144,15 +142,15 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
     ) VALUES ($1,$2,$3,$4,$5,1,'LC-1',$6,$7,$8,$9,'active',now())
   `,
     [
-      certificate,
+      licence,
       credentialId,
       ti,
       issuerDid,
       schema,
       // The record of the collected credential: its key and its hash.
-      certificateStatusKey(issuerDid, credentialId),
+      licenceStatusKey(issuerDid, credentialId),
       collectedHash,
-      protection.seal(certificate, {
+      protection.seal(licence, {
         holder_reference: 'case-LC-1',
         claims: { licenceNumber: 'LC-1', certificationBody: 'TI' },
       }),
@@ -164,7 +162,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
     INSERT INTO credential_tokens (token_digest, licence_id, nonce, expires_at, redeemed_at)
     VALUES ($1, $2, 'test-nonce', now(), now())
   `,
-    [Buffer.alloc(32, 41), certificate],
+    [Buffer.alloc(32, 41), licence],
   );
 
   const tokens = operatorTokens('test-only-secret-for-status-proposals');
@@ -173,7 +171,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
   const server = backOfficeServer({
     accounts: postgresAccounts(database),
     tokens,
-    listCertificates: postgresCertificateList(database, protection),
+    listLicences: postgresLicenceList(database, protection),
     statusProposals: postgresStatusProposals(database),
     emergencySuspend: postgresEmergencySuspension(database),
     audit: postgresAudit(database, protection),
@@ -218,15 +216,15 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       assert.equal((await post('propose', request, auditor)).status, 403);
       const invalid = await post('propose', { ...request, reason_note: '' }, primary);
       assert.equal(invalid.status, 400);
-      assert.deepEqual((await read('certificates', second)).results[0].allowed_actions, [
+      assert.deepEqual((await read('licences', second)).results[0].allowed_actions, [
         'suspend',
         'revoke',
       ]);
-      assert.equal((await read('certificates', outside)).total, 1);
-      assert.equal((await read('certificates', outside)).results[0].can_emergency_suspend, false);
+      assert.equal((await read('licences', outside)).total, 1);
+      assert.equal((await read('licences', outside)).results[0].can_emergency_suspend, false);
       const issuer = accounts[8];
-      assert.equal((await read('certificates', issuer)).total, 1);
-      assert.deepEqual((await read('certificates', issuer)).results[0].allowed_actions, [
+      assert.equal((await read('licences', issuer)).total, 1);
+      assert.deepEqual((await read('licences', issuer)).results[0].allowed_actions, [
         'suspend',
         'revoke',
       ]);
@@ -234,7 +232,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       await database.query("INSERT INTO operator_roles VALUES ($1, 'plr_status_manager')", [
         foreignTaoOperator,
       ]);
-      assert.equal((await read('certificates', foreignTaoOperator)).total, 1);
+      assert.equal((await read('licences', foreignTaoOperator)).total, 1);
       const crossBranch = await post('propose', request, foreignTaoOperator);
       assert.equal(crossBranch.status, 201);
       assert.equal(
@@ -251,8 +249,8 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
         "DELETE FROM operator_roles WHERE account_id = $1 AND role = 'plr_status_manager'",
         [foreignTaoOperator],
       );
-      assert.equal((await read('certificates', foreignTaoOperator)).total, 0);
-      assert.deepEqual((await read('certificates', auditor)).results[0].allowed_actions, [
+      assert.equal((await read('licences', foreignTaoOperator)).total, 0);
+      assert.deepEqual((await read('licences', auditor)).results[0].allowed_actions, [
         'suspend',
         'revoke',
       ]);
@@ -297,7 +295,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       assert.equal((await read('proposals', outside)).results[0].can_approve, true);
       assert.equal((await read('proposals', auditor)).results[0].can_approve, true);
       assert.equal((await read('proposals', auditor)).results[0].can_reject, false);
-      const row = (await read('certificates', second)).results[0];
+      const row = (await read('licences', second)).results[0];
       assert.equal(row.has_open_proposal, true);
       assert.deepEqual(row.allowed_actions, ['suspend', 'revoke']);
       const {
@@ -331,7 +329,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
         issuer_did: issuerDid,
         licence_id: credentialId,
         licence_number: 'LC-1',
-        status_key: '0x' + certificateStatusKey(issuerDid, credentialId).toString('hex'),
+        status_key: '0x' + licenceStatusKey(issuerDid, credentialId).toString('hex'),
       });
       const reasonResponse = await post(
         'audit/reason-preimage',
@@ -422,9 +420,9 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       const approved = (await read('proposals', primary)).results[0];
       assert.equal(approved.approved, true);
       assert.equal(approved.can_withdraw, true);
-      const certificateRow = (await read('certificates', primary)).results[0];
-      assert.equal(certificateRow.state, 'active');
-      assert.equal(certificateRow.has_open_proposal, true);
+      const licenceRow = (await read('licences', primary)).results[0];
+      assert.equal(licenceRow.state, 'active');
+      assert.equal(licenceRow.has_open_proposal, true);
       assert.equal((await read('proposals', second)).results[0].can_reject, true);
     },
   );
@@ -433,7 +431,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
     'removing a live role immediately removes ordinary lifecycle authority',
     async () => {
       assert.equal((await read('proposals', second)).total, 1);
-      assert.equal((await read('certificates', second)).total, 1);
+      assert.equal((await read('licences', second)).total, 1);
       assert.equal((await post('approve', { proposal_id: proposalId }, second)).status, 200);
       await database.query(
         "DELETE FROM operator_roles WHERE account_id = $1 AND role = 'plr_status_manager'",
@@ -451,9 +449,9 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
     async () => {
       await database.query(
         "UPDATE registered_licences SET ledger_observed_at = now() - interval '10 minutes' WHERE id = $1",
-        [certificate],
+        [licence],
       );
-      assert.deepEqual((await read('certificates', primary)).results[0].allowed_actions, [
+      assert.deepEqual((await read('licences', primary)).results[0].allowed_actions, [
         'suspend',
         'revoke',
       ]);
@@ -508,7 +506,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       assert.equal(waiting.results[0].onchain_proposal_id, '55');
       assert.equal(waiting.results[0].onchain_state, 'approved');
       assert.equal(waiting.results[0].approved, true);
-      assert.equal((await read('certificates', primary)).results[0].has_open_proposal, true);
+      assert.equal((await read('licences', primary)).results[0].has_open_proposal, true);
 
       await readyToRetry();
       let switched = false;
@@ -539,7 +537,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       await Promise.all([deliver(), deliver()]);
       assert.equal(attempts, 3);
       assert.equal((await read('proposals', primary)).total, 0);
-      const after = (await read('certificates', primary)).results[0];
+      const after = (await read('licences', primary)).results[0];
       assert.equal(after.has_open_proposal, false);
       assert.equal(after.state, 'suspended');
       await deliver();
@@ -554,7 +552,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
         `
       UPDATE registered_licences SET local_standing = 'active', ledger_standing = 'active', ledger_observed_at = clock_timestamp() WHERE id = $1
     `,
-        [certificate],
+        [licence],
       );
       const proposed = await post('propose', request, primary);
       assert.equal(proposed.status, 201);
@@ -582,7 +580,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       assert.equal(closed.applied_at, null);
       assert.ok(closed.closed_at);
       assert.equal((await read('proposals', primary)).total, 0);
-      const remaining = (await read('certificates', primary)).results[0];
+      const remaining = (await read('licences', primary)).results[0];
       assert.equal(remaining.state, 'active');
       assert.equal(remaining.has_open_proposal, false);
       const nextProposal = await post('propose', request, primary);
@@ -592,7 +590,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
   );
 
   await context.test(
-    'emergency scope, concurrent requests and durable delivery protect the certificate immediately',
+    'emergency scope, concurrent requests and durable delivery protect the licence immediately',
     async () => {
       const emergencyRequest = {
         credential_id: credentialId,
@@ -604,21 +602,15 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       for (const actor of [outside, second, auditor, foreignTaoOperator]) {
         assert.equal((await post('emergency-suspend', emergencyRequest, actor)).status, 403);
       }
-      assert.equal((await read('certificates', foreignRootOperator)).total, 1);
+      assert.equal((await read('licences', foreignRootOperator)).total, 1);
       assert.equal(
-        (await read('certificates', foreignRootOperator)).results[0].can_emergency_suspend,
+        (await read('licences', foreignRootOperator)).results[0].can_emergency_suspend,
         true,
       );
-      assert.equal((await read('certificates', foreignTaoOperator)).total, 0);
-      assert.equal(
-        (await read('certificates', rootOperator)).results[0].can_emergency_suspend,
-        true,
-      );
-      assert.equal(
-        (await read('certificates', taoOperator)).results[0].can_emergency_suspend,
-        true,
-      );
-      assert.equal((await read('certificates', auditor)).results[0].can_emergency_suspend, false);
+      assert.equal((await read('licences', foreignTaoOperator)).total, 0);
+      assert.equal((await read('licences', rootOperator)).results[0].can_emergency_suspend, true);
+      assert.equal((await read('licences', taoOperator)).results[0].can_emergency_suspend, true);
+      assert.equal((await read('licences', auditor)).results[0].can_emergency_suspend, false);
       assert.equal(
         (await post('emergency-suspend', { ...emergencyRequest, reason_code: 'invalid' }, primary))
           .status,
@@ -639,7 +631,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       );
       assert.equal(emergencyReason.status, 200);
       assert.equal((await emergencyReason.json()).reason_note, 'Incident LC');
-      const current = (await read('certificates', primary)).results[0];
+      const current = (await read('licences', primary)).results[0];
       assert.equal(current.state, 'suspended');
       assert.equal(current.can_emergency_suspend, true);
       assert.deepEqual(current.allowed_actions, ['reinstate', 'revoke']);
@@ -717,7 +709,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       // active observation after the worker invalidates standing.
       await database.query(
         'UPDATE registered_licences SET ledger_standing = NULL, ledger_observed_at = NULL WHERE id = $1',
-        [certificate],
+        [licence],
       );
       let readStarted: () => void;
       const started = new Promise<void>((resolve) => {
@@ -729,7 +721,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       });
       const refresh = postgresStandingRefresh(database, {
         async status(key) {
-          if (key === '0x' + certificateStatusKey(issuerDid, credentialId).toString('hex')) {
+          if (key === '0x' + licenceStatusKey(issuerDid, credentialId).toString('hex')) {
             readStarted();
             await blocked;
           }
@@ -759,7 +751,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
         rows: [observation],
       } = await database.query(
         'SELECT ledger_standing, ledger_observed_at FROM registered_licences WHERE id = $1',
-        [certificate],
+        [licence],
       );
       assert.equal(observation.ledger_standing, null);
       assert.equal(observation.ledger_observed_at, null);
@@ -776,7 +768,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       for (const actor of [foreignRootOperator, taoOperator, rootOperator]) {
         await database.query(
           "UPDATE registered_licences SET local_standing = 'active', ledger_standing = 'active', ledger_observed_at = now() WHERE id = $1",
-          [certificate],
+          [licence],
         );
         assert.equal((await post('emergency-suspend', emergencyRequest, actor)).status, 200);
         await deliver();
@@ -789,12 +781,12 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       SELECT count(*)::integer AS total, count(DISTINCT reason_hash)::integer AS reasons
       FROM licence_emergency_suspensions WHERE licence_id = $1
     `,
-        [certificate],
+        [licence],
       );
       assert.deepEqual(history, { total: 4, reasons: 4 });
       await database.query(
         "UPDATE registered_licences SET local_standing = 'active', ledger_standing = 'active', ledger_observed_at = now() WHERE id = $1",
-        [certificate],
+        [licence],
       );
     },
   );
@@ -905,7 +897,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
         [tao],
       );
       assert.equal((await read('proposals', primary)).total, 0);
-      assert.equal((await read('certificates', primary)).results[0].state, 'active');
+      assert.equal((await read('licences', primary)).results[0].state, 'active');
 
       // An external execution may win the race. Record what the chain actually
       // did instead of claiming that a cancellation succeeded.
@@ -931,10 +923,10 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       assert.equal(executed.withdrawal_completed_at, null);
       assert.equal(executed.onchain_state, 'executed');
       assert.equal(advances, 2);
-      assert.equal((await read('certificates', primary)).results[0].state, 'suspended');
+      assert.equal((await read('licences', primary)).results[0].state, 'suspended');
       await database.query(
         "UPDATE registered_licences SET local_standing = 'active', ledger_standing = 'active', ledger_observed_at = now() WHERE id = $1",
-        [certificate],
+        [licence],
       );
       const last = await post('propose', request, primary);
       assert.equal(last.status, 201);
@@ -978,10 +970,10 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       );
       assert.ok(delivered.applied_at);
       assert.equal(delivered.delivery_failed, false);
-      assert.equal((await read('certificates', outside)).results[0].state, 'suspended');
+      assert.equal((await read('licences', outside)).results[0].state, 'suspended');
       await database.query(
         "UPDATE registered_licences SET local_standing = 'suspended', ledger_standing = 'suspended', ledger_observed_at = now() WHERE id = $1",
-        [certificate],
+        [licence],
       );
       const reinstate = await post(
         'propose',
@@ -994,9 +986,9 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
       );
       assert.equal(reinstate.status, 409);
       assert.match((await reinstate.json()).detail, /revoked; it cannot be reinstated/);
-      assert.equal((await read('certificates', outside)).results[0].state, 'suspended');
+      assert.equal((await read('licences', outside)).results[0].state, 'suspended');
       await database.query("UPDATE registered_licences SET local_standing='active' WHERE id=$1", [
-        certificate,
+        licence,
       ]);
       const emergency = await post(
         'emergency-suspend',
@@ -1012,7 +1004,7 @@ test('status proposal HTTP flow preserves registry-wide lifecycle roles and orga
   );
 
   await context.test(
-    'the audit API paginates a certificate history without exposing secrets or duplicate execution events',
+    'the audit API paginates a licence history without exposing secrets or duplicate execution events',
     async () => {
       const history = async (query: Record<string, string>) => {
         const response = await fetch(

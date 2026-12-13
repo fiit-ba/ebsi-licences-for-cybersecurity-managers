@@ -1,13 +1,13 @@
 // An organization in the app (design decisions D15, D18): a certification body
-// that issues and verifies certificates from the phone.
-// The organization is a profile of its own, independent of the certificate
+// that issues and verifies licences from the phone.
+// The organization is a profile of its own, independent of the licence
 // holder's wallet (D18). The two live side by side: each has its own PIN, and
 // deleting one leaves the other. The organization's needs no keys, DID or
 // security phrase - it issues through the back-office and holds no
-// certificates - so its profile is small:
+// licences - so its profile is small:
 // - which back-office account and organization it is;
 // - a PBKDF2 hash of its PIN, with its salt;
-// - its own history: the certificates it issued and verified.
+// - its own history: the licences it issued and verified.
 // It is kept in the keychain under a service of its own, never in the
 // holder's entry (utils/keychain.ts).
 // Besides the profile:
@@ -45,8 +45,8 @@ import { equalPinHashes, hashOrganizationPin, newPinSalt, PIN_ITERATIONS } from 
 import { revocationFromResponse, visibleOrganization } from './organization.mapper'
 import {
   authenticateOrganization,
-  createCertificateOffer,
-  fetchCertificateScheme,
+  createLicenceOffer,
+  fetchLicenceScheme,
   fetchOrganizationAccount,
   registerOrganizationAccount,
 } from './organization.client'
@@ -79,7 +79,7 @@ let active: ProfileKind = 'holder'
 // Signed in on the Organization screen, its PIN not yet chosen.
 let pending: Organization | null = null
 
-/** Whether the certificate holder's wallet exists: its security phrase was confirmed. */
+/** Whether the licence holder's wallet exists: its security phrase was confirmed. */
 export const holderExists = (): Promise<boolean> => LocalStorageService.getBool(STORAGE_KEYS.IS_WALLET_CREATED)
 
 /**
@@ -419,10 +419,10 @@ export const register = async (invitation: string, username: string, password: s
 }
 
 /** The schemas this TI may issue and what each must say (D16, D17); the form is built from them. */
-export const certificateScheme = async (): Promise<Scheme> => {
+export const licenceScheme = async (): Promise<Scheme> => {
   const token = sessionToken()
   try {
-    const data = await fetchCertificateScheme(token)
+    const data = await fetchLicenceScheme(token)
     // A back-office from before D17 answers with one scheme's fields.
     const schemas: Schema[] = data.schemas ?? [
       { credential_type: data.credential_type, name: { sk: '', en: '' }, version: 1, fields: data.fields },
@@ -440,15 +440,15 @@ export const certificateScheme = async (): Promise<Scheme> => {
   }
 }
 
-/** Issue a certificate of one schema: the registry returns an offer for the holder's wallet. */
-export const issueCertificate = async (
+/** Issue a licence of one schema: the registry returns an offer for the holder's wallet. */
+export const issueLicence = async (
   holderReference: string,
   claims: Record<string, unknown>,
   credentialType: string,
 ): Promise<Offer> => {
   const token = sessionToken()
   try {
-    const data = await createCertificateOffer(token, holderReference, claims, credentialType)
+    const data = await createLicenceOffer(token, holderReference, claims, credentialType)
     return {
       offerUri: data.offer_uri,
       qr: data.qr,
@@ -464,8 +464,8 @@ export const issueCertificate = async (
       throw new OrganizationError('ERROR_INVALID_CLAIMS', { missing: data.missing, invalid: data.invalid })
     }
     // The TI's accreditation has ended (D23): it issues nothing more, and its
-    // earlier certificates stay valid. Named here, so it is never read as an
-    // expired offer or certificate.
+    // earlier licences stay valid. Named here, so it is never read as an
+    // expired offer or licence.
     if (data?.reason === 'AccreditationExpired') {
       throw new OrganizationError('ERROR_ACCREDITATION_EXPIRED', { until: data.accredited_until ?? null })
     }

@@ -3,7 +3,7 @@
 # The public edge (infra/docker-compose.prod.yml).
 #
 # Terminates public TLS and forwards to the back-office's mTLS sidecar,
-# presenting the edge's own client certificate. Nothing behind it listens in
+# presenting the edge's own TLS client identity. Nothing behind it listens in
 # the clear on the network (component 1).
 #
 # Two names. The registry's public face - wallets (OID4VCI, OID4VP, their
@@ -45,7 +45,7 @@ server {
     }
 
     # Holder wallets' encrypted backups (design decisions D31) grow with the
-    # wallet - megabytes for a thousand certificates. The back-office sets
+    # wallet - megabytes for a thousand licences. The back-office sets
     # their limit (PLR_WALLET_BACKUP_MAX_BYTES, 128 MiB, and the upload's
     # envelope) and answers anything over it itself; this only lets them
     # through to it.
@@ -74,7 +74,7 @@ server {
     allow ${PLR_STAFF_CIDR};
     deny all;
 
-    add_header Content-Security-Policy "default-src 'self'; connect-src 'self' ${PLR_LEDGER_WALLET_RPC}; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'" always;
+    add_header Content-Security-Policy "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy no-referrer always;
 
@@ -95,7 +95,7 @@ server {
     }
 
     # Read-only contract calls for the governance view. Votes are sent by the
-    # back-office or by the supervisor's own wallet, not through here.
+    # back-office, not through here.
     location = /api-ledger {
         limit_except POST { deny all; }
         proxy_pass ${PLR_LEDGER_RPC_URL};

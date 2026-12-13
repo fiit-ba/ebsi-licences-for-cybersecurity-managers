@@ -53,7 +53,7 @@ describe('Login screen', () => {
     expect(recoverButton).toBeDefined()
   })
   // The lock over the open wallet: the system back button removed it and
-  // showed the certificates behind it without the PIN (design decisions D28).
+  // showed the licences behind it without the PIN (design decisions D28).
   describe('as the lock over the open wallet', () => {
     const leave = (type: string) => {
       const event = { data: { action: { type } }, preventDefault: jest.fn() }

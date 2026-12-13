@@ -142,14 +142,14 @@ const tiDid = /^did:ebsi:z[1-9A-HJ-NP-Za-km-z]{1,100}$/;
 const contractAddress = /^0x[0-9a-fA-F]{40}$/;
 
 /**
- * Restore the existing vote, sync, administration and policy-check serializers.
+ * Restore the existing vote, administration and policy-check serializers.
  * @param operation - Existing consumer operation whose serializer is selected.
  * @param input - Untrusted request JSON dictionary.
  * @returns Normalized existing request fields; no contract access or signature is performed.
  * @throws IssuanceError with aggregated serializer errors.
  */
 export function governanceInput(
-  operation: 'vote' | 'sync' | 'admin' | 'check',
+  operation: 'vote' | 'admin' | 'check',
   input: Record<string, unknown>,
 ) {
   if (operation === 'vote')
@@ -158,12 +158,6 @@ export function governanceInput(
       vote: { required: true, choices: votes },
       role: { required: true, pattern: role },
       // The TI the proposal is about, whose TAO's contract has it.
-      ti: { pattern: tiDid },
-      contract: { pattern: contractAddress },
-    });
-  if (operation === 'sync')
-    return fieldsInput(input, {
-      proposal_id: { required: true, pattern: identifier },
       ti: { pattern: tiDid },
       contract: { pattern: contractAddress },
     });

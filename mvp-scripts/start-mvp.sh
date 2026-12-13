@@ -235,7 +235,7 @@ lowercase() {
   printf '%s' "$1" | tr 'A-F' 'a-f'
 }
 
-# The governance contract is live and executes in the certificate registry the record names.
+# The governance contract is live and executes in the licence registry the record names.
 contract_compatible() {
   local governance="$1"
   local registry="$2"
@@ -259,8 +259,8 @@ ensure_governance_contract() {
   local governance=""
   local registry=""
   if ! deployment_matches_sources; then
-    say "Compiling and deploying the EBSI registries, the certificate registry and its governance"
-    # The EBSI registries stay where they are while they are live; the certificate registry
+    say "Compiling and deploying the EBSI registries, the licence registry and its governance"
+    # The EBSI registries stay where they are while they are live; the licence registry
     # and its governance are deployed again, for the development TAO (Networks.sol key 4).
     # forge directly, as the Makefile's build and deploy-ebsi-besu targets do: those need
     # GNU Make 3.82 or newer (.ONESHELL), and macOS ships 3.81.
@@ -278,16 +278,16 @@ ensure_governance_contract() {
   [ -n "$governance" ] || fail "No CertificateGovernance address in contracts/deployments/besu.json"
   [ -n "$registry" ] || fail "No CertificateRegistry address in contracts/deployments/besu.json"
   set_env_value "$ROOT/infra/.env" "PLR_GOVERNANCE_CONTRACT" "$governance"
-  set_env_value "$ROOT/infra/.env" "PLR_CERTIFICATE_REGISTRY" "$registry"
+  set_env_value "$ROOT/infra/.env" "PLR_LICENCE_REGISTRY" "$registry"
   set_env_value "$ROOT/infra/.env" "PLR_GOVERNANCE_TAO_DID" "$DEVELOPMENT_TAO_DID"
-  set_env_value "$ROOT/holder-wallet/.env" "CERTIFICATE_REGISTRY" "$registry"
+  set_env_value "$ROOT/holder-wallet/.env" "LICENCE_REGISTRY" "$registry"
   # Every further TAO's pair is deployed through EBSI's Proxy Factory, and recognised by it.
   factory="$(jq -r '.ebsi.ProxyFactory.contractAddress // empty' "$ROOT/contracts/deployments/besu-ebsi.json" 2>/dev/null || true)"
   [ -n "$factory" ] || fail "No ProxyFactory address in contracts/deployments/besu-ebsi.json"
   set_env_value "$ROOT/infra/.env" "PLR_PROXY_FACTORY" "$factory"
   set_env_value "$ROOT/holder-wallet/.env" "EBSI_PROXY_FACTORY" "$factory"
   printf '%s\n' "$(contract_sources_hash)" > "$RUN_DIR/governance-source.sha256"
-  ok "certificate registry: $registry, governance: $governance"
+  ok "licence registry: $registry, governance: $governance"
 }
 
 http_ok() {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { Contract } from 'ethers';
+import { Contract, type HDNodeWallet, type Wallet } from 'ethers';
 import { auditedLedgerSigner } from '../../keys/ledger-signing.ts';
 import { consoleLedger } from '../console-ledger.ts';
 import { postgresConsoleGovernance } from '../console-governance.ts';
@@ -10,11 +10,7 @@ import { postgresGovernanceDelivery } from '../delivery.ts';
 import { postgresEmergencyDelivery } from '../emergency-delivery.ts';
 import { emergencyLedger } from '../emergency-ledger.ts';
 import { hashPassword } from '../../identity/auth/passwords.ts';
-import {
-  certificateIdHash,
-  certificateStatusKey,
-  issuanceProtection,
-} from '../../issuance/protection.ts';
+import { licenceIdHash, licenceStatusKey, issuanceProtection } from '../../issuance/protection.ts';
 import { REGISTRY_ABI } from '../../../shared/governance-contract.ts';
 import { testLedger, type TestPolicy } from './ledger.ts';
 
@@ -22,11 +18,12 @@ import { testLedger, type TestPolicy } from './ledger.ts';
 export const lifecyclePassword = 'Q7!Vx2#Bm9@Kp4$Zs8%Fj6&Wy3';
 
 /**
- * Create real PostgreSQL lifecycle data, and a TI of its own on the test ledger's certificate
- * registry and governance contract, with one collected certificate recorded.
+ * Create real PostgreSQL lifecycle data, and a TI of its own on the test ledger's licence
+ * registry and governance contract, with one collected licence recorded.
  * @param prefix - Synthetic account namespace, stable for browser login.
  * @param database - Optional isolated pool owned and closed by this fixture.
- * @param options - Optional policies, cosigners and proposal lifetime for the fixture's TI.
+ * @param options - Optional policies, cosigners and proposal lifetime for the fixture's TI, and the
+ * keys this installation holds for cosigner DIDs (a TAO's or the root's ledger key).
  * @returns Domain adapters, the TI's local EC role keys, public IDs and cleanup.
  * @throws Assertion, database, ledger or crypto errors.
  * @remarks Real EC Wallet keys substitute KMS here; audited one-time transaction checks remain real.
@@ -38,6 +35,7 @@ export async function lifecycleFixture(
     policies?: TestPolicy[];
     proposalTtl?: number;
     cosigners?: { did: string; role: number }[];
+    cosignerKeys?: Record<string, Wallet | HDNodeWallet>;
   } = {},
 ) {
   assert.equal(process.env.PGDATABASE, 'atest_back_office_test');
@@ -64,13 +62,13 @@ export async function lifecycleFixture(
   ) as Record<'A' | 'B', ReturnType<typeof auditedLedgerSigner>>;
   const organizations = [randomUUID(), randomUUID(), randomUUID()];
   const schema = randomUUID();
-  const certificate = randomUUID();
-  const credential = 'urn:uuid:' + certificate;
+  const licence = randomUUID();
+  const credential = 'urn:uuid:' + licence;
   const registered = 'urn:uuid:' + randomUUID();
   const did = ti.did;
   const protection = issuanceProtection(Buffer.alloc(32, 71));
   // The record's key: the TI and the collected credential's id; the hash of that credential.
-  const statusKey = '0x' + certificateStatusKey(did, credential).toString('hex');
+  const statusKey = '0x' + licenceStatusKey(did, credential).toString('hex');
   const credentialHash = randomBytes(32);
   const accounts: Record<string, number> = {};
   const password = await hashPassword(lifecyclePassword);
@@ -127,7 +125,7 @@ export async function lifecycleFixture(
     `INSERT INTO registered_licences(id,credential_id,registered_id,issuer_id,issuer_did,schema_id,schema_version,licence_number,status_key,credential_hash,private_data,created_by,ledger_registered_at)
     VALUES($1,$2,$3,$4,$5,$6,1,'STAGE5',$7,$8,$9,$10,now())`,
     [
-      certificate,
+      licence,
       credential,
       registered,
       organizations[2],
@@ -135,7 +133,7 @@ export async function lifecycleFixture(
       schema,
       Buffer.from(statusKey.slice(2), 'hex'),
       credentialHash,
-      protection.seal(certificate, {
+      protection.seal(licence, {
         holder_reference: 'private-stage5-holder',
         claims: { licenceNumber: 'STAGE5', certificationBody: 'Lifecycle TI' },
       }),
@@ -144,12 +142,12 @@ export async function lifecycleFixture(
   );
   await database.query(
     "INSERT INTO credential_tokens(token_digest,licence_id,nonce,expires_at,redeemed_at) VALUES($1,$2,'stage5',now(),now())",
-    [Buffer.from(randomUUID().replaceAll('-', '').repeat(2), 'hex'), certificate],
+    [Buffer.from(randomUUID().replaceAll('-', '').repeat(2), 'hex'), licence],
   );
   // Recorded by the TI's key, as collection records it.
   await (
     await new Contract(network.registry, REGISTRY_ABI, keys[0]).registerCertificate(
-      '0x' + certificateIdHash(credential).toString('hex'),
+      '0x' + licenceIdHash(credential).toString('hex'),
       did,
       0,
       0,
@@ -177,19 +175,38 @@ export async function lifecycleFixture(
     }),
     protection,
   );
+  // A cosigner's key is held here for a DID only while a TAO or the root of this installation has it.
+  const cosignerSigners = Object.fromEntries(
+    Object.entries(options.cosignerKeys ?? {}).map(([cosignerDid, key]) => [
+      cosignerDid,
+      auditedLedgerSigner(database, key, {
+        keyId: prefix + '-key-' + key.address,
+        purpose: 'ledger_transactions',
+        chainId,
+        deployment,
+      }),
+    ]),
+  );
   const ledger = consoleLedger({
     chainId,
     address,
     registry: network.registry,
     provider: network.provider,
     signersFor: async (_issuer, role) => signers[role],
+    cosignerSigner: async (cosignerDid) => {
+      const { rowCount } = await database.query(
+        "SELECT 1 FROM accredited_organizations WHERE did=$1 AND kind IN ('tao','rtao')",
+        [cosignerDid],
+      );
+      return rowCount ? cosignerSigners[cosignerDid] : undefined;
+    },
   });
   const governance = postgresConsoleGovernance(database, { ledger });
   return {
     database,
     accounts,
     organizations,
-    certificate,
+    licence,
     credential,
     registered,
     did,
@@ -214,7 +231,7 @@ export async function lifecycleFixture(
     async retry() {
       await database.query(
         'UPDATE licence_status_proposals SET delivery_attempted_at=NULL WHERE licence_id=$1',
-        [certificate],
+        [licence],
       );
     },
     /**
@@ -225,17 +242,15 @@ export async function lifecycleFixture(
     async close() {
       try {
         await database.query('DELETE FROM licence_emergency_suspensions WHERE licence_id=$1', [
-          certificate,
+          licence,
         ]);
         await database.query(
           'DELETE FROM organization_case_cancellations WHERE proposal_id IN (SELECT id FROM licence_status_proposals WHERE licence_id=$1)',
-          [certificate],
+          [licence],
         );
-        await database.query('DELETE FROM supervisor_requests WHERE licence_id=$1', [certificate]);
-        await database.query('DELETE FROM licence_status_proposals WHERE licence_id=$1', [
-          certificate,
-        ]);
-        await database.query('DELETE FROM registered_licences WHERE id=$1', [certificate]);
+        await database.query('DELETE FROM supervisor_requests WHERE licence_id=$1', [licence]);
+        await database.query('DELETE FROM licence_status_proposals WHERE licence_id=$1', [licence]);
+        await database.query('DELETE FROM registered_licences WHERE id=$1', [licence]);
         await database.query('DELETE FROM accredited_organizations WHERE id=ANY($1::uuid[])', [
           organizations,
         ]);

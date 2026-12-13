@@ -9,22 +9,22 @@ import { backendRequest, ONBOARDING_TIMEOUT_MS } from './client.ts';
  * @returns The existing issuer schemas, current fields and organization defaults.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
-export function certificateScheme() {
-  return backendRequest('/registry/certificate-scheme/');
+export function licenceScheme() {
+  return backendRequest('/registry/licence-scheme/');
 }
 
 /**
- * Ask for a certificate to be issued, the way a certification body does.
+ * Ask for a licence to be issued, the way a certification body does.
  *
- * Registers the certificate with its attributes in the back-office, under its
+ * Registers the licence with its attributes in the back-office, under its
  * number (once per TI), and returns an OID4VCI offer that issues exactly it.
- * The number stays in the back-office: the record on the certificate registry
+ * The number stays in the back-office: the record on the licence registry
  * is keyed by the TI's DID and a hash of the credential's random id (D36).
  * @param payload - Existing JSON payload required by the selected backend endpoint.
- * @returns The existing certificate identifier, holder offer URI, PIN and offer expiry.
+ * @returns The existing licence identifier, holder offer URI, PIN and offer expiry.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
-export function issueCertificate(payload) {
+export function issueLicence(payload) {
   // A TI's first offer may onboard it in EBSI first (its DID, keys, accreditation and its setup
   // on the governance contract), which takes far longer than an ordinary request.
   return backendRequest('/registry/issue/', {

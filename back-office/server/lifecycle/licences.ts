@@ -1,7 +1,7 @@
 import { IssuanceError } from '../issuance/claims.ts';
 import {
-  certificateOrganizations,
-  certificateReaderAccess,
+  licenceOrganizations,
+  licenceReaderAccess,
   statusManagerAccess,
   emergencyAccess,
   pendingEmergency,
@@ -28,23 +28,23 @@ function bounded(input: string | null, fallback: number, lower: number, upper: n
 }
 
 const scoped = `
-  FROM registered_licences c ${certificateOrganizations}
+  FROM registered_licences c ${licenceOrganizations}
   LEFT JOIN credential_tokens token ON token.licence_id = c.id
-  WHERE (${certificateReaderAccess})
+  WHERE (${licenceReaderAccess})
 `;
 
 /** Committed registry lifecycle state; verification separately observes the ledger. */
-type CertificateState = 'active' | 'suspended' | 'revoked' | 'unknown';
+type LicenceState = 'active' | 'suspended' | 'revoked' | 'unknown';
 
-/** Database projection used to build an authorized certificate registry response. */
-interface CertificateListRow {
+/** Database projection used to build an authorized licence registry response. */
+interface LicenceListRow {
   credential_id: string;
   registered_id: string | null;
   holder_reference: string;
   reference: string;
   certification_body: string;
-  state: CertificateState;
-  effective_state: CertificateState | 'expired';
+  state: LicenceState;
+  effective_state: LicenceState | 'expired';
   issued_at: Date;
   valid_until: Date | null;
   collected: boolean;
@@ -65,14 +65,14 @@ interface CertificateListRow {
 }
 
 /**
- * Create a scoped certificate registry reader with private reference decryption.
+ * Create a scoped licence registry reader with private reference decryption.
  *
  * @param database - PostgreSQL pool.
  * @param protection - Protection used to decrypt stored references.
  * @param options - Captured lifecycle execution mode; registry reads retain local state in either mode.
  * @returns An actor/query reader returning rows, summary counts, pagination and unreadable count.
  */
-export function postgresCertificateList(
+export function postgresLicenceList(
   database: Pool,
   protection: Protection,
   options: { governanceEnabled?: boolean } = {},
@@ -80,14 +80,14 @@ export function postgresCertificateList(
   void options;
   const displayedStates = 'c.local_standing';
   /**
-   * Read only authorized certificates, decrypt references and apply scoped search/pagination.
+   * Read only authorized licences, decrypt references and apply scoped search/pagination.
    *
    * @param accountId - Current operator account ID.
    * @param query - Search, standing filter, limit and offset.
-   * @returns Visible certificate rows, summary counts, pagination and unreadable count.
+   * @returns Visible licence rows, summary counts, pagination and unreadable count.
    * @throws Database errors; individual decryption failures are counted and omitted.
    */
-  async function listCertificates(accountId: number, query: URLSearchParams) {
+  async function listLicences(accountId: number, query: URLSearchParams) {
     const limit = bounded(query.get('limit'), 100, 1, 500);
     const offset = bounded(query.get('offset'), 0, 0, Number.MAX_SAFE_INTEGER - 500);
     const filter = query.get('state') || null;
@@ -110,7 +110,7 @@ export function postgresCertificateList(
       `,
         [accountId],
       );
-      const results: CertificateListRow[] = [];
+      const results: LicenceListRow[] = [];
       let unreadable = 0;
       let total = 0;
       if (!term) {
@@ -204,7 +204,7 @@ export function postgresCertificateList(
             issued_at: row.created_at,
             valid_until: row.valid_until,
             collected: row.collected,
-            // An issuer without accreditation lowers trust, never raises it: its certificates are
+            // An issuer without accreditation lowers trust, never raises it: its licences are
             // still suspended and revoked, not reinstated.
             allowed_actions: statusActions(row.state).filter(
               (action) => action !== 'reinstate' || !row.issuer_unaccredited,
@@ -228,5 +228,5 @@ export function postgresCertificateList(
       };
     });
   }
-  return listCertificates;
+  return listLicences;
 }

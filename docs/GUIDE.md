@@ -55,7 +55,7 @@ GOVERNANCE_TAO_DID=did:ebsi:zmQaJTYt1ftvnjrwxWpPDUX \
 The first deployment puts EBSI's registries (DID, issuers, schemas, timestamp,
 policies) on the chain and records them in the ignored
 `contracts/deployments/besu-ebsi.json`; the development EBSI service serves its
-Core API v1 over them. The second deploys the certificate registry and its
+Core API v1 over them. The second deploys the licence registry and its
 governance for the development TAO and records both addresses in
 `contracts/deployments/besu.json`. Keep the `CertificateRegistry` and
 `CertificateGovernance` addresses for the next step. Deployment uses the local
@@ -81,8 +81,8 @@ cd ../infra
 Edit `infra/.env` before continuing:
 
 ```dotenv
-PLR_GOVERNANCE_CONTRACT=0xCertificateGovernanceAddress
-PLR_CERTIFICATE_REGISTRY=0xCertificateRegistryAddress
+PLR_GOVERNANCE_CONTRACT=0xLicenceGovernanceAddress
+PLR_LICENCE_REGISTRY=0xLicenceRegistryAddress
 PLR_PUBLIC_HOST=your-device-reachable-host
 ```
 
@@ -134,10 +134,10 @@ to generate replacement material for that database.
 
 The same `./bootstrap.sh` waits for migrations and healthy dependencies, then:
 
-- Creates `supervisor`, `mirri`, `alice` and `bob` with the configured initial
+- Creates `supervisor`, `tao`, `alice` and `bob` with the configured initial
   `PLR_DEV_PASSWORD` (default **`Atest-2026!Demo`**).
-- Creates NBÚ (RootTAO/supervisor) → MIRRI (TAO/mirri) → STU FIIT (TI/alice), with
-  one-year TI accreditation and delegated certificate schema.
+- Creates RTAO Entity (RootTAO/supervisor) → TAO Entity (TAO/tao) → STU FIIT (TI/alice), with
+  one-year TI accreditation and delegated licence schema.
 - Registers `CybersecurityManagerLicence` in the development Trusted Schemas
   Registry as its Support Office (`zPlrCybersecurityManagerV4`, the same document as `schemas/cybersecurity-manager-licence/2.0.0`, all 19 attributes
   with their titles and defaults) and reads it back, as the back-office does with
@@ -150,18 +150,18 @@ The same `./bootstrap.sh` waits for migrations and healthy dependencies, then:
   DID, is appointed by it, lists the back-office's KMS keys (each TI's own A and B
   governance keys among them) in its DID document, and stores the accreditation it
   was issued in the Trusted Issuers Registry.
-- Hands the certificate registry and its governance to the TAO's KMS key, which sets
+- Hands the licence registry and its governance to the TAO's KMS key, which sets
   each TI up on them with its A and B keys and the supervisory authority's DID as
   cosigner C, whose keys stay outside the installation.
 - Checks actual KMS key availability, exact ledger chain/roles and an unknown
-  certificate's standing before reporting success.
+  licence's standing before reporting success.
 
 | Account      | Ready-to-use role                                       |
 | ------------ | ------------------------------------------------------- |
 | `alice`      | TI issuer, status manager, verifier and governance A    |
 | `bob`        | Independent status manager, verifier and governance B   |
 | `supervisor` | RootTAO, auditor and initial full account administrator |
-| `mirri`      | TAO selecting and managing its TIs                      |
+| `tao`        | TAO selecting and managing its TIs                      |
 
 The default development password satisfies the [account password policy](../back-office/docs/password-policy.md);
 weak-password checks are not bypassed. Only `supervisor` needs full staff/
@@ -183,7 +183,7 @@ DID Registry first; the development registries do not create one for it.
    Trusted Issuers Registry (an `issuers-registry:invite` token, then
    `setAttributeData`).
 4. **Skontrolovať v EBSI** confirms both. For a TAO, the back-office then deploys its
-   own certificate registry and governance contract through EBSI's Proxy Factory (the
+   own licence registry and governance contract through EBSI's Proxy Factory (the
    RootTAO deploys; the TAO's key owns them), and the TAO can appoint TIs. A TI is set
    up on its TAO's governance contract and can then issue; its licences are recorded
    in its TAO's registry.
@@ -265,7 +265,7 @@ host/deployment:
 ```dotenv
 BACKOFFICE_URL=http://<PLR_PUBLIC_HOST>:8000
 EBSI_URL=http://<PLR_PUBLIC_HOST>:8090
-CERTIFICATE_REGISTRY=0xCertificateRegistryAddress
+LICENCE_REGISTRY=0xLicenceRegistryAddress
 # EBSI's Proxy Factory: the Wallet recognises each TAO's registry by it.
 EBSI_PROXY_FACTORY=0xProxyFactoryAddress
 LEDGER_CHAIN_ID=1337

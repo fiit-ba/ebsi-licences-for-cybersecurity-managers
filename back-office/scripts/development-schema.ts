@@ -1,7 +1,7 @@
 import { registrySchemaFiles } from '../server/schemas/ebsi-schemas.ts';
 
 /**
- * The development installation's certificate schema, as the development Support Office registers
+ * The development installation's licence schema, as the development Support Office registers
  * it in the Trusted Schemas Registry: the same document as is registered on EBSI's pilot
  * (`/schemas/cybersecurity-manager-licence/2.0.0`), extending EBSI's Verifiable Attestation. The
  * back-office reads it from there (`PLR_TSR_SCHEMAS`), like any schema on EBSI. V3 was version
@@ -9,7 +9,7 @@ import { registrySchemaFiles } from '../server/schemas/ebsi-schemas.ts';
  */
 export const developmentSchemaId = 'zPlrCybersecurityManagerV4';
 
-/** The certificate type the schema is for. */
+/** The licence type the schema is for. */
 export const developmentCredentialType = 'CybersecurityManagerLicence';
 
 /** The JSON Schema registered under {@link developmentSchemaId}. */

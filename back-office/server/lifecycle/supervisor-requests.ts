@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
-import { maxReasonCharacters } from '../../shared/certificate-status.ts';
+import { maxReasonCharacters } from '../../shared/licence-status.ts';
 import { transaction } from '../adapters/transaction.ts';
 import { appendAudit } from '../audit/journal.ts';
 import { IssuanceError } from '../issuance/claims.ts';
@@ -132,13 +132,13 @@ export function postgresSupervisorRequests(
            WHERE credential_id = $1 OR registered_id = $1`,
           [credentialId],
         );
-        if (!licence) throw new IssuanceError(404, 'UnknownCertificate', 'Unknown certificate.');
+        if (!licence) throw new IssuanceError(404, 'UnknownLicence', 'Unknown licence.');
         await lockIssuerChain(client, licence.issuer_id);
         if (!statusActions(licence.local_standing).includes(action))
           throw new IssuanceError(
             409,
             'NotAllowed',
-            `A ${action} does not change a ${licence.local_standing} certificate.`,
+            `A ${action} does not change a ${licence.local_standing} licence.`,
           );
         const stored = await storeReason(reason, note, randomBytes(32), options.protection);
         const {
@@ -161,7 +161,7 @@ export function postgresSupervisorRequests(
           throw new IssuanceError(
             409,
             'RequestOpen',
-            'The TI has an open request for this certificate.',
+            'The TI has an open request for this licence.',
           );
         await appendAudit(client, {
           event: 'status.supervisor_requested',
@@ -200,7 +200,8 @@ export function postgresSupervisorRequests(
     async list(actor: number) {
       const { rows } = await database.query(
         `SELECT r.id AS request_id, r.action, r.reason_code, r.reason_note, r.reason_salt, r.reason_hash,
-           c.credential_id, ti.name AS certification_body, requester.username AS requested_by,
+           c.credential_id, c.licence_number, ti.name AS certification_body,
+           requester.username AS requested_by,
            r.requested_at, r.answered_at, answerer.username AS answered_by, r.declined, r.answer_note,
            r.proposal_id, p.decision, p.onchain_proposal_id::text, p.onchain_state, p.applied_at,
            p.closed_at,

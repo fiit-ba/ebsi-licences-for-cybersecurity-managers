@@ -17,7 +17,7 @@ test('sign-in notices preserve organization scope, full counts and registry-wide
   const prefix = 'notifications-' + randomUUID();
   const accounts: number[] = [];
   const organizations: string[] = [];
-  const certificates: string[] = [];
+  const licences: string[] = [];
   const proposals: string[] = [];
   const schema = randomUUID();
   context.after(async () => {
@@ -26,7 +26,7 @@ test('sign-in notices preserve organization scope, full counts and registry-wide
         proposals,
       ]);
       await database.query('DELETE FROM registered_licences WHERE id = ANY($1::uuid[])', [
-        certificates,
+        licences,
       ]);
       await database.query('DELETE FROM accredited_organizations WHERE id = ANY($1::uuid[])', [
         organizations,
@@ -101,10 +101,10 @@ test('sign-in notices preserve organization scope, full counts and registry-wide
     [schema],
   );
   for (let index = 0; index < 13; index++) {
-    const certificate = randomUUID();
+    const licence = randomUUID();
     const proposal = randomUUID();
     const own = index < 12;
-    certificates.push(certificate);
+    licences.push(licence);
     proposals.push(proposal);
     const actor = own ? proposer : otherProposer;
     await database.query(
@@ -112,8 +112,8 @@ test('sign-in notices preserve organization scope, full counts and registry-wide
       (id, credential_id, issuer_id, issuer_did, schema_id, schema_version, licence_number, status_key, credential_hash, private_data, created_by, ledger_standing, ledger_observed_at)
       VALUES ($1,$2,$3,$4,$5,1,$6,$7,$8,$9,$10,'active',now())`,
       [
-        certificate,
-        'urn:uuid:' + certificate,
+        licence,
+        'urn:uuid:' + licence,
         organizations[own ? 3 : 4],
         'did:ebsi:z' + actor,
         schema,
@@ -131,7 +131,7 @@ test('sign-in notices preserve organization scope, full counts and registry-wide
       VALUES ($1,$2,'suspend','active','other','Private reason omitted from notices',$3,$4,$5,$6)`,
       [
         proposal,
-        certificate,
+        licence,
         reasonSalt,
         reasonCommitment('other', 'Private reason omitted from notices', reasonSalt),
         actor,

@@ -16,7 +16,7 @@ test('organization withdrawal preserves independent revocations and retries TIR,
   const suffix = randomUUID();
   const accounts: number[] = [];
   const organizations: string[] = [];
-  const certificates: string[] = [];
+  const licences: string[] = [];
   const schema = (
     await database.query(
       'INSERT INTO licence_schemas(credential_type,name_sk) VALUES($1,$1) RETURNING id',
@@ -27,15 +27,13 @@ test('organization withdrawal preserves independent revocations and retries TIR,
     try {
       await database.query(
         'DELETE FROM licence_status_proposals WHERE licence_id=ANY($1::uuid[])',
-        [certificates],
+        [licences],
       );
       await database.query(
         'DELETE FROM licence_emergency_suspensions WHERE licence_id=ANY($1::uuid[])',
-        [certificates],
+        [licences],
       );
-      await database.query('DELETE FROM registered_licences WHERE id=ANY($1::uuid[])', [
-        certificates,
-      ]);
+      await database.query('DELETE FROM registered_licences WHERE id=ANY($1::uuid[])', [licences]);
       await database.query(
         'DELETE FROM accreditation_withdrawals WHERE revoked_organization_id=ANY($1::uuid[])',
         [organizations],
@@ -90,7 +88,7 @@ test('organization withdrawal preserves independent revocations and retries TIR,
   );
   for (let i = 0; i < 3; i++) {
     const id = randomUUID();
-    certificates.push(id);
+    licences.push(id);
     await database.query(
       `INSERT INTO registered_licences(id,credential_id,issuer_id,issuer_did,schema_id,schema_version,licence_number,status_key,credential_hash,private_data,created_by)
       VALUES($1,$2,$3,$4,$5,1,$6,$7,$8,$9,$10)`,
@@ -110,13 +108,13 @@ test('organization withdrawal preserves independent revocations and retries TIR,
   }
   const proposals = postgresStatusProposals(database, { governanceEnabled: false });
   const retained = await proposals.propose(actor, {
-    credential_id: 'urn:uuid:' + certificates[0],
+    credential_id: 'urn:uuid:' + licences[0],
     action: 'revoke',
     reason_code: 'other',
     reason_note: 'original decision',
   });
   const superseded = await proposals.propose(actor, {
-    credential_id: 'urn:uuid:' + certificates[1],
+    credential_id: 'urn:uuid:' + licences[1],
     action: 'suspend',
     reason_code: 'other',
     reason_note: 'superseded',
@@ -179,8 +177,8 @@ test('organization withdrawal preserves independent revocations and retries TIR,
   );
 
   // A lost old reinstatement response is reconciled after its earlier emergency
-  // was delivered. The certificate must receive a fresh protective request.
-  const old = certificates[2];
+  // was delivered. The licence must receive a fresh protective request.
+  const old = licences[2];
   const original = (
     await database.query('SELECT * FROM licence_status_proposals WHERE licence_id=$1', [old])
   ).rows[0];

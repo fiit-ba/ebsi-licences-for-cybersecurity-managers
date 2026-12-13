@@ -3,7 +3,7 @@
 // ("CybersecurityManagerLicence", "certificationBody"). A claim is named by
 // its schema in the Trusted Schemas Registry (domain/credentials/schemaCatalog.ts),
 // in the schema's own words: the wallet keeps no names of its own for a
-// certificate's attributes, as the registry gains schemas the wallet was built
+// licence's attributes, as the registry gains schemas the wallet was built
 // without. Only the fields every credential has are named here. A name missing
 // everywhere is shown with its words spaced out.
 
@@ -29,7 +29,7 @@ const TYPE_NAMES: Names = {
   BitstringStatusListCredential: { sk: 'Zoznam stavov dokladov', en: 'Credential status list' },
 }
 
-// The fields every credential has, shown after the certificate's own attributes.
+// The fields every credential has, shown after the licence's own attributes.
 const CLAIM_LABELS: Names = {
   id: { sk: 'Identifikátor držiteľa', en: 'Holder identifier' },
   validFrom: { sk: 'Platný od', en: 'Valid from' },
@@ -54,13 +54,11 @@ export const credentialTypeName = (type: string): string => named(TYPE_NAMES, ty
 /** Types every W3C credential carries, which say nothing of what this one is. */
 const GENERIC_TYPES = ['VerifiableCredential', 'VerifiableAttestation']
 
-/** The types that say what a certificate is. */
-export const certificateTypes = (types: string[] = []): string[] =>
-  types.filter((type) => !GENERIC_TYPES.includes(type))
+/** The types that say what a licence is. */
+export const licenceTypes = (types: string[] = []): string[] => types.filter((type) => !GENERIC_TYPES.includes(type))
 
 /** Those types by name, in the holder's language. */
-export const certificateTypeNames = (types: string[] = []): string =>
-  certificateTypes(types).map(credentialTypeName).join(', ')
+export const licenceTypeNames = (types: string[] = []): string => licenceTypes(types).map(credentialTypeName).join(', ')
 
 export const claimLabel = (key: string): string => named(CLAIM_LABELS, key, schemaClaimLabel(key))
 

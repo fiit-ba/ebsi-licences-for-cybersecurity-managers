@@ -3,18 +3,19 @@ import localeSK from '@features/presentations/screens/Present/i18n/sk'
 const localeEN: typeof localeSK = {
   TITLE: 'Present a license',
   INTRO:
-    'Show this QR code to the verifier. They connect straight to your phone over the Wi-Fi and ask for the license. They see it only once you confirm.',
+    'Show this QR code to the verifier. They connect to your phone — straight over the Wi-Fi, or else through the back-office, which passes on only encrypted messages — and ask for the license. They see it only once you confirm.',
   STARTING: 'Opening the exchange…',
   WAITING: 'Waiting for the verifier…',
   QR_UNTIL: 'The QR code is valid until {{time}}.',
   QR_LABEL: 'QR code to present a license',
-  NO_WIFI: 'The phone is not on a Wi-Fi network. The verifier connects to it on the same network.',
+  NO_WIFI:
+    "The phone is not on a Wi-Fi network and the back-office can't be reached. The verifier connects to the phone on the same network or through the back-office.",
   ERROR_OPEN: 'The exchange could not be opened',
   REQUEST_TITLE: 'Request for a license',
   REQUEST_FROM: 'Asked by: {{name}}',
   UNNAMED_VERIFIER: 'an unnamed verifier',
   REASON: 'Purpose: {{reason}}',
-  CERTIFICATE: 'License',
+  LICENCE: 'License',
   ALWAYS: 'Always shared',
   ALWAYS_HINT:
     "The verifier checks the license in EBSI's registries and its record on the contract by these, so they are always shared.",
@@ -43,8 +44,8 @@ const localeEN: typeof localeSK = {
   WHOLE_HINT:
     "The issuer signed this license as a whole, before selective sharing, so it cannot be shared in part. The verifier receives all of this. Your wallet's DID goes nowhere.",
   OWN_DID: "This license is issued to your wallet's DID, which is never shared. Ask the issuer to issue it again.",
-  NOT_IN_CERTIFICATE: 'not in the license',
-  NO_CERTIFICATE: 'You hold no valid license of the kind the verifier asks for. You can only decline the request.',
+  NOT_IN_LICENCE: 'not in the license',
+  NO_LICENCE: 'You hold no valid license of the kind the verifier asks for. You can only decline the request.',
   PIN: 'Wallet PIN',
   WRONG_PIN: 'Wrong PIN',
   SHARE: 'Share the license',

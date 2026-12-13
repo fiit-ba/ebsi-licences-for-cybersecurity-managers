@@ -550,7 +550,7 @@ export function postgresOrganizationOnboarding(
             );
         }
         if (organization.kind === 'tao' && publication.contracts) {
-          // The TAO's own certificate registry and governance contract, for its TIs.
+          // The TAO's own licence registry and governance contract, for its TIs.
           try {
             await publication.contracts.ensure(id);
           } catch (error) {

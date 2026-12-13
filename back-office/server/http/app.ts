@@ -52,6 +52,7 @@ function clientGone(error: unknown) {
 export function backOfficeServer(options: BackOfficeServerOptions) {
   const {
     walletBackups,
+    exchangeRelay = undefined,
     accounts,
     tokens,
     passwordRecovery,
@@ -65,7 +66,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
     presentations = undefined,
     verification,
     consoleVerifierName = 'Atest · Register odbornej spôsobilosti',
-    listCertificates = undefined,
+    listLicences = undefined,
     notifications = undefined,
     statusProposals = undefined,
     emergencySuspend = undefined,
@@ -100,6 +101,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
       request.url = request.url.slice('/api-backend'.length);
     const path = request.url!.split('?')[0];
     if (walletBackups && (await walletBackups(request, response, path))) return;
+    if (exchangeRelay && (await exchangeRelay(request, response, path))) return;
     if (
       passwordRecovery &&
       request.method === 'POST' &&
@@ -312,8 +314,8 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
       accreditation && path === '/registry/accreditation/' && request.method === 'GET';
     const listSchemas =
       registrySchemas && path === '/registry/schemas/' && request.method === 'GET';
-    const certificateScheme =
-      issuanceSchemes && path === '/registry/certificate-scheme/' && request.method === 'GET';
+    const licenceScheme =
+      issuanceSchemes && path === '/registry/licence-scheme/' && request.method === 'GET';
     const issue = issuer && path === '/registry/issue/' && request.method === 'POST';
     const reoffer = issuer && path === '/registry/reoffer/' && request.method === 'POST';
     const presentationOffer =
@@ -326,8 +328,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
       request.method === 'GET';
     const presentationExchange =
       verification && path === '/registry/presentation-exchange/' && request.method === 'POST';
-    const certificates =
-      listCertificates && path === '/registry/certificates/' && request.method === 'GET';
+    const licences = listLicences && path === '/registry/licences/' && request.method === 'GET';
     const proposals =
       statusProposals && path === '/registry/proposals/' && request.method === 'GET';
     const propose = statusProposals && path === '/registry/propose/' && request.method === 'POST';
@@ -338,7 +339,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
       emergencySuspend && request.method === 'POST' && path === '/registry/emergency-suspend/';
     const auditLog = audit && request.method === 'GET' && path === '/registry/audit/';
     const governanceRoute =
-      governance && /^\/registry\/governance\/(roles|vote|admin|admin\/check|sync)\/$/.exec(path);
+      governance && /^\/registry\/governance\/(roles|vote|admin|admin\/check)\/$/.exec(path);
     const oversightRoute = oversight?.owns(request.method, path);
     const anchors = listAnchors && request.method === 'GET' && path === '/registry/anchors/';
     const auditDisclosure =
@@ -363,8 +364,8 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
       ebsiAccreditation ||
       accreditationState ||
       listSchemas ||
-      certificateScheme ||
-      certificates ||
+      licenceScheme ||
+      licences ||
       issue ||
       reoffer ||
       presentationOffer ||
@@ -406,9 +407,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
           }
           if (operation === 'admin')
             return send(response, 200, await governance!.admin(account.id, input.body));
-          if (operation === 'admin/check')
-            return send(response, 200, await governance!.check(input.body));
-          return send(response, 200, await governance!.sync(input.body));
+          return send(response, 200, await governance!.check(input.body));
         }
         return send(response, 405, { detail: 'Method not allowed.' });
       }
@@ -558,7 +557,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
           await statusProposals!.decide(account.id, input.body.proposal_id, decision!),
         );
       }
-      if (certificates) {
+      if (licences) {
         const roles = ['plr_issuer', 'plr_status_manager', 'plr_auditor', 'plr_tao', 'plr_rtao'];
         if (!roles.some((role) => account.roles.includes(role))) {
           return send(response, 403, {
@@ -568,7 +567,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
           });
         }
         const query = new URL(request.url!, 'http://back-office.invalid').searchParams;
-        return send(response, 200, await listCertificates!(account.id, query));
+        return send(response, 200, await listLicences!(account.id, query));
       }
       if (presentationOffer || presentationResult || presentationExchange) {
         if (!account.roles.includes('plr_verifier')) {
@@ -626,7 +625,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
           return send(response, 200, await issuer!.registration.reoffer(account.id, input.body));
         return send(response, 201, await issuer!.registration.register(account.id, input.body));
       }
-      if (certificateScheme)
+      if (licenceScheme)
         return send(response, 200, await issuanceScheme(account, issuanceSchemes!));
       if (accreditationState) {
         const refresh =
@@ -682,7 +681,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
             : 'governance'
           : null,
         capabilities: {
-          certificates: Boolean(listCertificates),
+          licences: Boolean(listLicences),
           issuance: Boolean(issuer),
           verification: Boolean(presentations || verification),
           status_management: Boolean(statusProposals),

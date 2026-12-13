@@ -28,10 +28,9 @@ const result = await build({
     'import.meta.env': JSON.stringify({
       DEV: false,
       VITE_GOVERNANCE_CONTRACT: environment.VITE_GOVERNANCE_CONTRACT ?? '',
-      VITE_LEDGER_CHAIN_ID: environment.VITE_LEDGER_CHAIN_ID ?? '1337',
       VITE_LEDGER_NAME: environment.VITE_LEDGER_NAME ?? '',
+      VITE_LEDGER_EXPLORER: environment.VITE_LEDGER_EXPLORER ?? '',
       VITE_LEDGER_RPC: environment.VITE_LEDGER_RPC ?? '',
-      VITE_LEDGER_WALLET_RPC: environment.VITE_LEDGER_WALLET_RPC ?? '',
     }),
   },
 });

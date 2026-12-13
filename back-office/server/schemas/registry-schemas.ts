@@ -4,7 +4,7 @@ import type { SchemaField } from './types.ts';
 import { appendAudit } from '../audit/journal.ts';
 import { transaction } from '../adapters/transaction.ts';
 
-/** Types the trust chain and the W3C data model use themselves; never a certificate's. */
+/** Types the trust chain and the W3C data model use themselves; never a licence's. */
 const reservedTypes = new Set([
   'VerifiableCredential',
   'VerifiableAttestation',
@@ -19,7 +19,7 @@ const reservedTypes = new Set([
 ]);
 const datePattern = '^[0-9]{4}-[0-9]{2}-[0-9]{2}$';
 
-/** A certificate schema as the Trusted Schemas Registry holds it. */
+/** A licence schema as the Trusted Schemas Registry holds it. */
 export interface RegistrySchema {
   /** Its id in the registry. */
   id: string;
@@ -52,7 +52,7 @@ function annotation(value: unknown, max: number) {
 }
 
 /**
- * Read a certificate schema from its registry document.
+ * Read a licence schema from its registry document.
  *
  * The credential type is the one `properties.type` must contain (`contains.const`). Each property
  * of `credentialSubject` but `id` is an attribute: `type: integer` a number, a `string` with
@@ -79,7 +79,7 @@ export function registrySchema(id: string, document: Record<string, unknown>): R
     isObject(type?.contains) && typeof type.contains.const === 'string' ? type.contains.const : '';
   if (!/^[A-Za-z][A-Za-z0-9]{0,100}$/.test(credentialType) || reservedTypes.has(credentialType))
     throw new RegistrySchemaError(
-      `The schema ${id} names no certificate type in properties.type.contains.const.`,
+      `The schema ${id} names no licence type in properties.type.contains.const.`,
     );
   const subject = property('credentialSubject');
   const required = new Set(Array.isArray(subject?.required) ? subject.required : []);
@@ -148,12 +148,12 @@ interface SchemaOverviewRow {
 }
 
 /**
- * The certificate schemas this installation takes from EBSI's Trusted Schemas Registry.
+ * The licence schemas this installation takes from EBSI's Trusted Schemas Registry.
  *
  * Nobody defines a schema here: on EBSI the Support Office registers them. The installation
- * names the registry ids it uses (`PLR_TSR_SCHEMAS`); each is a version of the certificate type
+ * names the registry ids it uses (`PLR_TSR_SCHEMAS`); each is a version of the licence type
  * it names, later ids newer. A type none of whose ids is named any more is retired: no new
- * certificates of it, while those already issued keep their schema.
+ * licences of it, while those already issued keep their schema.
  * @param database - PostgreSQL pool.
  * @param registry - The configured Trusted Schemas Registry.
  * @param options - The registry ids, in order, and what to do when a version is added.

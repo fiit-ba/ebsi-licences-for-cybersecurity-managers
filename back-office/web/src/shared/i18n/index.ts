@@ -5,7 +5,7 @@
 // The console's languages: Slovak, the default, and English, since the
 // registry is meant to be international later.
 //
-// The Slovak text is the key (t('Vydať certifikát')), so the source reads as
+// The Slovak text is the key (t('Vydať licenciu')), so the source reads as
 // the page does and a string without a translation still shows in Slovak.
 // English lives in i18n/en.js. The active language is reactive in React and is
 // also readable by non-component helpers, so switching language does not reload
@@ -259,9 +259,9 @@ const SERVER: [RegExp, string][] = [
     /^Bidirectional control characters are not allowed\.$/,
     'Riadiace znaky smeru textu (napr. U+202E) nie sú povolené.',
   ],
-  // The trust chain and the certificate scheme (design decisions D15, D16).
-  [/^Only a TI selected by a TAO issues certificates\.$/, 'Vydávať môže len TI, ktorú vybral TAO.'],
-  [/^The certificate does not fit the certificate scheme\.?$/, 'Certifikát nezodpovedá schéme.'],
+  // The trust chain and the licence scheme (design decisions D15, D16).
+  [/^Only a TI selected by a TAO issues licences\.$/, 'Vydávať môže len TI, ktorú vybral TAO.'],
+  [/^The licence does not fit the licence scheme\.?$/, 'Licencia nezodpovedá schéme.'],
   // A TI's accreditation end (design decisions D23).
   [/^The TI's accreditation ended on (\S+)\.$/, 'Akreditácia TI skončila {1}.'],
   [
@@ -283,7 +283,7 @@ const SERVER: [RegExp, string][] = [
     /^A TI's accreditation is extended or ended by the TAO that selected it\.$/,
     'Akreditáciu TI predlžuje alebo ukončuje TAO, ktorý ho vybral.',
   ],
-  [/^Another TI issued this certificate\.$/, 'Tento certifikát vydal iný TI.'],
+  [/^Another TI issued this licence\.$/, 'Túto licenciu vydal iný TI.'],
   // Each TI an issuer of its own (design decisions D27).
   [
     /^The TI is not set up as an issuer in EBSI yet\.$/,
@@ -291,8 +291,8 @@ const SERVER: [RegExp, string][] = [
   ],
   // Who suspends at once (design decisions D25).
   [
-    /^Only the TI that issued this certificate, the TAO that selected that TI, or the RootTAO suspends it at once\.$/,
-    'Núdzovo pozastaviť tento certifikát môže len TI, ktorá ho vydala, TAO, ktorý túto TI vybral, alebo RootTAO.',
+    /^Only the TI that issued this licence, the TAO that selected that TI, or the RootTAO suspends it at once\.$/,
+    'Núdzovo pozastaviť túto licenciu môže len TI, ktorá ju vydala, TAO, ktorý túto TI vybral, alebo RootTAO.',
   ],
   // Revoking an organization's accreditation (design decisions D24).
   [
@@ -333,15 +333,15 @@ const SERVER: [RegExp, string][] = [
     /^Only the RootTAO selects TAOs, and only a TAO selects TIs\.$/,
     'TAO vyberá len RootTAO a TI len TAO.',
   ],
-  // Certificate schemas (design decisions D17).
+  // Licence schemas (design decisions D17).
   [/^Only schemas you hold can be handed on\.$/, 'Prideliť možno len schémy, ktoré sami máte.'],
   [
     /^An organization's schemas are set by the one that selected it\.$/,
     'Schémy organizácie mení len ten, kto ju vybral.',
   ],
-  [/^Only the RootTAO defines certificate schemas\.$/, 'Schémy určuje len RootTAO.'],
+  [/^Only the RootTAO defines licence schemas\.$/, 'Schémy určuje len RootTAO.'],
   [
-    /^This TI is not accredited to issue that certificate schema\.$/,
+    /^This TI is not accredited to issue that licence schema\.$/,
     'Táto TI nie je akreditovaná na vydávanie tejto schémy.',
   ],
   [/^The schema definition is not acceptable$/, 'Definícia schémy nie je prijateľná.'],
@@ -355,10 +355,10 @@ const SERVER: [RegExp, string][] = [
   ],
   [/^The registration was refused$/, 'Registrácia bola odmietnutá.'],
   [/^Unknown request$/, 'Neznáma žiadosť.'],
-  [/^Unknown certificate or purpose$/, 'Neznámy certifikát alebo účel.'],
-  [/^Unknown certificate$/, 'Neznámy certifikát.'],
+  [/^Unknown licence or purpose$/, 'Neznáma licencia alebo účel.'],
+  [/^Unknown licence$/, 'Neznáma licencia.'],
   [/^Unknown purpose (.+)$/, 'Neznámy účel {1}.'],
-  [/^The certificate has expired\.$/, 'Platnosť certifikátu uplynula.'],
+  [/^The licence has expired\.$/, 'Platnosť licencie uplynula.'],
   [/^Could not build the request$/, 'Žiadosť sa nepodarilo zostaviť.'],
   [
     /^No issuance flow is configured for this type$/,
@@ -380,14 +380,14 @@ const SERVER: [RegExp, string][] = [
   ],
   // Verification outcomes (back-office/server/verification/credential.ts).
   [
-    /^The certification body (.+) was not accredited when it issued the certificate$/,
-    'Certifikačný orgán {1} nemal v čase vydania certifikátu platnú akreditáciu.',
+    /^The certification body (.+) was not accredited when it issued the licence$/,
+    'Certifikačný orgán {1} nemal v čase vydania licencie platnú akreditáciu.',
   ],
   [/^The presentation did not pass verification$/, 'Prezentácia neprešla overením.'],
-  [/^The presentation carried no credential$/, 'Prezentácia neobsahovala žiadny certifikát.'],
+  [/^The presentation carried no credential$/, 'Prezentácia neobsahovala žiadnu licenciu.'],
   [
     /^The credential was issued to someone other than the presenter$/,
-    'Certifikát bol vydaný niekomu inému, než kto ho predložil.',
+    'Licencia bola vydaná niekomu inému, než kto ju predložil.',
   ],
   [/^(\S+#\S+) is not in (\S+?)'s DID document$/, 'Kľúč {1} nie je v DID dokumente {2}.'],
   [/^Signed with a key of another DID \((.+)\)$/, 'Podpísané kľúčom iného DID ({1}).'],
@@ -395,10 +395,10 @@ const SERVER: [RegExp, string][] = [
   [/^The signature names no key$/, 'Podpis neuvádza kľúč.'],
   [/^The JWS is invalid: (.+)$/, 'Podpísaný záznam (JWS) je neplatný: {1}'],
   [/^Not a compact JWS\.?$/, 'Nejde o podpísaný záznam (JWS).'],
-  [/^The JWT carries no vc claim$/, 'Záznam neobsahuje certifikát (vc).'],
+  [/^The JWT carries no vc claim$/, 'Záznam neobsahuje licenciu (vc).'],
   [/^Unsupported algorithm (.+)$/, 'Nepodporovaný algoritmus {1}.'],
-  [/^The credential names no issuer DID$/, 'Certifikát neuvádza DID vydavateľa.'],
-  [/^The credential names no schema$/, 'Certifikát neuvádza schému.'],
+  [/^The credential names no issuer DID$/, 'Licencia neuvádza DID vydavateľa.'],
+  [/^The credential names no schema$/, 'Licencia neuvádza schému.'],
   [/^Expired at (.+)$/, 'Platnosť uplynula {1}.'],
   [/^Valid from (.+)$/, 'Platný až od {1}.'],
   [/^Schema (\S+) could not be loaded$/, 'Schému {1} sa nepodarilo načítať.'],
@@ -433,35 +433,35 @@ const SERVER: [RegExp, string][] = [
   ],
   [/^Issued by (\S+), expected (\S+)$/, 'Vydal {1}, očakávaný vydavateľ je {2}.'],
   // The governance contract's record, the only source of truth about a
-  // certificate (design decisions D34, D36), what the holder disclosed, and the
+  // licence (design decisions D34, D36), what the holder disclosed, and the
   // holder's own exchange (D35).
   [
-    /^The TI has already issued a certificate with number (.+)\.$/,
-    'TI už vydala certifikát s číslom {1}.',
+    /^The TI has already issued a licence with number (.+)\.$/,
+    'TI už vydala licenciu s číslom {1}.',
   ],
-  [/^The certificate needs its number\.$/, 'Certifikát potrebuje číslo.'],
+  [/^The licence needs its number\.$/, 'Licencia potrebuje číslo.'],
   [
-    /^The credential names no record on the (?:governance contract|certificate registry)$/,
-    'Certifikát neuvádza svoj záznam v registri certifikátov.',
+    /^The credential names no record on the (?:governance contract|licence registry)$/,
+    'Licencia neuvádza svoj záznam v registri licencií.',
   ],
   [
-    /^No (?:governance contract|certificate registry) is configured here$/,
-    'Overovateľ nemá nastavený register certifikátov.',
+    /^No (?:governance contract|licence registry) is configured here$/,
+    'Overovateľ nemá nastavený register licencií.',
   ],
   [
     /^The credential names a governance contract other than the registry's$/,
-    'Certifikát uvádza iný kontrakt riadenia, než aký používa register.',
+    'Licencia uvádza iný kontrakt riadenia, než aký používa register.',
   ],
   [
-    /^The (?:governance contract|certificate registry) could not be read$/,
-    'Register certifikátov sa nepodarilo prečítať.',
+    /^The (?:governance contract|licence registry) could not be read$/,
+    'Register licencií sa nepodarilo prečítať.',
   ],
   [
-    /^The certificate does not match its record on the (?:governance contract|certificate registry) \((.+)\)$/,
-    'Certifikát nezodpovedá svojmu záznamu v registri certifikátov ({1}).',
+    /^The licence does not match its record on the (?:governance contract|licence registry) \((.+)\)$/,
+    'Licencia nezodpovedá svojmu záznamu v registri licencií ({1}).',
   ],
   [
-    /^The disclosures do not match the certificate: (.+)$/,
+    /^The disclosures do not match the licence: (.+)$/,
     'Zdieľané údaje nezodpovedajú tomu, čo vydavateľ podpísal: {1}',
   ],
   [
@@ -473,16 +473,16 @@ const SERVER: [RegExp, string][] = [
     'Prezentácia neukazuje, čo overovateľ vyžaduje: {1}.',
   ],
   [
-    /^The (?:governance contract|certificate registry) records the certificate as suspended$/,
-    'Register certifikátov vedie certifikát ako pozastavený.',
+    /^The (?:governance contract|licence registry) records the licence as suspended$/,
+    'Register licencií vedie licenciu ako pozastavenú.',
   ],
   [
-    /^The (?:governance contract|certificate registry) records the certificate as revoked$/,
-    'Register certifikátov vedie certifikát ako odňatý.',
+    /^The (?:governance contract|licence registry) records the licence as revoked$/,
+    'Register licencií vedie licenciu ako odňatú.',
   ],
   [
-    /^The (?:governance contract|certificate registry) has no record of the certificate yet$/,
-    'Register certifikátov certifikát ešte nemá zapísaný.',
+    /^The (?:governance contract|licence registry) has no record of the licence yet$/,
+    'Register licencií licenciu ešte nemá zapísanú.',
   ],
   [/^The holder's answer holds no presentation$/, 'Odpoveď držiteľa neobsahuje prezentáciu.'],
   [/^Not the QR code of a wallet's exchange$/, 'Toto nie je QR kód z peňaženky (Preukázať sa).'],

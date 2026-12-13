@@ -11,13 +11,14 @@ use the same API paths.
 | `server/identity`                    | Scrypt accounts, live roles/session versions, staff/groups, activation/recovery and first-administrator bootstrap.                            |
 | `server/accreditation`               | RootTAO → TAO → TI hierarchy: appointment by the organization's own DID, invitations, delegation, issued accreditations, keys and withdrawal. |
 | `server/ebsi`                        | EBSI Core API v1 clients: Authorisation tokens, the Ledger API, DID/TIR publication and the development Support Office.                       |
-| `server/schemas`                     | Certificate schemas read from EBSI's Trusted Schemas Registry (`PLR_TSR_SCHEMAS`) and public Wallet catalogs.                                 |
-| `server/issuance`                    | OpenID4VCI 1.0 offers and transaction codes, nonces, holder proof, schema validation, SD-JWT and certificate records.                         |
+| `server/schemas`                     | Licence schemas read from EBSI's Trusted Schemas Registry (`PLR_TSR_SCHEMAS`) and public Wallet catalogs.                                     |
+| `server/issuance`                    | OpenID4VCI 1.0 offers and transaction codes, nonces, holder proof, schema validation, SD-JWT and licence records.                             |
 | `server/verification`                | Issuer signatures at issuance, trust/schema/record checks, OpenID4VP 1.0 (DCQL) requests and holder exchange.                                 |
 | `server/lifecycle`                   | Registry decisions, independent approval, emergency protection, per-TI governance setup and reconciliation.                                   |
 | `server/keys`                        | Purpose-bound KMS operations, durable key requests and exact transaction intents.                                                             |
 | `server/audit`                       | Immutable journal, private decisions/reasons, authorized disclosures and timestamp delivery.                                                  |
 | `server/backup`                      | Opaque encrypted Wallet backup, signed updates/deletes and shared admission limits.                                                           |
+| `server/relay`                       | Relay of phone-to-phone exchanges for phones that do not share a Wi-Fi: passes end-to-end encrypted envelopes, in memory only.                |
 | `server/background`, `server/worker` | Broker submission, scheduling, dispatch, consumer lifecycle and health.                                                                       |
 | `web`, `shared`                      | Operator console and public TypeScript contracts.                                                                                             |
 
@@ -35,7 +36,7 @@ KMS owns signing keys and wraps independent data-encryption and PIN/commitment
 secrets. PostgreSQL stores authenticated wrapped keys; plaintext is cached only
 in process memory. See [field encryption](field-encryption.md).
 
-The certificate registry holds one record per collected certificate, under a key
+The licence registry holds one record per collected licence, under a key
 derived from the issuing TI's DID and the credential's id: its standing, validity
 and the hash of the signed credential. Its governance contract holds each TI's own
 signers and roles, quorum, vetoes, expiry and timelocks, and the end of each TI's
@@ -47,7 +48,7 @@ recorded suspended, and its revocation follows through the quorum like any other
 broadcasts do not establish blockchain confirmation.
 
 Each TAO has its own pair. The installation's first, deployed with `contracts/`
-(`PLR_GOVERNANCE_CONTRACT`, `PLR_CERTIFICATE_REGISTRY`), becomes the pair of the TAO its
+(`PLR_GOVERNANCE_CONTRACT`, `PLR_LICENCE_REGISTRY`), becomes the pair of the TAO its
 governance contract names. Every other TAO's pair is deployed by the back-office once
 the TAO is confirmed in EBSI: through EBSI's Proxy Factory (`PLR_PROXY_FACTORY`), from
 the registered templates (`PLR_CONTRACT_TEMPLATES`), signed by the RootTAO, which holds
@@ -80,10 +81,18 @@ later one.
 - A fresh installation bootstraps its first administrator locally. Business roles
   and A/B governance memberships are separate. Each TI signs with its own A and B
   keys, published as keys of its DID; supervisory signer C is any key of the
-  supervisory authority's DID and stays outside the installation. Only the TI's own keys
-  register, suspend at once and open proposals or rule changes; C signs and vetoes. A rule
-  change that loosens the rules or changes the signers is opened by the TI's key, and its
-  second key joins only after C has signed.
+  supervisory authority's DID. When that DID is a TAO's or the RootTAO's of this
+  installation, the organization's account votes in role C from the console and the back
+  office signs with the organization's ledger key, which its DID lists; any other cosigner
+  signs with its own key outside the installation. Only the TI's own keys register, suspend
+  at once and open proposals or rule changes; C vetoes decisions about licences and executes
+  nothing. On such a decision the console offers C the signature only where the rule requires
+  C, or to restore an approved decision's lost quorum. A TI manages its rules and its A and B
+  keys itself: its keys open and sign every rule change, a loosening one too, with no
+  cosigner's signature asked first, and the console shows the rules panel to its operators
+  only. Votes are always cast through the back office: EBSI's Ledger API takes a
+  transaction only with an access token for its sender, which a browser wallet cannot
+  attach.
 - The supervisory authority (the RootTAO's operators here) opens nothing on chain: it asks
   the TI to suspend or revoke a licence. The TI's status manager opens a case from the
   request, which then needs the four-eyes approval and the contract's quorum, where C signs
@@ -122,7 +131,13 @@ later one.
   revocations included, and the back office sends the change only for the counts the
   operator confirmed. The contract changes cosigners only for a TI accredited now, so a
   renewal the TAO decided is stated there first. A cosigner whose DID lists one of the TI's
-  keys is refused, and the refusal names both.
+  keys is refused, and the refusal names both. So is a DID not of the form `did:ebsi:z…`,
+  and a new cosigner whose DID the DID Registry lists no valid key for: nobody could sign or
+  veto in its role, and the change would still end what is open.
+- The console shows who stopped a cancelled proposal or rule change, read from its
+  cancelling event and the role its key held in that block: the vetoing role in red, or the
+  proposer's role when it withdrew its own (as the back office does when the second officer
+  rejects a case).
 - An approved decision can lose its quorum when a signer's key is replaced or expires. It
   then takes a signature again, from the role's current key, and the timelock runs again in
   full. A rule change's completing signature reports whether the change applied or from when
@@ -143,14 +158,14 @@ later one.
   and alerts the TI. A case that finds the licence already suspended or revoked on the registry
   takes that standing over as well.
 - Ordinary lifecycle authority is registry-wide, not per TI. Every issuer, status
-  manager and auditor reads every TI's certificates, and any two different status
+  manager and auditor reads every TI's licences, and any two different status
   managers can propose and approve a suspension, revocation or reinstatement of any
-  certificate; the back office then executes it with that certificate's TI keys.
+  licence; the back office then executes it with that licence's TI keys.
   A self-registered TI receives the status manager role, so the installation trusts
-  each TI's staff with all TIs' certificates. Only emergency suspension is limited
+  each TI's staff with all TIs' licences. Only emergency suspension is limited
   to the own TI (or, for a TAO or the RTAO, to the TIs below it).
 - Collection uses the current published schema, holder proof and a fresh credential
-  UUID, retaining the provisional registration alias. The certificate's record is
+  UUID, retaining the provisional registration alias. The licence's record is
   registered after commit; before collection there is no record, and status
   decisions apply locally.
 - A TAO or TI is appointed by its own DID, which it registered in the DID Registry
@@ -162,7 +177,7 @@ later one.
   the registries show both. Public keys must be confirmed before activation. Key lookup uses the signed issuance timestamp, including its
   fractional seconds, and does not substitute a current key after failed history lookup.
 - Verification checks signature, holder binding, disclosures, schema, trust and the
-  certificate's record (TI, credential hash, validity, standing) separately. Public evidence excludes holder DID, raw tokens,
+  licence's record (TI, credential hash, validity, standing) separately. Public evidence excludes holder DID, raw tokens,
   private notes and salts. Disclosed attributes are encrypted, hidden at expiry
   and physically purged by the worker.
 - Presentation results have one authorized reader. The first terminal callback wins;
@@ -184,6 +199,14 @@ later one.
   locally. Backup storage uses verified public material and opaque ciphertext,
   without a separate operator account or holder DID. Untrusted payload fields
   cannot replace the verified backup key.
+- The exchange relay (`/exchange-relay/v1/exchanges/`, `PLR_EXCHANGE_RELAY_ENABLED`)
+  lets a verifier reach a holder's phone that is on another network. The holder's
+  wallet opens the exchange and long-polls for the verifier's requests; both
+  directions are encrypted between the two phones, so the relay passes envelopes and
+  the exchange token on without reading them. It is the one store kept in process
+  memory by design: exchanges live minutes, nothing is persisted or logged, and the
+  limits (exchanges in all and per address, queued requests, body size, lifetime)
+  bound it. Several API replicas would need sticky routing for it.
 
 ## Failure behavior and limits
 

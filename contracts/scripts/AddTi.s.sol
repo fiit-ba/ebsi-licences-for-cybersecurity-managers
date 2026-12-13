@@ -22,7 +22,7 @@ import {Networks} from "./Networks.sol";
  *   TI_ACCREDITED_UNTIL             its end (unix time); on a dev chain a year from now
  *   SIGNER_A / SIGNER_B / SIGNER_C  its keys by role; unset roles have no key. On a
  *                                   dev chain dev keys 1, 2 and 5 by default (Networks.sol)
- *   COSIGNER_DID                    a DID that signs from outside the TI (NBÚ), optional
+ *   COSIGNER_DID                    a DID that signs from outside the TI (the supervisory authority), optional
  *   COSIGNER_ROLE                   its role, default C
  *   GOVERNANCE_CONFIG               policies, default config/pilot.json
  *   GOVERNANCE_TAO_KEY              the TAO's key; default dev key 4

@@ -12,8 +12,7 @@ const localeSK = {
   INTRO: 'Licencia sa zaregistruje v registri a držiteľ si ju vyzdvihne naskenovaním QR kódu vo svojej peňaženke.',
   HOLDER_REFERENCE: 'Interná referencia držiteľa',
   HOLDER_REFERENCE_PLACEHOLDER: 'napr. spis-2026-0001',
-  HOLDER_REFERENCE_HINT:
-    'Pseudonymný kľúč do vašej evidencie, napr. spis-2026-0001. Nikdy nie meno ani DID držiteľa (komponent 1.2).',
+  HOLDER_REFERENCE_HINT: 'Pseudonymný kľúč do vašej evidencie, napr. spis-2026-0001. Nikdy nie meno ani DID držiteľa.',
   ISSUE: 'Vydať licenciu',
   FILL_REQUIRED: 'Vyplňte povinné polia.',
   CHECK_FIELDS: 'Skontrolujte vyznačené polia.',
@@ -31,7 +30,7 @@ const localeSK = {
   DATE_CANCEL: 'Zrušiť',
   DATE_CONFIRM: 'Potvrdiť',
   DATE_CLEAR: 'Vymazať',
-  // The certificate scheme (the back-office's back-office/server/issuance/schemes.ts)
+  // The licence scheme (the back-office's back-office/server/issuance/schemes.ts)
   DETAILS: 'Údaje licencie',
   READY_TITLE: 'Licencia je pripravená na vyzdvihnutie',
   READY_TEXT: `Držiteľ naskenuje tento QR kód v aplikácii ${BRAND.NAME} tlačidlom Skenovať a zadá PIN. PIN mu povedzte zvlášť: samotný QR kód nestačí.`,

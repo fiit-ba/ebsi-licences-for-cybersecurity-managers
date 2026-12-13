@@ -7,7 +7,7 @@ export const IMG = {
     require('../../assets/images/onboarding-1.png'),
     require('../../assets/images/onboarding-2.png'),
     require('../../assets/images/onboarding-3.png'),
-    // The fourth page: verifying someone else's certificate.
+    // The fourth page: verifying someone else's licence.
     require('../../assets/images/onboarding-4.png'),
   ],
 }

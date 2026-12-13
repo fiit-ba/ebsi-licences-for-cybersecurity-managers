@@ -14,7 +14,7 @@ import TextInput from '../../../shared/ui/TextInput.tsx';
 import { t } from '../../../shared/i18n/index.ts';
 
 /**
- * Audit verification (component 10.7): a proposal names the record of exactly this certificate.
+ * Audit verification (component 10.7): a proposal names the record of exactly this licence.
  * @param options - Existing component inputs: {contract}.
  * @returns The rendered React content.
  */
@@ -24,7 +24,7 @@ export default function AuditPanel(options) {
   const [form, setForm] = useState({
     proposalId: '1',
     issuerDid: '',
-    certificateId: '',
+    licenceId: '',
   });
   const [out, setOut] = useState(null);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -40,7 +40,7 @@ export default function AuditPanel(options) {
     try {
       const r = await verifyRecordKey(contract, Number(form.proposalId), {
         issuerDid: form.issuerDid.trim(),
-        certificateId: form.certificateId.trim(),
+        licenceId: form.licenceId.trim(),
       });
       setOut({ state: 'done', ...r });
     } catch (e) {
@@ -52,7 +52,7 @@ export default function AuditPanel(options) {
     <Panel
       as="form"
       hint={t(
-        'Audítor získa z back-office DID vydavateľa a identifikátor vyzdvihnutej licencie, nechá register certifikátov vypočítať kľúč záznamu a porovná ho s návrhom na chaine (komponent 10.7). Výpočet robí kontrakt, teda rovnaká cesta, akú by použil nezávislý audítor.',
+        'Audítor získa z back-office DID vydavateľa a identifikátor vyzdvihnutej licencie, nechá register licencií vypočítať kľúč záznamu a porovná ho s návrhom na chaine. Výpočet robí kontrakt, teda rovnaká cesta, akú by použil nezávislý audítor.',
       )}
       title={t('Auditné overenie')}
       onSubmit={run}
@@ -74,11 +74,11 @@ export default function AuditPanel(options) {
             required
           />
         </Field>
-        <Field id="a-certificate" label={t('Identifikátor licencie')}>
+        <Field id="a-licence" label={t('Identifikátor licencie')}>
           <TextInput
-            id="a-certificate"
-            value={form.certificateId}
-            onChange={(e) => set('certificateId', e.target.value)}
+            id="a-licence"
+            value={form.licenceId}
+            onChange={(e) => set('licenceId', e.target.value)}
             placeholder={t('napr. urn:uuid:…')}
             required
           />
@@ -95,7 +95,7 @@ export default function AuditPanel(options) {
       {out?.state === 'done' && (
         <Notice tone={out.matches ? 'ok' : 'err'}>
           {out.matches
-            ? t('Zhoda — návrh na chaine patrí k tomuto certifikátu.')
+            ? t('Zhoda — návrh na chaine patrí k tejto licencii.')
             : t('Nezhoda — návrh na chaine sa týka iného záznamu.')}
           <CodeText className="mt-1" wrap>
             {out.expected}

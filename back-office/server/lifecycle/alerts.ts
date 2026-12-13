@@ -114,15 +114,24 @@ export function postgresAlerts(database: Pool) {
         );
         const { rows } = await client.query(
           `SELECT g.id::text, g.kind, g.organization_id, subject.name AS organization, g.audience,
-             g.detail, g.raised_at, g.acknowledged_at, ack.username AS acknowledged_by
+             g.detail, g.raised_at, g.acknowledged_at, ack.username AS acknowledged_by,
+             licence.licence_number
            FROM governance_alerts g LEFT JOIN operator_accounts ack ON ack.id = g.acknowledged_by
+           -- The licence an alert is about, by the number operators know it by.
+           LEFT JOIN LATERAL (
+             SELECT c.licence_number FROM registered_licences c
+             WHERE g.detail ? 'credential_id' AND (c.credential_id = g.detail->>'credential_id'
+               OR c.registered_id = g.detail->>'credential_id')
+             LIMIT 1
+           ) licence ON true
            ${visible} AND ($2 OR g.acknowledged_at IS NULL)
            ORDER BY g.raised_at DESC, g.id DESC LIMIT $3`,
           [actor, Boolean(options.all), Math.min(200, Math.max(1, options.limit ?? 50))],
         );
         return {
-          items: rows.map((row) => ({
+          items: rows.map(({ licence_number, ...row }) => ({
             ...row,
+            detail: licence_number ? { ...row.detail, licence_number } : row.detail,
             organization: row.organization ?? '',
             raised_at: row.raised_at.toISOString(),
             acknowledged_at: row.acknowledged_at?.toISOString() ?? null,

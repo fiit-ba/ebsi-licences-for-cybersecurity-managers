@@ -1,4 +1,4 @@
-import { postgresCertificateList } from '../lifecycle/certificates.ts';
+import { postgresLicenceList } from '../lifecycle/licences.ts';
 import { postgresStandingRefresh } from '../lifecycle/standing.ts';
 import { postgresIssuerRevocation } from '../verification/issuer-revocation.ts';
 import { walletPresentationProfile } from '../verification/http-profile.ts';
@@ -23,13 +23,13 @@ import { IssuanceError } from '../issuance/claims.ts';
 import { postgresCredentialRedemption } from '../issuance/redemption.ts';
 import { postgresCredentialTokenExchange } from '../issuance/token-exchange.ts';
 import {
-  certificateStatusKey,
+  licenceStatusKey,
   issuanceProtection,
   preAuthorizedGrant,
   secretDigest,
 } from '../issuance/protection.ts';
 import { postgresCredentialNonces } from '../issuance/nonces.ts';
-import { postgresCertificateRegistration } from '../issuance/registration.ts';
+import { postgresLicenceRegistration } from '../issuance/registration.ts';
 import { postgresIssuanceSchemes } from '../issuance/schemes.ts';
 import { operatorTokens } from '../identity/auth/tokens.ts';
 import { anyDid, testDid } from './fixtures/dids.ts';
@@ -189,7 +189,7 @@ test('accreditors delegate only their schemas and invitations are consumed once'
     trustChain: postgresTrustChain(database),
     tokens,
     issuer,
-    listCertificates: postgresCertificateList(database, protection),
+    listLicences: postgresLicenceList(database, protection),
     issuanceSchemes: postgresIssuanceSchemes(database),
   });
   server.listen(0, '127.0.0.1');
@@ -398,7 +398,7 @@ test('accreditors delegate only their schemas and invitations are consumed once'
   const tiLogin = await post('/api/api-token-auth', tiSignup);
   const tiToken = (await tiLogin.json()).access;
   const scheme = async (token) => {
-    const response = await fetch(origin + '/registry/certificate-scheme/', {
+    const response = await fetch(origin + '/registry/licence-scheme/', {
       headers: { authorization: `Bearer ${token}` },
     });
     assert.equal(response.status, 200);
@@ -424,7 +424,7 @@ test('accreditors delegate only their schemas and invitations are consumed once'
   const {
     rows: [tiAccount],
   } = await database.query("SELECT id FROM operator_accounts WHERE username = 'test-ti'");
-  const registration = postgresCertificateRegistration(database, {
+  const registration = postgresLicenceRegistration(database, {
     protection,
     publicOrigin: 'https://issuer.example',
     ensureAccredited: async (did, type) => {
@@ -452,7 +452,7 @@ test('accreditors delegate only their schemas and invitations are consumed once'
   assert.equal((registered as Record<string, unknown>).status_key, undefined);
   assert.equal(
     outcomes.find((outcome) => outcome.status === 'rejected').reason.body.reason,
-    'CertificateNumberTaken',
+    'LicenceNumberTaken',
   );
   const offerUrl = new URL(new URL(registered.offer_uri).searchParams.get('credential_offer_uri'));
   const code = offerUrl.pathname.split('/').at(-1);
@@ -528,15 +528,15 @@ test('accreditors delegate only their schemas and invitations are consumed once'
     protection,
     audience: issuerOrigin,
     nonces,
-    finalize: async ({ certificate, claims, subject }) => {
-      assert.equal(certificate.id, registered.licence_id);
+    finalize: async ({ licence, claims, subject }) => {
+      assert.equal(licence.id, registered.licence_id);
       assert.equal(subject, expectedHolder);
       assert.equal(claims.current, 7);
       if (++finalizationAttempts === 1) throw new Error('Simulated signer failure');
       return new SignJWT({
         sub: subject,
         vc: {
-          id: certificate.credential_id,
+          id: licence.credential_id,
           validFrom: new Date().toISOString(),
           issuanceDate: new Date().toISOString(),
           expirationDate: new Date(Date.now() + 86400000).toISOString(),
@@ -730,7 +730,7 @@ test('accreditors delegate only their schemas and invitations are consumed once'
   assert.equal(ledgerRecords.length, 0, 'Collection must not wait for the ledger worker.');
   await issuer.deliverRegistrations();
   // Recorded under the key of the TI and the collected credential's id, with its hash.
-  const collectedKey = '0x' + certificateStatusKey('did:ebsi:zTest', payload.jti).toString('hex');
+  const collectedKey = '0x' + licenceStatusKey('did:ebsi:zTest', payload.jti).toString('hex');
   assert.ok(ledgerRecords.some((record) => record.statusKey === collectedKey));
 
   const otherSignup = {
@@ -741,7 +741,7 @@ test('accreditors delegate only their schemas and invitations are consumed once'
   assert.equal((await post(register, otherSignup)).status, 201);
   const { access: otherTaoToken } = await (await post('/api/api-token-auth', otherSignup)).json();
   const list = async (query = '', bearer = tiToken) => {
-    const response = await fetch(origin + '/registry/certificates/' + query, {
+    const response = await fetch(origin + '/registry/licences/' + query, {
       headers: { authorization: `Bearer ${bearer}` },
     });
     assert.equal(response.status, 200);
@@ -957,7 +957,7 @@ test('accreditors delegate only their schemas and invitations are consumed once'
     signedRequest.state,
   );
   // The vp_token is a JSON object of presentations by credential query id.
-  const callback = (token: unknown = { certificate: [vpToken] }) =>
+  const callback = (token: unknown = { licence: [vpToken] }) =>
     fetch(verifierOrigin + new URL(signedRequest.response_uri).pathname, {
       method: 'POST',
       body: new URLSearchParams({
@@ -981,7 +981,7 @@ test('accreditors delegate only their schemas and invitations are consumed once'
       body: new URLSearchParams({
         state: refusedOffer.state,
         vp_token: JSON.stringify({
-          certificate: [
+          licence: [
             await holderKey.presentation(
               [credential],
               refusedSession.audience,

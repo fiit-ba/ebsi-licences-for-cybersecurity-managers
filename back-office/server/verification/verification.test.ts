@@ -427,7 +427,7 @@ test('verification contracts with real HTTP, PostgreSQL, Redis and development D
         credential.token,
       );
       assert.equal(disabled.state, 'STATUS_UNAVAILABLE');
-      assert.equal(disabled.reason, 'No certificate registry is configured here');
+      assert.equal(disabled.reason, 'No licence registry is configured here');
       assert.equal(disabled.checks.status_available, false);
       for (const [standing, expected] of [
         ['2', 'SUSPENDED'],
@@ -555,7 +555,7 @@ test('verification contracts with real HTTP, PostgreSQL, Redis and development D
   await context.test(
     'recorded certification-body validity is evaluated at issuance, with immediate ancestor revocation',
     async () => {
-      const [root, tao, ti, schema, certificate] = Array.from({ length: 5 }, () => randomUUID());
+      const [root, tao, ti, schema, licence] = Array.from({ length: 5 }, () => randomUUID());
       try {
         await database.query(
           "INSERT INTO accredited_organizations(id,name,kind) VALUES($1,'Verification Root','rtao')",
@@ -581,7 +581,7 @@ test('verification contracts with real HTTP, PostgreSQL, Redis and development D
           `INSERT INTO registered_licences(id,credential_id,issuer_id,issuer_did,issuer_accredited_until,schema_id,schema_version,licence_number,status_key,credential_hash,private_data,created_at,created_by)
         VALUES($1,$2,$3,$4,now()-interval '5 days',$5,1,$6,$7,$8,$9,now()-interval '10 days',$10)`,
           [
-            certificate,
+            licence,
             credential.vc.id,
             ti,
             fixture.did,
@@ -599,12 +599,12 @@ test('verification contracts with real HTTP, PostgreSQL, Redis and development D
         assert.equal(historical.certification_body!.in_force_now, false);
         await database.query(
           "UPDATE registered_licences SET issuer_accredited_until=created_at-interval '1 second' WHERE id=$1",
-          [certificate],
+          [licence],
         );
         assert.equal((await service.verifyCredential(credential.token)).state, 'UNTRUSTED_ISSUER');
         await database.query(
           "UPDATE registered_licences SET issuer_accredited_until=created_at+interval '5 days' WHERE id=$1",
-          [certificate],
+          [licence],
         );
         await database.query(
           "UPDATE accredited_organizations SET revoked_at=now()-interval '1 second',revocation_reason='ceased' WHERE id=$1",
@@ -614,7 +614,7 @@ test('verification contracts with real HTTP, PostgreSQL, Redis and development D
         assert.equal(revoked.state, 'REVOKED');
         assert.equal(revoked.certification_body!.revoked_organization, 'Verification TAO');
       } finally {
-        await database.query('DELETE FROM registered_licences WHERE id=$1', [certificate]);
+        await database.query('DELETE FROM registered_licences WHERE id=$1', [licence]);
         await database.query('DELETE FROM licence_schema_versions WHERE schema_id=$1', [schema]);
         await database.query('DELETE FROM licence_schemas WHERE id=$1', [schema]);
         for (const id of [ti, tao, root])
@@ -784,6 +784,55 @@ test('verification contracts with real HTTP, PostgreSQL, Redis and development D
         assert.throws(() =>
           parseExchangeInvitation({ ...holderExchange.invitation, url }, '127.0.0.0/8'),
         );
+      // A wallet off the verifier's network names this back-office's relay: answered inside this
+      // process, never through the public address. Another back-office's relay is no address.
+      const relay = {
+        publicOrigin: 'https://registry.example',
+        internalOrigin: 'http://127.0.0.1:8088',
+      };
+      const id = 'abcdefghijklmnop';
+      const onRelay = {
+        ...holderExchange.invitation,
+        url: `https://registry.example/exchange-relay/v1/exchanges/${id}`,
+      };
+      assert.equal(
+        parseExchangeInvitation(onRelay, '10.0.0.0/8', relay).url,
+        `http://127.0.0.1:8088/exchange-relay/v1/exchanges/${id}`,
+      );
+      for (const url of [
+        `https://elsewhere.example/exchange-relay/v1/exchanges/${id}`,
+        `https://registry.example/exchange-relay/v1/exchanges/${id}?x=1`,
+        `https://registry.example/exchange-relay/v1/exchanges/${id}/requests`,
+      ])
+        assert.throws(() =>
+          parseExchangeInvitation({ ...holderExchange.invitation, url }, '10.0.0.0/8', relay),
+        );
+      assert.throws(() => parseExchangeInvitation(onRelay, '10.0.0.0/8'), {
+        reason: 'invalid_invitation',
+      });
+      // Beside the wallet's own address: kept as the fallback, for the same exchange only.
+      const direct = parseExchangeInvitation(holderExchange.invitation, '127.0.0.0/8');
+      const both = parseExchangeInvitation(
+        {
+          ...holderExchange.invitation,
+          relay: `https://registry.example/exchange-relay/v1/exchanges/${direct.exchange_id}`,
+        },
+        '127.0.0.0/8',
+        relay,
+      );
+      assert.equal(both.url, direct.url);
+      assert.equal(
+        both.relay,
+        `http://127.0.0.1:8088/exchange-relay/v1/exchanges/${direct.exchange_id}`,
+      );
+      assert.equal(
+        parseExchangeInvitation(
+          { ...holderExchange.invitation, relay: onRelay.url },
+          '127.0.0.0/8',
+          relay,
+        ).relay,
+        undefined,
+      );
       assert.deepEqual(
         exchangeFields({
           mandatory: ['holderName', 'holderName'],

@@ -15,7 +15,7 @@ import {
   ledgerStatusEntrySchemaId,
   registerDevelopmentSchemas,
 } from '../../schemas/publication.ts';
-import { certificateSchemaDocument } from '../../schemas/fixtures/certificate-schema.ts';
+import { licenceSchemaDocument } from '../../schemas/fixtures/licence-schema.ts';
 import { configuredEbsi } from '../../ebsi/runtime.ts';
 import { trustChainSchemas } from '../../accreditation/runtime.ts';
 import { testLedger } from '../../lifecycle/fixtures/ledger.ts';
@@ -32,7 +32,7 @@ export const issuanceFields: SchemaField[] = [
     kind: 'text',
     required: true,
     default: '',
-    label: { sk: 'Číslo osvedčenia', en: 'Licence number' },
+    label: { sk: 'Číslo licencie', en: 'Licence number' },
     hint: { sk: '', en: '' },
   },
   {
@@ -90,7 +90,7 @@ export async function mockFixture(base: string, path: string, body: Record<strin
  * @param prefix - Unique synthetic account namespace, stable for the browser server.
  * @returns The production issuer, pool, accounts, fault controls and owned-data cleanup.
  * @throws Assertion, database, registry, ceremony or crypto errors.
- * @remarks The certificate registry is an exact-record in-memory adapter with explicit
+ * @remarks The licence registry is an exact-record in-memory adapter with explicit
  * partial-failure controls. Mail is absent.
  */
 export async function issuanceFixture(origin: string, prefix = 'stage3-' + randomUUID()) {
@@ -99,7 +99,7 @@ export async function issuanceFixture(origin: string, prefix = 'stage3-' + rando
   assert.ok(base, 'Stage 3 checks require the isolated development EBSI mock.');
   const database = new pg.Pool({ connectionTimeoutMillis: 3000 });
   const schema = randomUUID();
-  const type = 'Issuance' + schema.replaceAll('-', '') + 'Certificate';
+  const type = 'Issuance' + schema.replaceAll('-', '') + 'Licence';
   const organizations = [randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID()];
   const authorizationDid = 'did:ebsi:zAuth' + schema.replaceAll('-', '').replaceAll('0', '1');
   const accounts: number[] = [];
@@ -126,7 +126,7 @@ export async function issuanceFixture(origin: string, prefix = 'stage3-' + rando
   ebsi.provider.pollingInterval = 200;
   // The Support Office registers the test's schema, as EBSI's does.
   await registerDevelopmentSchemas(ebsi.supportOffice!, [
-    { id: tsr, document: certificateSchemaDocument(type, 'Test osvedčenie', issuanceFields) },
+    { id: tsr, document: licenceSchemaDocument(type, 'Test licencia', issuanceFields) },
   ]);
   const trust = ebsiIssuerTrust({
     tirUrl,
@@ -375,7 +375,7 @@ export async function issuanceFixture(origin: string, prefix = 'stage3-' + rando
       );
     await database.query(
       'INSERT INTO licence_schemas(id,credential_type,name_sk,name_en) VALUES($1,$2,$3,$4)',
-      [schema, type, 'Test osvedčenie', 'Test certificate'],
+      [schema, type, 'Test licencia', 'Test licence'],
     );
     await database.query(
       'INSERT INTO licence_schema_versions(schema_id,version,fields,tsr_id,registered_at) VALUES($1,1,$2,$3,now())',

@@ -28,9 +28,9 @@ const PHRASES: [RegExp, Reason][] = [
   // ("Pre-authorized code refused: OfferAlreadyRedeemed"), hence the optional spaces.
   [/already been redeemed|already ?redeemed|already used/i, 'REASON_OFFER_USED'],
   [/offer ?locked/i, 'REASON_OFFER_LOCKED'],
-  [/no certificate is bound|not bound to this code|offer ?not ?found|unknown offer/i, 'REASON_OFFER_UNKNOWN'],
+  [/no licence is bound|not bound to this code|offer ?not ?found|unknown offer/i, 'REASON_OFFER_UNKNOWN'],
   [/user[_ ]?pin|tx[_ ]?code|invalid ?pin|pin ?invalid|pin ?required|wrong pin|incorrect pin/i, 'REASON_INVALID_PIN'],
-  // A TI's accreditation that ended (design decisions D23) is not an expired offer or certificate.
+  // A TI's accreditation that ended (design decisions D23) is not an expired offer or licence.
   [/accreditation ?expired|accreditation.*ended/i, 'REASON_ACCREDITATION_EXPIRED'],
   [/expired|has expired|expiration/i, 'REASON_EXPIRED'],
   [/suspended/i, 'REASON_SUSPENDED'],

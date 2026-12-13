@@ -11,9 +11,9 @@ export const registerOrganizationAccount = (invitation: string, username: string
     { invitation, username, password, kind: 'ti' },
     { timeout: TIMEOUT_MS },
   )
-export const fetchCertificateScheme = async (token: string) =>
-  (await axios.get(`${backofficeUrl()}/registry/certificate-scheme/`, bearer(token))).data
-export const createCertificateOffer = async (
+export const fetchLicenceScheme = async (token: string) =>
+  (await axios.get(`${backofficeUrl()}/registry/licence-scheme/`, bearer(token))).data
+export const createLicenceOffer = async (
   token: string,
   holderReference: string,
   claims: Record<string, unknown>,

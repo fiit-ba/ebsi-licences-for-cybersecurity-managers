@@ -56,8 +56,8 @@ test('a truncated response fails the probe instead of accepting its status or re
   await once(server, 'listening');
   context.after(() => new Promise<void>((resolve) => server.close(() => resolve())));
   const url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
-  await assert.rejects(installationStatus(url + '/registry/certificates/'), (error: Error) => {
-    assert.equal(error.message, 'Installation HTTP probe failed for /registry/certificates/.');
+  await assert.rejects(installationStatus(url + '/registry/licences/'), (error: Error) => {
+    assert.equal(error.message, 'Installation HTTP probe failed for /registry/licences/.');
     assert.ok(error.cause instanceof TypeError);
     return true;
   });

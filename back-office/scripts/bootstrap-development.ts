@@ -89,7 +89,7 @@ try {
   );
   console.log('Ready: ' + seeded.origin);
   console.log(
-    'Accounts: alice (issuer/A), bob (status/B), supervisor (RootTAO/auditor/admin), mirri (TAO).',
+    'Accounts: alice (issuer/A), bob (status/B), supervisor (RootTAO/auditor/admin), tao (TAO).',
   );
   console.log(
     'TAO ' +
@@ -102,7 +102,7 @@ try {
     'Passwords are set only when accounts are created: PLR_DEV_PASSWORD, default Atest-2026!Demo',
   );
   console.log(
-    'Registry, issuer keys and per-TI governance signers checked; unknown certificate standing: ' +
+    'Registry, issuer keys and per-TI governance signers checked; unknown licence standing: ' +
       checked.standing +
       '.',
   );

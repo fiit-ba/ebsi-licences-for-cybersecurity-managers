@@ -4,7 +4,7 @@ Atest is the mobile wallet for licenses of professional competence. With it you 
 
 This manual is for license holders, verifiers and certification bodies. The pictures show the English version on an iPhone. Names, numbers and codes in them are examples. The administration of the register is described in the [web console manual](../web/README.md).
 
-For the shared concepts, roles and complete certificate journey, read [How Atest works](../overview/README.md), also supplied as **atest-system-overview.pdf**.
+For the shared concepts, roles and complete license journey, read [How Atest works](../overview/README.md), also supplied as **atest-system-overview.pdf**.
 
 ## Contents
 
@@ -14,7 +14,7 @@ For the shared concepts, roles and complete certificate journey, read [How Atest
 4. [Receiving a license](#receiving-a-license)
 5. [Your licenses](#your-licenses)
 6. [Presenting a license to a verifier](#presenting-a-license-to-a-verifier)
-7. [Phone to phone, over Wi-Fi](#phone-to-phone-over-wi-fi)
+7. [Phone to phone](#phone-to-phone)
 8. [Presentations and history](#presentations-and-history)
 9. [Verifying someone else's license](#verifying-someone-elses-license)
 10. [Suspension and revocation](#suspension-and-revocation)
@@ -282,7 +282,7 @@ Tap **Confirm** to delete or **Cancel** to keep the wallet. Afterwards the app o
 
 ## Receiving a license
 
-A certification body (TI) issues your license in the web console, where a license is called a *certificate*, or in the organisation profile of this app. It then gives you a **QR code** and, separately, an **offer PIN**. You scan the code with **Scan** on the **Licenses** tab, enter the offer PIN and request the license.
+A certification body (TI) issues your license in the web console or in the organisation profile of this app. It then gives you a **QR code** and, separately, an **offer PIN**. You scan the code with **Scan** on the **Licenses** tab, enter the offer PIN and request the license.
 
 #### What the issuer does (web console)
 
@@ -300,7 +300,7 @@ The issuer enters their **User** name and **Password** and clicks **Sign in**. T
 
 On the **Issuance** page the issuer fills in the details of the license. **Internal holder reference** is a reference into the issuer's own records, never your name. Some fields are filled in from the license type, and fields marked *(optional)* can stay empty.
 
-The issuer checks the details and clicks **Issue certificate**. The license is registered, and the console shows the offer for your wallet.
+The issuer checks the details and clicks **Issue licence**. The license is registered, and the console shows the offer for your wallet.
 
 <img src="images/28-web-offer-qr.png" alt="Web: offer QR code and PIN" width="760">
 
@@ -458,7 +458,7 @@ Tap the license you want to present so that it is selected, then tap **Continue*
 
 Here you choose how much of the license the verifier receives. The verifier offers the options, for example **All the requested attributes** or **Only the required attributes**, and the list below shows what each option contains.
 
-Tap the option you want. Some data is always shared because the verifier checks the license by it: the license number, the issuer, the schema, the validity and a reference to the certificate registry. Then tap **Share**.
+Tap the option you want. Some data is always shared because the verifier checks the license by it: the license number, the issuer, the schema, the validity and a reference to the license registry. Then tap **Share**.
 
 <img src="images/50-present-success.png" alt="Presentation succeeded" width="270">
 
@@ -500,9 +500,9 @@ When you decline, the verifier's web console shows *The holder declined the requ
 
 The verifier can click **New request** to ask again.
 
-## Phone to phone, over Wi-Fi
+## Phone to phone
 
-Holder and verifier can also exchange a license directly between two devices on the same Wi-Fi network. The holder shows a QR code; the verifier scans it with **Scan the holder's QR code** on the **Verify** tab of the app, or with **Verify from the holder's phone** in the web console. The verifier still needs a network connection to check the license in the registries.
+Holder and verifier can also exchange a license directly between two devices. On the same Wi-Fi network the phones connect straight to each other. When they are not on the same network, they connect through the registry's back-office, which passes on only messages encrypted between the two phones and cannot read them; the holder's phone then needs a connection to the back-office. The holder shows a QR code; the verifier scans it with **Scan the holder's QR code** on the **Verify** tab of the app, or with **Verify from the holder's phone** in the web console (the console reaches the phone only on the same Wi-Fi network). The verifier still needs a network connection to check the license in the registries.
 
 <img src="images/67-present-p2p-qr.png" alt="Holder shows a code" width="270">
 
@@ -552,7 +552,7 @@ Tap **Done** to return to your licenses, or **New QR code** if you want to start
 
 No verifier connected within the 2 minutes the QR code was valid, so the exchange ended and the app shows *The exchange ended without a request.* If a request arrived but you did not answer within 5 minutes, the app shows *The time to answer the verifier ran out* instead.
 
-Tap **New QR code** to show a fresh code, or **Done** to return to your licenses. Check that both devices are on the same Wi-Fi network.
+Tap **New QR code** to show a fresh code, or **Done** to return to your licenses. Check that both devices are online, or on the same Wi-Fi network.
 
 ## Presentations and history
 
@@ -622,7 +622,7 @@ Anyone can use the app to check a license, for example an employer checking an a
 
 *Figure 66. Verify tab*
 
-The **Verify** tab offers two ways to check a license. **Scan the holder's QR code** works without the verification service: the holder taps **Present to a verifier** on the **Licenses** tab, shows a QR code, and the phones connect over the same Wi-Fi (see *Phone to phone, over Wi-Fi*). **Show a request QR code** is for phones that are not on the same Wi-Fi: this phone asks the verification service for a request and shows it as a QR code, the holder scans it with **Scan** in their own Atest app and confirms what to share.
+The **Verify** tab offers two ways to check a license. **Scan the holder's QR code** works without the verification service: the holder taps **Present to a verifier** on the **Licenses** tab, shows a QR code, and the phones connect over the same Wi-Fi or through the back-office (see *Phone to phone*). **Show a request QR code** has the verification service check the license instead: this phone asks the verification service for a request and shows it as a QR code, the holder scans it with **Scan** in their own Atest app and confirms what to share.
 
 The request QR code is made only when you tap **Show a request QR code**, so the screen never waits for the service. After you tap it, the screen shows the code and *Waiting for the holder…* with the time until which the request is valid (10 minutes), as in the next figure. If the service cannot be reached, the app says so, points to **Scan the holder's QR code** and offers **Try the request QR code again**; verifying by scanning the holder's code still works.
 

@@ -34,8 +34,29 @@ const invitations = postgresInvitations(database, {
 });
 const management = postgresOperatorManagement(database);
 const password = process.env.PLR_DEV_PASSWORD ?? 'Atest-2026!Demo';
-const rootName = 'Národný bezpečnostný úrad';
-const taoName = 'Ministerstvo investícií, regionálneho rozvoja a informatizácie SR';
+// Generic placeholders: the demonstration names no real authority.
+const rootName = 'RTAO Entity';
+const taoName = 'TAO Entity';
+
+/**
+ * Give an installation seeded before the demonstration's organizations were generic their
+ * generic names: the RootTAO's and the TAO's organizations, and the TAO's account.
+ * @returns Completion.
+ */
+async function genericNames() {
+  await database.query(
+    "UPDATE operator_accounts SET username='tao' WHERE username='mirri' AND NOT EXISTS (SELECT 1 FROM operator_accounts WHERE username='tao')",
+  );
+  await database.query(
+    "UPDATE accredited_organizations SET name=$2 WHERE kind='rtao' AND name=$1",
+    ['Národný bezpečnostný úrad', rootName],
+  );
+  await database.query("UPDATE accredited_organizations SET name=$2 WHERE kind='tao' AND name=$1", [
+    'Ministerstvo investícií, regionálneho rozvoja a informatizácie SR',
+    taoName,
+  ]);
+}
+
 const tiName =
   'Slovenská technická univerzita v Bratislave, Fakulta informatiky a informačných technológií';
 
@@ -170,6 +191,7 @@ try {
     fieldKms.destroy();
   }
 
+  await genericNames();
   let supervisor = await account('supervisor');
   if (!supervisor) {
     if ((await database.query('SELECT 1 FROM operator_accounts LIMIT 1')).rowCount)
@@ -195,7 +217,7 @@ try {
     throw new Error('The existing administrator is not this development seed RootTAO.');
   await roles(supervisor, supervisor, ['plr_rtao', 'plr_auditor']);
   const registryIdentity = await initializeDevelopmentRegistry(database);
-  // The certificate schema comes from the Trusted Schemas Registry, where the development
+  // The licence schema comes from the Trusted Schemas Registry, where the development
   // Support Office registered it (initializeDevelopmentRegistry).
   if (
     !(
@@ -205,12 +227,12 @@ try {
       )
     ).rowCount
   )
-    throw new Error('PLR_TSR_SCHEMAS does not name the development certificate schema.');
+    throw new Error('PLR_TSR_SCHEMAS does not name the development licence schema.');
   // The TAO and the TI bring their own DIDs. Bootstrap plays their wallets: each registers its DID,
   // is appointed by it, lists the back-office's keys and stores the accreditation it is given.
   const wallets = demoWallets(database, integrations);
   await wallets.tao.register(root.id);
-  const tao = await organization(supervisor, root.id, 'mirri', taoName, 'tao', wallets.tao.did);
+  const tao = await organization(supervisor, root.id, 'tao', taoName, 'tao', wallets.tao.did);
   await integrations.onboarding.onboard(tao.id);
   await wallets.tao.complete(tao.id);
   if (!(await integrations.onboarding.check(tao.id)).accredited)
@@ -255,11 +277,11 @@ try {
       ...registryIdentity,
       tao: taoIdentity,
       synchronized,
-      accounts: ['alice', 'bob', 'supervisor', 'mirri'],
+      accounts: ['alice', 'bob', 'supervisor', 'tao'],
       origin: process.env.BACK_OFFICE_PUBLIC_ORIGIN,
       ledger: {
         governance: process.env.PLR_GOVERNANCE_CONTRACT,
-        registry: process.env.PLR_CERTIFICATE_REGISTRY,
+        registry: process.env.PLR_LICENCE_REGISTRY,
         chainId: Number(process.env.PLR_LEDGER_CHAIN_ID),
       },
     }),

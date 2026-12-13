@@ -10,28 +10,18 @@
  * authority can confirm nothing executed without the roles its policy asks
  * for, without access to the certification body's systems.
  *
- * Votes take one of two paths, and the difference is who holds the key:
+ * Votes go through the back-office (governanceVote and governanceAdmin in
+ * shared/api/governance.ts), which signs with role keys KMS protects: the
+ * certification body's own A and B keys (components 3, 3.4), and a cosigner's
+ * ledger key when the cosigner's DID is a TAO's or the root's of this
+ * installation. A browser wallet cannot vote: EBSI's ledger takes a
+ * transaction only with an access token for its sender, which a wallet cannot
+ * attach.
  *
- * - A signer's own wallet (castVote below). The key stays in the wallet — the
- *   page only ever sees an address and a transaction hash. This is how the
- *   supervisory authority votes: component 10.2 makes the external signer the
- *   whole value of the multisig, and that is lost the moment its signature is
- *   cast with a key the certification body's systems hold.
- * - A role key held by the back-office (governanceVote and governanceAdmin in
- *   shared/api/governance.ts), for the certification body's own roles (components 3, 3.4).
- *
- * The page itself never holds a private key on either path.
+ * The page itself never holds a private key.
  */
 
-import {
-  BrowserProvider,
-  Contract,
-  JsonRpcProvider,
-  ZeroHash,
-  getAddress,
-  keccak256,
-  toUtf8Bytes,
-} from 'ethers';
+import { Contract, JsonRpcProvider, keccak256, toUtf8Bytes } from 'ethers';
 // The contract's ABI and enums, generated from its source by
 // contracts/scripts/export-abi.js (design decisions D19) - the same file the
 // back-office and the back-office read theirs from, so none of them restates it.
@@ -42,8 +32,8 @@ import {
   POLICY_KINDS,
   PROPOSAL_STATES,
   REGISTRY_ABI,
-} from './certificateGovernanceContract.ts';
-import { didControl, readTiStanding, roleLetter, roleNumber } from '../../../shared/ti-standing.ts';
+} from './licenceGovernanceContract.ts';
+import { readTiStanding, roleLetter } from '../../../shared/ti-standing.ts';
 import { t } from '../shared/i18n/index.ts';
 
 export { ACTION_TYPES, ADMIN_ACTIONS, POLICY_KINDS };
@@ -73,14 +63,6 @@ export function rolesIn(mask) {
   }
   return roles;
 }
-
-/**
- * Role letters as a mask - the inverse of rolesIn.
- * @param letters - Role letters to combine into a contract mask.
- * @returns The combined role bitmask.
- */
-export const roleMask = (letters) =>
-  letters.reduce((mask, letter) => mask | (1 << (roleNumber(letter) - 1)), 0);
 
 const policyView = (policy) => ({
   threshold: Number(policy.threshold),
@@ -133,7 +115,7 @@ export const tiIdOf = (did) => keccak256(toUtf8Bytes(did));
 
 const registries = new Map();
 /**
- * The certificate registry the governance contract executes its decisions in.
+ * The licence registry the governance contract executes its decisions in.
  * @param address - Governance contract address on the configured ledger.
  * @returns An ethers registry contract connected to the read provider.
  */
@@ -233,22 +215,6 @@ export async function signerRole(address, tiDid, account) {
 }
 
 /**
- * The cosigners whose DIDs list a key, in the contract's order: as a cosigner the key signs in the
- * role of the first, and vetoes in any of theirs.
- * @param address - Governance contract address on the configured ledger.
- * @param cosigners - The TI's cosigners.
- * @param account - The key's address.
- * @returns The cosigners that list it.
- * @throws Contract, RPC or decoding errors.
- */
-export async function cosignersListing(address, cosigners, account) {
-  if (!account || !cosigners.length) return [];
-  const control = didControl(provider(), await contract(address).didRegistry());
-  const listed = await Promise.all(cosigners.map((c) => control.controls(c.did, account)));
-  return cosigners.filter((_, i) => listed[i]);
-}
-
-/**
  * What a key is to a TI: one of its stored keys, whether or not the DID Registry still lists it,
  * and the role it signs in now. A key the supervisory authority is about to add to its DID document
  * must be no TI's: there it would sign for the TI, never for the authority.
@@ -296,6 +262,114 @@ async function signaturesOf(c, event, id) {
   }
 }
 
+/**
+ * How many blocks one log query may span. EBSI's pilot ledger refuses `eth_getLogs` over more
+ * than a few thousand blocks ("Requested range exceeds maximum RPC range limit").
+ */
+const LOG_WINDOW = 4000;
+/** Block timestamps already read, by number: the bisection below reuses them. */
+const blockTimes = new Map();
+/** Who stopped each cancelled ballot: final once found. Keyed by contract, event and id. */
+const stoppers = new Map();
+
+/**
+ * A block's timestamp, read once.
+ * @param reader - Ledger provider.
+ * @param number - Block number.
+ * @returns Its timestamp in seconds.
+ */
+async function timestampOf(reader, number) {
+  if (!blockTimes.has(number))
+    blockTimes.set(number, Number((await reader.getBlock(number))?.timestamp ?? 0));
+  return blockTimes.get(number);
+}
+
+/**
+ * The first block at or after a time, by bisection over the chain's own timestamps.
+ * @param reader - Ledger provider.
+ * @param timestamp - Seconds.
+ * @param latest - The latest block number.
+ * @returns The block number.
+ */
+async function firstBlockAt(reader, timestamp, latest) {
+  let low = 0;
+  let high = latest;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if ((await timestampOf(reader, middle)) < timestamp) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+/**
+ * The events of a filter since a time: in one query, or, on a ledger that limits the range of a
+ * log query, window by window from the first block at that time until some are found.
+ * @param c - Governance contract reader.
+ * @param filter - The event filter.
+ * @param since - Seconds; no event of the filter is older.
+ * @returns The events, oldest first; empty when there are none.
+ * @throws RPC errors other than the range limit.
+ */
+async function eventsSince(c, filter, since) {
+  try {
+    return await c.queryFilter(filter);
+  } catch {
+    // A ledger that limits the range: go window by window.
+  }
+  const reader = c.runner;
+  const latest = await reader.getBlockNumber();
+  for (let from = await firstBlockAt(reader, since, latest); from <= latest; from += LOG_WINDOW) {
+    const logs = await c.queryFilter(filter, from, Math.min(from + LOG_WINDOW - 1, latest));
+    if (logs.length) return logs;
+  }
+  return [];
+}
+
+/** Lookups of who stopped a ballot, under way: one at a time per ballot. */
+const stopping = new Map();
+
+/**
+ * Who stopped a cancelled ballot, from its cancelling event, and the role its key held at that
+ * block - a veto, or the proposer withdrawing its own. The role is read as of that block, so a key
+ * replaced since still shows the role it vetoed in; a ledger without that state answers for now.
+ * Found once, in the background: on a ledger that limits log queries it takes a while, and a
+ * cancelled ballot stays cancelled. The list shows it from the next refresh on.
+ * @param c - Governance contract reader.
+ * @param event - `ProposalCancelled` or `AdminProposalCancelled`.
+ * @param id - The ballot's id.
+ * @param p - The ballot as the contract reads it: its TI, proposer and opening time.
+ * @returns The canceller's address, role letter ('' for none), whether it withdrew its own
+ * proposal, and the transaction; null until found.
+ */
+function cancellerOf(c, event, id, p) {
+  const key = `${c.target}:${event}:${id}`;
+  if (stoppers.has(key)) return stoppers.get(key);
+  if (!stopping.has(key))
+    stopping.set(
+      key,
+      (async () => {
+        const [log] = await eventsSince(c, c.filters[event](id), Number(p.proposedAt));
+        if (!log) return;
+        const by = log.args.by;
+        const role = await c
+          .roleOf(p.tiId, by, { blockTag: log.blockNumber })
+          .catch(() => c.roleOf(p.tiId, by))
+          .then((value) => (Number(value) ? roleName(value) : ''))
+          .catch(() => '');
+        stoppers.set(key, {
+          by,
+          role,
+          withdrawn: String(by).toLowerCase() === String(p.proposer).toLowerCase(),
+          transaction: log.transactionHash,
+        });
+      })()
+        .catch(() => {})
+        .finally(() => stopping.delete(key)),
+    );
+  return null;
+}
+
 /** What a status proposal and a rule change have in common, read the same way. */
 const ballot = (p) => ({
   proposedAt: Number(p.proposedAt),
@@ -327,14 +401,15 @@ export async function listProposals(address, limit = 25) {
         signaturesOf(c, 'ProposalSigned', id),
       ]);
       const state = stateName(p.state);
+      const cancelledBy = state === 'CANCELLED' ? cancellerOf(c, 'ProposalCancelled', id, p) : null;
       // The contract reports EXPIRED as soon as the TTL passes, but only
-      // releases the certificate once someone calls expireProposal. Until then
+      // releases the licence once someone calls expireProposal. Until then
       // it cannot be proposed again, which is worth knowing.
       const holdsKey = state === 'EXPIRED' && Number(await c.openProposalFor(p.statusKey)) === id;
       return {
         id,
         tiId: p.tiId,
-        // The certificate's record on the certificate registry.
+        // The licence's record on the licence registry.
         statusKey: p.statusKey,
         // The reason's salted commitment (D22); zero for a reinstatement without one.
         reasonHash: p.reasonHash,
@@ -342,6 +417,7 @@ export async function listProposals(address, limit = 25) {
         ...ballot(p),
         signedAs,
         holdsKey,
+        cancelledBy,
       };
     }),
   );
@@ -399,43 +475,19 @@ export async function listAdminProposals(address, limit = 15) {
           () => true,
           () => false,
         ));
-      return { id, tiId: p.tiId, change: changeOf(p.change), ...ballot(p), signedAs, closable };
+      const cancelledBy =
+        stateName(p.state) === 'CANCELLED' ? cancellerOf(c, 'AdminProposalCancelled', id, p) : null;
+      return {
+        id,
+        tiId: p.tiId,
+        change: changeOf(p.change),
+        ...ballot(p),
+        signedAs,
+        closable,
+        cancelledBy,
+      };
     }),
   );
-}
-
-/**
- * The contract function and arguments that propose `change`: the same
- * mapping as plr.services.governance.admin_call, for a wallet's own key.
- * @param change - Existing rule-change or accreditation-lifespan payload.
- * @param tiDid - The TI whose rules change.
- * @returns The contract method name followed by its arguments.
- * @throws Error for the existing invalid salt or unsupported change validation.
- */
-function adminCall(change, tiDid) {
-  const tiId = tiIdOf(tiDid);
-  switch (change.action) {
-    case 'add_signer':
-      return ['proposeAddSigner', tiId, change.subject, roleNumber(change.role)];
-    case 'remove_signer':
-      return ['proposeRemoveSigner', tiId, change.subject];
-    case 'replace_signer':
-      return ['proposeReplaceSigner', tiId, change.subject, change.replacement];
-    case 'set_policy':
-      return [
-        'proposePolicy',
-        tiId,
-        POLICY_KINDS.indexOf(change.kind),
-        change.threshold,
-        roleMask(change.required_roles ?? []),
-        roleMask(change.veto_roles ?? []),
-        change.timelock,
-      ];
-    case 'set_proposal_ttl':
-      return ['proposeProposalTtl', tiId, change.ttl];
-    default:
-      throw new Error(t('Neznámy úkon: {0}', [change.action]));
-  }
 }
 
 /**
@@ -453,9 +505,9 @@ export function saltBytes32(salt) {
 /**
  * Audit verification (component 10.7).
  *
- * Given the certificate's TI and the id of the credential the holder collected, both
+ * Given the licence's TI and the id of the credential the holder collected, both
  * disclosed by the back-office, recompute the record's key and compare it with the proposal
- * on chain. The key is computed by the certificate registry, the same code path an
+ * on chain. The key is computed by the licence registry, the same code path an
  * independent auditor uses; no salt is involved (the contract's D41).
  * @param address - Governance contract address on the configured ledger.
  * @param proposalId - Ledger status-proposal identifier.
@@ -464,9 +516,9 @@ export function saltBytes32(salt) {
  * @throws Contract, RPC or decoding errors.
  */
 export async function verifyRecordKey(address, proposalId, fields) {
-  const { issuerDid, certificateId } = fields;
+  const { issuerDid, licenceId } = fields;
   const [expected, proposal] = await Promise.all([
-    (await registry(address)).computeStatusKey(issuerDid, certificateId),
+    (await registry(address)).computeStatusKey(issuerDid, licenceId),
     contract(address).getProposal(proposalId),
   ]);
   return {
@@ -478,23 +530,23 @@ export async function verifyRecordKey(address, proposalId, fields) {
 }
 
 /**
- * A certificate's record on the certificate registry, by the TI that issued it and the id of
+ * A licence's record on the licence registry, by the TI that issued it and the id of
  * the credential the holder collected: the only source of truth about it, as every verifier
  * reads it (`effectiveStatus`). `standing` is none until the record exists, once the holder
  * collected it. A licence is valid only when its standing is valid, its TI is accredited now and
  * the clock is within its dates; an accreditation the registry could not check (`unknown`) is
  * not valid.
  * @param address - Governance contract address on the configured ledger.
- * @param issuerDid - DID of the certification body that issued the certificate.
- * @param certificateId - The collected credential's id.
+ * @param issuerDid - DID of the certification body that issued the licence.
+ * @param licenceId - The collected credential's id.
  * @returns The standing, the issuer's accreditation now, whether it is valid, the credential's
  * hash and the record's validity and change times.
  * @throws Contract, RPC or decoding errors.
  */
-export async function certificateRecord(address, issuerDid, certificateId) {
+export async function licenceRecord(address, issuerDid, licenceId) {
   const r = await registry(address);
   const { record, issuer, valid } = await r.effectiveStatus(
-    await r.computeStatusKey(issuerDid, certificateId),
+    await r.computeStatusKey(issuerDid, licenceId),
   );
   return {
     standing: ['none', 'valid', 'suspended', 'revoked'][Number(record.standing)] ?? 'none',
@@ -529,225 +581,46 @@ export async function verifyReason(address, proposalId, fields) {
   return { matches, expected };
 }
 
-/**
- * Check whether the browser exposes the existing EIP-1193 wallet integration.
- * @returns Whether an injected wallet is available.
- */
-export function isBrowserWalletAvailable() {
-  return typeof window !== 'undefined' && Boolean(window.ethereum);
-}
-
 // ---------------------------------------------------------------------------
-// Voting from a wallet
+// The ledger
 // ---------------------------------------------------------------------------
-
-/** The chain the contract lives on. A vote sent anywhere else goes nowhere. */
-export const LEDGER_CHAIN_ID = Number(import.meta.env.VITE_LEDGER_CHAIN_ID || 1337);
 
 /** The network's name as the deployment gives it (EBSI pilot, say); empty for the local Besu node. */
 export const LEDGER_NAME = String(import.meta.env.VITE_LEDGER_NAME || '');
 
-/**
- * The RPC URL a wallet is told to use when it adds the ledger.
- *
- * Not the console's proxy path: the wallet talks to the node itself, from the
- * extension, not from this page's origin.
- */
-export const LEDGER_WALLET_RPC = import.meta.env.VITE_LEDGER_WALLET_RPC || 'http://127.0.0.1:8545';
-
-/** Vote -> the contract function, for a status proposal and for a rule change. */
-const CONTRACT_METHOD = {
-  sign: 'signProposal',
-  execute: 'execute',
-  cancel: 'cancelProposal',
-  expire: 'expireProposal',
-};
-const ADMIN_METHOD = {
-  sign: 'signAdminProposal',
-  execute: 'executeAdminProposal',
-  cancel: 'cancelAdminProposal',
-  expire: 'expireAdminProposal',
-};
+/** The ledger's block explorer (EBSI's, say), without a trailing slash; empty when there is none. */
+const LEDGER_EXPLORER = String(import.meta.env.VITE_LEDGER_EXPLORER || '').replace(/\/+$/, '');
 
 /**
- * Ask the wallet for an account. Returns the address and the chain it is on.
- * @returns The authorized checksummed address and wallet chainId.
- * @throws Existing wallet refusals, network errors or contract reverts; votes reject the wrong chain before submission.
+ * A contract's page on the ledger's block explorer, its transactions first.
+ * @param address - Contract address.
+ * @returns The URL, or '' without an explorer.
  */
-export async function connectWallet() {
-  if (!isBrowserWalletAvailable()) {
-    throw new Error(
-      t(
-        'V prehliadači nie je peňaženka. Nainštalujte napríklad MetaMask a importujte do nej kľúč signatára.',
-      ),
+export const explorerUrl = (address) =>
+  LEDGER_EXPLORER && address ? `${LEDGER_EXPLORER}/address/${address}?tab=txs` : '';
+
+/** The licence registry of each governance contract, read once. */
+const registriesOf = new Map();
+
+/**
+ * The licence registry a governance contract executes its decisions in.
+ * @param address - Governance contract address.
+ * @returns The registry's address.
+ * @throws Contract, RPC or decoding errors.
+ */
+export function registryOf(address) {
+  if (!registriesOf.has(address))
+    registriesOf.set(
+      address,
+      contract(address)
+        .certificateRegistry()
+        .then(String)
+        .catch((error) => {
+          registriesOf.delete(address);
+          throw error;
+        }),
     );
-  }
-  const wallet = new BrowserProvider(window.ethereum);
-  const accounts = await wallet.send('eth_requestAccounts', []);
-  const network = await wallet.getNetwork();
-  return { address: getAddress(accounts[0]), chainId: Number(network.chainId) };
-}
-
-/**
- * The account the wallet has already granted, without prompting. Null when it
- * has granted none, so a page reload does not pop the wallet open by itself.
- * @returns The already-authorized address and chainId, or null without an available account.
- * @throws Existing wallet refusals, network errors or contract reverts; votes reject the wrong chain before submission.
- */
-export async function currentWallet() {
-  if (!isBrowserWalletAvailable()) return null;
-  const wallet = new BrowserProvider(window.ethereum);
-  const accounts = await wallet.send('eth_accounts', []);
-  if (!accounts.length) return null;
-  const network = await wallet.getNetwork();
-  return { address: getAddress(accounts[0]), chainId: Number(network.chainId) };
-}
-
-/**
- * Re-render when the operator switches account or network in the wallet.
- * @param callback - Operation notified when the wallet account or chain changes.
- * @returns A cleanup callback removing the registered wallet listeners.
- */
-export function onWalletChange(callback) {
-  if (!isBrowserWalletAvailable()) return () => {};
-  window.ethereum.on?.('accountsChanged', callback);
-  window.ethereum.on?.('chainChanged', callback);
-  return () => {
-    window.ethereum.removeListener?.('accountsChanged', callback);
-    window.ethereum.removeListener?.('chainChanged', callback);
-  };
-}
-
-/**
- * Switch the wallet to the ledger, adding it first if the wallet lacks it.
- * @returns No return value; the existing operation updates its owned state or storage.
- * @throws Existing wallet refusals, network errors or contract reverts; votes reject the wrong chain before submission.
- */
-export async function switchToLedger() {
-  const chainId = `0x${LEDGER_CHAIN_ID.toString(16)}`;
-  try {
-    await window.ethereum.request({
-      method: 'wallet_switchEthereumChain',
-      params: [{ chainId }],
-    });
-  } catch (error) {
-    // 4902: the wallet does not know this chain yet.
-    if (error?.code !== 4902) throw error;
-    await window.ethereum.request({
-      method: 'wallet_addEthereumChain',
-      params: [
-        {
-          chainId,
-          chainName: LEDGER_NAME || t('PLR Besu (lokálna sieť)'),
-          rpcUrls: [LEDGER_WALLET_RPC],
-          nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-        },
-      ],
-    });
-  }
-}
-
-/**
- * Send one of the contract's functions from the connected wallet and wait for
- * it to be mined - every wallet vote goes this way.
- *
- * The call is simulated first, so a vote the contract would refuse is refused
- * here, with the contract's reason, before the wallet asks for a signature.
- * @param address - Governance contract address on the configured ledger.
- * @param method - Existing contract method to simulate and submit.
- * @param args - Arguments for the selected contract method.
- * @param onStage - Receives simulation, wallet-confirmation and mining stages and the available transaction hash.
- * @returns The mined transaction's hash, the role the contract counted a signature in, and, when it
- * completed a rule change's quorum, when that can be executed and whether it applied at once.
- * @throws Existing wallet refusals, network errors or contract reverts; votes reject the wrong chain before submission.
- */
-async function sendFromWallet(address, method, args, onStage) {
-  const wallet = new BrowserProvider(window.ethereum);
-  const network = await wallet.getNetwork();
-  if (Number(network.chainId) !== LEDGER_CHAIN_ID) {
-    throw new Error(
-      t('Peňaženka je na sieti {0}, kontrakt je na {1}.', [network.chainId, LEDGER_CHAIN_ID]),
-    );
-  }
-  const c = new Contract(address, GOVERNANCE_ABI, await wallet.getSigner());
-  onStage('simulating');
-  await c[method].staticCall(...args);
-  onStage('confirm');
-  const tx = await c[method](...args);
-  onStage('mining', tx.hash);
-  const receipt = await tx.wait();
-  const events = (receipt?.logs ?? []).flatMap((log) => {
-    try {
-      return [c.interface.parseLog(log)].filter(Boolean);
-    } catch {
-      return [];
-    }
-  });
-  const event = (...names) => events.find((parsed) => names.includes(parsed.name));
-  const signed = event('ProposalSigned', 'AdminProposalSigned');
-  const quorum = event('AdminQuorumReached');
-  return {
-    hash: receipt?.hash ?? tx.hash,
-    signedAs: signed ? roleName(signed.args.role) : '',
-    quorum: quorum
-      ? {
-          executableAt: Number(quorum.args.executableAt),
-          executed: Boolean(event('AdminProposalExecuted')),
-        }
-      : null,
-  };
-}
-
-/**
- * Cast a vote on a status proposal from the connected wallet.
- * @param address - Governance contract address on the configured ledger.
- * @param proposalId - Ledger status-proposal identifier.
- * @param vote - Existing sign, execute, cancel, expire or propose operation.
- * @param onStage - Receives simulation, wallet-confirmation and mining stages and the available transaction hash.
- * @returns The confirmed transaction's hash and the role the contract counted a signature in.
- * @throws Existing wallet refusals, network errors or contract reverts; votes reject the wrong chain before submission.
- */
-export async function castVote(
-  address: string,
-  proposalId: number,
-  vote: string,
-  onStage: (name: string, hash?: string) => void = () => {},
-) {
-  const method = CONTRACT_METHOD[vote];
-  if (!method) throw new Error(t('Neznámy úkon: {0}', [vote]));
-  // A veto's reasonHash points at an off-chain record of why. A wallet's
-  // veto has none the contract could point at - the supervisory authority
-  // keeps its own - so it goes without.
-  const args = vote === 'cancel' ? [proposalId, ZeroHash] : [proposalId];
-  return sendFromWallet(address, method, args, onStage);
-}
-
-/**
- * Open, co-sign, execute or veto a rule change from the connected wallet.
- *
- * `request` is {vote: 'propose', change, ti} (ti: the TI whose rules change) or {vote: sign |
- * execute | cancel | expire, id}. The back-office's rule for the certification body's keys does
- * not bind a wallet's own key - the supervisory authority's above all; only
- * the contract's quorum does.
- * @param address - Governance contract address on the configured ledger.
- * @param request - Existing vote request with its change or ledger proposal identifier.
- * @param onStage - Receives simulation, wallet-confirmation and mining stages and the available transaction hash.
- * @returns The confirmed transaction's hash, the role the contract counted a signature in, and the
- * quorum it completed, if it did.
- * @throws Existing wallet refusals, network errors or contract reverts; votes reject the wrong chain before submission.
- */
-export async function castAdminVote(
-  address: string,
-  request,
-  onStage: (name: string, hash?: string) => void = () => {},
-) {
-  if (request.vote === 'propose') {
-    const [method, ...args] = adminCall(request.change, request.ti);
-    return sendFromWallet(address, method, args, onStage);
-  }
-  const method = ADMIN_METHOD[request.vote];
-  if (!method) throw new Error(t('Neznámy úkon: {0}', [request.vote]));
-  return sendFromWallet(address, method, [request.id], onStage);
+  return registriesOf.get(address);
 }
 
 // ---------------------------------------------------------------------------
@@ -771,7 +644,7 @@ function proposalStateLabels() {
 
 /**
  * A proposal state as the contract names it (APPROVED) or the back-office does (approved).
- * @param state - Existing proposal, certificate or presentation state identifier.
+ * @param state - Existing proposal, licence or presentation state identifier.
  * @returns The localized proposal state, or its original value when unknown.
  */
 export const proposalStateLabel = (state) =>
@@ -796,7 +669,7 @@ function refusalReasons() {
     RoleAlreadySigned: t('Za túto rolu už návrh podpísal iný kľúč.'),
     UnknownProposal: t('Návrh s týmto číslom na chaine neexistuje.'),
     ProposalNotOpen: t('Návrh už nie je otvorený — bol vykonaný, vetovaný alebo expiroval.'),
-    ProposalAlreadyOpen: t('Pre tento certifikát už je na chaine otvorený iný návrh.'),
+    ProposalAlreadyOpen: t('Pre túto licenciu už je na chaine otvorený iný návrh.'),
     QuorumNotReached: t('Kvórum ešte nie je dosiahnuté, návrh sa nedá vykonať.'),
     TimelockNotElapsed: t('Časový zámok ešte platí. Vykonať sa dá až po jeho uplynutí.'),
     ProposalNotExpirable: t('Návrh ešte neprekročil lehotu, nedá sa označiť za expirovaný.'),
@@ -826,7 +699,7 @@ function refusalReasons() {
       'Bez tohto kľúča by sa niektoré pravidlo už nedalo splniť: počítajú sa len roly, ktorých kľúč register DID ešte uvádza. Ak počas časového zámku niektorému kľúču TI skončila platnosť, obnovte ho v DID dokumente a zmenu vykonajte znova — ostáva otvorená do konca svojej lehoty.',
     ),
     CannotVetoOwnRemoval: t(
-      'Kľúč nemôže vetovať vlastné odobratie ani výmenu — inak by kompromitovaný kľúč zablokoval rotáciu (komponent 10.9).',
+      'Kľúč nemôže vetovať vlastné odobratie ani výmenu — inak by kompromitovaný kľúč zablokoval rotáciu.',
     ),
     VetoNotAllowed: t(
       'Rola tohto kľúča nemá podľa pravidla právo veta. Stiahnuť návrh môže len kľúč, ktorý ho otvoril.',
@@ -835,40 +708,40 @@ function refusalReasons() {
       'Tento kľúč už signatárom bol a bol odobratý alebo vymenený; znova pridať ho nemožno. Použite nový kľúč.',
     ),
     UnknownCertificate: t(
-      'Register certifikátov tento certifikát nepozná — záznam vzniká až po vyzdvihnutí licencie.',
+      'Register licencií túto licenciu nepozná — záznam vzniká až po jej vyzdvihnutí.',
     ),
-    NotCertificateIssuer: t('Certifikát vydala iná TI.'),
-    CertificateRevoked: t('Odňatý certifikát zostáva odňatý.'),
-    CertificateNotValid: t('Pozastaviť možno iba platný certifikát.'),
-    CertificateNotSuspended: t('Obnoviť možno iba pozastavený certifikát.'),
+    NotCertificateIssuer: t('Licenciu vydala iná TI.'),
+    CertificateRevoked: t('Odňatá licencia zostáva odňatá.'),
+    CertificateNotValid: t('Pozastaviť možno iba platnú licenciu.'),
+    CertificateNotSuspended: t('Obnoviť možno iba pozastavenú licenciu.'),
     UnknownTi: t('Táto TI nie je v kontrakte nastavená.'),
     TiNotActive: t(
-      'Akreditácia TI v registri dôveryhodných vydavateľov nie je platná alebo uplynula — TI nemôže zapisovať certifikáty, obnovovať ich, meniť pravidlá ani spolupodpisovateľov, kým ju TAO nepredĺži. Pozastaviť a odňať ich môže aj bez akreditácie.',
+      'Akreditácia TI v registri dôveryhodných vydavateľov nie je platná alebo uplynula — TI nemôže zapisovať licencie, obnovovať ich, meniť pravidlá ani spolupodpisovateľov, kým ju TAO nepredĺži. Pozastaviť a odňať ich môže aj bez akreditácie.',
     ),
     NotDidController: t('Kľúč nie je platným kľúčom DID v registri DID.'),
+    CosignerWithoutKey: t(
+      'Register DID neuvádza pre tento DID žiadny platný kľúč — v jeho role by nikto nepodpísal ani nevetoval. Skontrolujte DID.',
+    ),
     // The back-office's (plr.services.governance and views).
     RoleNotPermitted: t(
-      'Túto rolu z konzoly nemožno použiť. Orgán dohľadu hlasuje vlastnou peňaženkou.',
+      'Tento úkon v tejto role z konzoly urobiť nemožno. Spolupodpisovateľ podpisuje a vetuje; vykonáva a uzatvára kľúč TI.',
     ),
     FourEyes: t(
       'Jeden človek môže dať za certifikačný orgán len jeden podpis — štvor-oký princíp. Podpísať musí niekto iný.',
     ),
     NotApproved: t('Prípad ešte neschválil druhý pracovník v back-office. Vykonať sa dá až potom.'),
     RoleNotAssigned: t(
-      'Túto rolu nemáte pridelenú. Pridelí ju správca zaradením do skupiny plr_governance_a alebo plr_governance_b.',
+      'Túto rolu nemáte pridelenú. Rolu A alebo B pridelí správca zaradením do skupiny plr_governance_a alebo plr_governance_b; rolu spolupodpisovateľa má TAO alebo RTAO, ktorého DID je v nej spolupodpisovateľom TI.',
     ),
     ThresholdTooLow: t('Prah pod 2 by znamenal, že rozhoduje jediná rola.'),
     InvalidThreshold: t('Prah nemôže byť vyšší než počet rolí, ktoré majú kľúč.'),
     RoleWithoutKey: t('Povinná rola nemá žiadny kľúč — každé také rozhodnutie by sa zablokovalo.'),
     NoVetoRole: t(
-      'Právo veta musí mať aspoň jedna rola s kľúčom — časový zámok, ktorý nikto nemôže prerušiť, nechráni pred ničím (komponent 10.4).',
+      'Právo veta musí mať aspoň jedna rola s kľúčom — časový zámok, ktorý nikto nemôže prerušiť, nechráni pred ničím.',
     ),
     NoChange: t('Pravidlo už má túto hodnotu.'),
-    SupervisorFirst: t(
-      'Táto zmena uvoľňuje pravidlá alebo mení signatárov: druhý kľúč certifikačného orgánu ju podpíše až po orgáne dohľadu.',
-    ),
     TimelockOutOfRange: t(
-      'Časový zámok je mimo povoleného rozsahu: trvalé odňatie 24 – 48 h (komponent 10.4), pozastavenie a obnovenie bez časového zámku.',
+      'Časový zámok je mimo povoleného rozsahu: trvalé odňatie 24 – 48 h, pozastavenie a obnovenie bez časového zámku.',
     ),
     TtlOutOfRange: t('Platnosť návrhu je mimo rozsahu, ktorý back-office podpíše.'),
     SupervisorRemoval: t(
@@ -924,9 +797,9 @@ export function sharedKeyText(shared) {
 }
 
 /**
- * A sentence for the operator, from a back-office error or a wallet error.
+ * A sentence for the operator, from a back-office error or a contract error.
  * @param error - Caught failure from the existing backend, browser or contract operation.
- * @returns A localized known refusal or the original wallet/server error explanation.
+ * @returns A localized known refusal or the original server error explanation.
  */
 export function explainVoteError(error) {
   const reasons = refusalReasons();
@@ -938,9 +811,6 @@ export function explainVoteError(error) {
   if (error?.reason && reasons[error.reason]) return reasons[error.reason];
   if (error?.status === 502) {
     return t('back-office alebo ledger je nedostupný. Hlas sa nezaznamenal — skúste to znova.');
-  }
-  if (error?.code === 'ACTION_REJECTED' || error?.info?.error?.code === 4001) {
-    return t('Transakciu ste v peňaženke zamietli.');
   }
   const name = error?.revert?.name;
   if (name && reasons[name]) return reasons[name];

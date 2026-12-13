@@ -1,10 +1,10 @@
 /**
  * Set up a local demonstration installation on EBSI's pilot (infra/docker-compose.pilot.yml) from
  * what the organizations already did there with their own wallets: their DIDs, their
- * accreditations in the Trusted Issuers Registry, the TAO's certificate registry and governance
+ * accreditations in the Trusted Issuers Registry, the TAO's licence registry and governance
  * contract (with the TI set up on it), and the keys their DID documents list.
  *
- * It makes the same accounts as the development seed (supervisor for the RootTAO, mirri for the
+ * It makes the same accounts as the development seed (supervisor for the RootTAO, tao for the
  * TAO, alice and bob for the TI's roles A and B), imports the organizations' keys into the
  * local KMS and puts each through the key ceremony (attach, then activate against the DID
  * document), confirms the TI as an issuer against the TIR, and stores the
@@ -94,8 +94,29 @@ const invitations = postgresInvitations(database, {
 });
 const management = postgresOperatorManagement(database);
 const password = env.PLR_DEV_PASSWORD ?? 'Atest-2026!Demo';
-const rootName = 'Národný bezpečnostný úrad';
-const taoName = 'Ministerstvo investícií, regionálneho rozvoja a informatizácie SR';
+// Generic placeholders: the demonstration names no real authority.
+const rootName = 'RTAO Entity';
+const taoName = 'TAO Entity';
+
+/**
+ * Give an installation seeded before the demonstration's organizations were generic their
+ * generic names: the RootTAO's and the TAO's organizations, and the TAO's account.
+ * @returns Completion.
+ */
+async function genericNames() {
+  await database.query(
+    "UPDATE operator_accounts SET username='tao' WHERE username='mirri' AND NOT EXISTS (SELECT 1 FROM operator_accounts WHERE username='tao')",
+  );
+  await database.query(
+    "UPDATE accredited_organizations SET name=$2 WHERE kind='rtao' AND name=$1",
+    ['Národný bezpečnostný úrad', rootName],
+  );
+  await database.query("UPDATE accredited_organizations SET name=$2 WHERE kind='tao' AND name=$1", [
+    'Ministerstvo investícií, regionálneho rozvoja a informatizácie SR',
+    taoName,
+  ]);
+}
+
 const tiName =
   'Slovenská technická univerzita v Bratislave, Fakulta informatiky a informačných technológií';
 
@@ -275,6 +296,7 @@ try {
   });
 
   // The RootTAO, its administrator and its DID.
+  await genericNames();
   let supervisor = await account('supervisor');
   if (!supervisor) {
     if ((await database.query('SELECT 1 FROM operator_accounts LIMIT 1')).rowCount)
@@ -328,7 +350,7 @@ try {
   );
 
   // The TAO: its key, listed in its DID, acts as the TAO on its governance contract.
-  const tao = await organization(supervisor, root.id, 'mirri', taoName, 'tao', keys.tao.did, types);
+  const tao = await organization(supervisor, root.id, 'tao', taoName, 'tao', keys.tao.did, types);
   await key(
     supervisor,
     tao.id,
@@ -423,7 +445,7 @@ try {
         [payload.sub],
       )
     ).rows[0];
-    if (!holder) continue; // The cosigner signs with its own wallet, outside the back-office.
+    if (!holder) continue; // A cosigner outside the installation signs with its own key.
     const named = payload.vc?.credentialSubject?.contractAddress;
     for (const contract of Array.isArray(named) ? named : [named]) {
       if (typeof contract !== 'string') continue;
@@ -460,7 +482,7 @@ try {
 
   console.log(
     JSON.stringify({
-      accounts: ['supervisor', 'mirri', 'alice', 'bob'],
+      accounts: ['supervisor', 'tao', 'alice', 'bob'],
       organizations: { rtao: keys.rtao.did, tao: keys.tao.did, ti: keys.ti.did },
       schemas: types,
       ti_on_governance: known,

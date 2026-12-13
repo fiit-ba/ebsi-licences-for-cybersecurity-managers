@@ -1,7 +1,7 @@
 import type { SchemaField } from '../schemas/types.ts';
 import { schemaDate } from '../schemas/input.ts';
 import { trimIdentityField } from '../identity/input-text.ts';
-/** Public HTTP refusal from issuance or certificate lifecycle operations. */
+/** Public HTTP refusal from issuance or licence lifecycle operations. */
 export class IssuanceError extends Error {
   readonly status: number;
   readonly body: { reason: string; detail: string } & Record<string, unknown>;
@@ -81,7 +81,7 @@ export function normalizeClaims(input: unknown, fields: SchemaField[]) {
     throw new IssuanceError(
       400,
       'InvalidClaims',
-      'Supply certificate attributes without a holder DID.',
+      'Supply licence attributes without a holder DID.',
       {
         missing: [],
         invalid: Object.hasOwn((input ?? {}) as object, 'id') ? ['id'] : [],
@@ -140,15 +140,10 @@ export function normalizeClaims(input: unknown, fields: SchemaField[]) {
   // The licence is granted on the examination's results, so it cannot predate the examination.
   notBefore('examDate', 'issueDate', 'examDate');
   if (missing.length || invalid.size) {
-    throw new IssuanceError(
-      400,
-      'InvalidClaims',
-      'The certificate does not fit the certificate scheme.',
-      {
-        missing,
-        invalid: [...invalid].sort(),
-      },
-    );
+    throw new IssuanceError(400, 'InvalidClaims', 'The licence does not fit the licence scheme.', {
+      missing,
+      invalid: [...invalid].sort(),
+    });
   }
   return Object.fromEntries(claims);
 }

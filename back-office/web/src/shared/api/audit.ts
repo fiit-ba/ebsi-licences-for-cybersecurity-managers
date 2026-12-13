@@ -5,8 +5,8 @@
 import { backendRequest } from './client.ts';
 
 /**
- * The audit log (auditor), optionally for one certificate.
- * @param credentialId - Existing certificate identifier understood by the registry.
+ * The audit log (auditor), optionally for one licence.
+ * @param credentialId - Existing licence identifier understood by the registry.
  * @returns The existing journal rows and chain-integrity report.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
@@ -16,9 +16,9 @@ export function auditLog(credentialId) {
 }
 
 /**
- * A certificate's anchored decisions, each read back from the ledger.
- * @param credentialId - Existing certificate identifier understood by the registry.
- * @returns The existing certificate timestamp evidence read back from the ledger.
+ * A licence's anchored decisions, each read back from the ledger.
+ * @param credentialId - Existing licence identifier understood by the registry.
+ * @returns The existing licence timestamp evidence read back from the ledger.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
 export function anchors(credentialId) {
@@ -40,8 +40,8 @@ export function reasonPreimage(onchainProposalId) {
 
 /**
  * The issuer DID, collected credential id and record key for the component 10.7 audit. Every call is recorded.
- * @param credentialId - Existing certificate identifier understood by the registry.
- * @returns The recorded issuer DID, certificate number, credential id and record key.
+ * @param credentialId - Existing licence identifier understood by the registry.
+ * @returns The recorded issuer DID, licence number, credential id and record key.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
 export function commitmentPreimage(credentialId) {

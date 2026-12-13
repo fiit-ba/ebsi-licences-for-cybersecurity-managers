@@ -1,4 +1,4 @@
-/** Supported certificate status change shared by browser and server. */
+/** Supported licence status change shared by browser and server. */
 export type StatusAction = 'suspend' | 'revoke' | 'reinstate';
 export const maxReasonCharacters = 500;
 

@@ -56,8 +56,8 @@ export function Revocation(options) {
       </div>
       <div className="small-muted mt-1">
         {row.kind === 'tao'
-          ? t('jeho TI stratili oprávnenie a ich certifikáty boli stiahnuté')
-          : t('jeho certifikáty boli stiahnuté')}
+          ? t('jeho TI stratili oprávnenie a ich licencie boli stiahnuté')
+          : t('jeho licencie boli stiahnuté')}
       </div>
     </div>
   );
@@ -102,10 +102,10 @@ export function RevokeRow(options) {
           <p className="muted mt-1">
             {row.kind === 'tao'
               ? t(
-                  'TAO stratí akreditáciu natrvalo a s ním aj všetky TI, ktoré vybral. Ich účty sa už neprihlásia a každý certifikát, ktorý tieto TI vydali, sa hneď pozastaví a navrhne na odňatie (to ešte schváli druhá osoba a kvórum na ledgeri).',
+                  'TAO stratí akreditáciu natrvalo a s ním aj všetky TI, ktoré vybral. Ich účty sa už neprihlásia a každá licencia, ktorú tieto TI vydali, sa hneď pozastaví a navrhne na odňatie (to ešte schváli druhá osoba a kvórum na ledgeri).',
                 )
               : t(
-                  'TI stratí akreditáciu natrvalo. Jeho účet sa už neprihlási — ani v aplikácii — a každý certifikát, ktorý vydal, sa hneď pozastaví a navrhne na odňatie (to ešte schváli druhá osoba a kvórum na ledgeri).',
+                  'TI stratí akreditáciu natrvalo. Jeho účet sa už neprihlási — ani v aplikácii — a každá licencia, ktorú vydal, sa hneď pozastaví a navrhne na odňatie (to ešte schváli druhá osoba a kvórum na ledgeri).',
                 )}
           </p>
           <div className="grid">

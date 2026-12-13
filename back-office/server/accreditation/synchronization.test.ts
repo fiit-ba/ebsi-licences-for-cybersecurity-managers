@@ -14,7 +14,7 @@ import { developmentWalletDid } from './development-wallet.ts';
 import { testDid } from './fixtures/dids.ts';
 import { developmentSupportOffice } from '../ebsi/support-office.ts';
 import { registerDevelopmentSchemas } from '../schemas/publication.ts';
-import { certificateSchemaDocument } from '../schemas/fixtures/certificate-schema.ts';
+import { licenceSchemaDocument } from '../schemas/fixtures/licence-schema.ts';
 import { testEbsi } from '../ebsi/fixtures/environment.ts';
 
 test(
@@ -122,7 +122,7 @@ test(
       supportOffice,
       ids.map((id) => ({
         id,
-        document: certificateSchemaDocument('Sync' + suffix, 'Sync', [field]),
+        document: licenceSchemaDocument('Sync' + suffix, 'Sync', [field]),
       })),
     );
     for (const [index, id] of ids.entries())
@@ -154,7 +154,7 @@ test(
           PLR_LEDGER_RPC_URL: testEbsi(base).PLR_LEDGER_RPC_URL,
           PLR_LEDGER_CHAIN_ID: String(network.chainId),
           PLR_GOVERNANCE_CONTRACT: '',
-          PLR_CERTIFICATE_REGISTRY: '',
+          PLR_LICENCE_REGISTRY: '',
           PLR_GOVERNANCE_TAO_DID: taoDid,
           PLR_TSR_SCHEMAS: ids.join(','),
           AWS_REGION: 'eu-central-1',

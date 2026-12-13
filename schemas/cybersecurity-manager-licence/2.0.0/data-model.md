@@ -31,8 +31,8 @@ supervisory authority, and employers elsewhere in the EU.
 |---|---|
 | Act No. 69/2018 Coll. on Cybersecurity | The role of cybersecurity manager and the duty to prove the manager's competence |
 | NBÚ Decree No. 492/2022 Coll., Annex 5 | The knowledge standard of the role: knowledge in five areas with their levels (BL2 to BL6), skills, education and practice, key competences |
-| NBÚ certification scheme for verifying the professional competence of a cybersecurity manager, version 1.2 of 12 January 2024, in force from 1 February 2024 | Prerequisites, the professional examination, the certificate, its validity, extension, suspension and termination |
-| ISO/IEC 17024:2012 | Requirements on bodies certifying persons, including what a certificate states (clause 9.4) |
+| NBÚ certification scheme for verifying the professional competence of a cybersecurity manager, version 1.2 of 12 January 2024, in force from 1 February 2024 | Prerequisites, the professional examination, the licence, its validity, extension, suspension and termination |
+| ISO/IEC 17024:2012 | Requirements on bodies certifying persons, including what a licence states (clause 9.4) |
 | ENISA European Cybersecurity Skills Framework (ECSF) v1, September 2022 | The European role profiles; this role corresponds to *Chief Information Security Officer (CISO)* |
 
 **Relation to the ECSF.** Neither Decree No. 492/2022 Coll. nor the certification scheme
@@ -60,7 +60,7 @@ The correspondence is the following; NBÚ is asked to confirm it.
   - with a second- or third-cycle university degree, at least 3 years in IT, 1 of them in those
     fields.
 
-  An international certificate in those fields counts as one year of practice.
+  An international licence in those fields counts as one year of practice.
 - **Professional examination.** A written test, taken in person or remotely: 100
   multiple-choice questions, each with four options of which one is correct, in 150 minutes. The
   questions are drawn at random from at least 400 that NBÚ has approved, covering 16 domains. The
@@ -143,7 +143,7 @@ complete licence against the schema.
 ### 4.1 credentialSubject
 
 The cybersecurity manager and the licence granted to them. The attributes follow ISO/IEC
-17024's content of a certificate (the certified person's name, a unique identification, the
+17024's content of a licence (the certified person's name, a unique identification, the
 certification body, the scheme, the scope, and the dates of certification and expiry), the
 certification scheme and the ECSF.
 

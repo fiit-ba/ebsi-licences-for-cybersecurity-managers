@@ -1,7 +1,7 @@
-// What of each chosen certificate the holder shares (design decisions D36). The
+// What of each chosen licence the holder shares (design decisions D36). The
 // verifier's DCQL query names the combinations of attributes it accepts, the one
 // it prefers first (OpenID4VP 1.0, claim_sets); the holder picks one, and the
-// verifier sees exactly its attributes. What a verifier checks the certificate
+// verifier sees exactly its attributes. What a verifier checks the licence
 // by - its TI, schemas, number, validity, registry - is always shared, and the
 // list says so.
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -9,7 +9,7 @@ import { Checkbox, RadioButton } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 import { ColorKeys, getThemeColor } from '@shared/constants/Colors'
 import { FONT_FAMILY } from '@shared/constants/fontFamily'
-import { certificateTypeNames, claimLabel, claimValue, inClaimOrder } from '@shared/utils/labels'
+import { licenceTypeNames, claimLabel, claimValue, inClaimOrder } from '@shared/utils/labels'
 import requestPresentationModalI18nKeys from '@features/presentations/components/RequestPresentationModal/i18n/keys'
 
 export type Disclosable = {
@@ -23,20 +23,20 @@ export type Disclosable = {
 }
 
 interface Props {
-  certificates: Disclosable[]
+  licences: Disclosable[]
   chosen: Record<string, number>
-  onChoose: (certificateId: string, option: number) => void
+  onChoose: (licenceId: string, option: number) => void
 }
 
-const DisclosureList = ({ certificates, chosen, onChoose }: Props) => {
+const DisclosureList = ({ licences, chosen, onChoose }: Props) => {
   const { t } = useTranslation('RequestPresentationModal')
   return (
     <ScrollView style={styles.scroll}>
-      {certificates.map((certificate) => {
-        const names = inClaimOrder(Object.entries(certificate.attributes)).map(([name]) => name)
-        const sizes = certificate.options.map((option) => option.length)
-        const index = chosen[certificate.id] ?? 0
-        const shared = certificate.options[index] ?? certificate.options[0] ?? []
+      {licences.map((licence) => {
+        const names = inClaimOrder(Object.entries(licence.attributes)).map(([name]) => name)
+        const sizes = licence.options.map((option) => option.length)
+        const index = chosen[licence.id] ?? 0
+        const shared = licence.options[index] ?? licence.options[0] ?? []
         const label = (option: string[], at: number) =>
           option.length === Math.max(...sizes)
             ? t(requestPresentationModalI18nKeys.OPTION_ALL, { count: option.length })
@@ -44,16 +44,16 @@ const DisclosureList = ({ certificates, chosen, onChoose }: Props) => {
               ? t(requestPresentationModalI18nKeys.OPTION_REQUIRED, { count: option.length })
               : t(requestPresentationModalI18nKeys.OPTION_OTHER, { number: at + 1, count: option.length })
         return (
-          <View key={certificate.id} style={styles.card}>
-            <Text style={styles.title}>{certificateTypeNames(certificate.types)}</Text>
-            {certificate.number ? (
+          <View key={licence.id} style={styles.card}>
+            <Text style={styles.title}>{licenceTypeNames(licence.types)}</Text>
+            {licence.number ? (
               <Text style={styles.muted}>
-                {t(requestPresentationModalI18nKeys.NUMBER)} {certificate.number}
+                {t(requestPresentationModalI18nKeys.NUMBER)} {licence.number}
               </Text>
             ) : null}
             <Text style={styles.muted}>{t(requestPresentationModalI18nKeys.FIELDS_ALWAYS)}</Text>
-            <RadioButton.Group value={String(index)} onValueChange={(value) => onChoose(certificate.id, Number(value))}>
-              {certificate.options.map((option, at) => (
+            <RadioButton.Group value={String(index)} onValueChange={(value) => onChoose(licence.id, Number(value))}>
+              {licence.options.map((option, at) => (
                 <RadioButton.Item
                   key={at}
                   testID={`disclose-option-${at}`}
@@ -68,7 +68,7 @@ const DisclosureList = ({ certificates, chosen, onChoose }: Props) => {
               <Checkbox.Item
                 key={name}
                 testID={`disclose-${name}`}
-                label={`${claimLabel(name)}: ${claimValue(certificate.attributes[name])}`}
+                label={`${claimLabel(name)}: ${claimValue(licence.attributes[name])}`}
                 labelStyle={styles.label}
                 status={shared.includes(name) ? 'checked' : 'unchecked'}
                 disabled

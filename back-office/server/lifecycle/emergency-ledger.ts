@@ -2,12 +2,12 @@ import { Contract, getAddress, ZeroAddress } from 'ethers';
 import type { Provider, Signer } from 'ethers';
 import { requireOwnKey } from './own-signer.ts';
 
-/** Immutable certificate and reason bindings for one emergency suspension. */
+/** Immutable licence and reason bindings for one emergency suspension. */
 export interface EmergencyRecord {
   statusKey: string;
   credentialId: string;
   issuerDid: string;
-  /** The issuing organization: the pair of its TAO recorded the certificate. */
+  /** The issuing organization: the pair of its TAO recorded the licence. */
   organizationId?: string;
   credentialHash: string;
   reasonHash: string;
@@ -17,9 +17,9 @@ export interface EmergencyRecord {
 export interface EmergencyLedger {
   chainId: number;
   /**
-   * The certificate registry a TI's certificates are in: its TAO's.
+   * The licence registry a TI's licences are in: its TAO's.
    * @param issuerDid - The TI.
-   * @param organizationId - The organization the certificate was issued by.
+   * @param organizationId - The organization the licence was issued by.
    * @returns The registry's address.
    */
   contractFor(issuerDid: string, organizationId?: string): Promise<string>;
@@ -35,7 +35,7 @@ const abi = [
 /**
  * Create emergency suspension delivery with exact historical-event recovery.
  *
- * @param options - Chain, certificate registry, read provider, the issuing TI's signer,
+ * @param options - Chain, licence registry, read provider, the issuing TI's signer,
  * deployment block, confirmation depth and timeout.
  * @returns The pinned deployment and suspend operation.
  * @throws Error for invalid deployment, signer or confirmation configuration.
@@ -76,12 +76,12 @@ export function emergencyLedger(options: {
   const reader = new Contract(contract, abi, provider);
 
   /**
-   * Read a certificate and require its immutable identity to match.
+   * Read a licence and require its immutable identity to match.
    *
-   * @param record - Expected emergency certificate binding.
+   * @param record - Expected emergency licence binding.
    * @param blockTag - Block at which to read.
-   * @returns The standing code from the matching certificate ledger record.
-   * @throws Error for a certificate mismatch; RPC errors.
+   * @returns The standing code from the matching licence ledger record.
+   * @throws Error for a licence mismatch; RPC errors.
    */
   async function standing(record: EmergencyRecord, blockTag: number | 'latest') {
     const value = await reader.certificateStatus(record.statusKey, { blockTag });
@@ -90,7 +90,7 @@ export function emergencyLedger(options: {
       value.issuerDid !== record.issuerDid ||
       value.credentialHash.toLowerCase() !== record.credentialHash.toLowerCase()
     ) {
-      throw new Error('The emergency certificate does not match the governance ledger.');
+      throw new Error('The emergency licence does not match the governance ledger.');
     }
     return value.standing as bigint;
   }
@@ -98,9 +98,9 @@ export function emergencyLedger(options: {
   /**
    * Find a stable event proving this exact emergency reason was delivered.
    *
-   * @param record - Expected certificate, commitment and reason hash.
-   * @returns Whether this suspension is confirmed or the certificate is stably terminally revoked.
-   * @throws Error for inconsistent certificate data; RPC errors.
+   * @param record - Expected licence, commitment and reason hash.
+   * @returns Whether this suspension is confirmed or the licence is stably terminally revoked.
+   * @throws Error for inconsistent licence data; RPC errors.
    */
   async function confirmed(record: EmergencyRecord) {
     const block = (await provider!.getBlockNumber()) - confirmations + 1;
@@ -138,7 +138,7 @@ export function emergencyLedger(options: {
     /**
      * Deliver an emergency once or reconcile its exact previously confirmed event.
      *
-     * @param record - Expected certificate identity, commitment and reason hash.
+     * @param record - Expected licence identity, commitment and reason hash.
      * @returns Completion after confirmed delivery.
      * @throws Error for wrong network/authority, conflicting identity or absent confirmations;
      * signer/RPC errors.
@@ -151,7 +151,7 @@ export function emergencyLedger(options: {
         throw new Error('The emergency is awaiting confirmations.');
       const signer = await signerFor(record.issuerDid);
       // Only one of the TI's own keys suspends at once, never a cosigner's (`NotAnOwnSigner`); it
-      // still may after the TI lost its accreditation, so the TI can withdraw its certificates.
+      // still may after the TI lost its accreditation, so the TI can withdraw its licences.
       await requireOwnKey(provider!, contract, record.issuerDid, await signer.getAddress(), false);
       try {
         const writer = new Contract(contract, abi, signer);

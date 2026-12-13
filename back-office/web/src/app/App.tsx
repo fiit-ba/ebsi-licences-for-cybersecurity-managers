@@ -57,7 +57,7 @@ function tabProps(tab, fields) {
   // What the operator suspends at once (D25): 'own', 'selected', 'all' or ''.
   if (tab.key === 'lifecycle')
     return { roles, emergencyScope: profile?.emergency_suspension_scope || '' };
-  // The issue tab reads a new certificate's record on the contract (D36).
+  // The issue tab reads a new licence's record on the contract (D36).
   if (tab.key === 'governance' || tab.key === 'audit' || tab.key === 'issue') return { contract };
   return {};
 }

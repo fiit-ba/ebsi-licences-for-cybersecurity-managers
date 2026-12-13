@@ -287,6 +287,13 @@ a:focus-visible {
 .signout-btn:hover {
   background: rgba(255, 255, 255, 0.09);
 }
+.contract-link {
+  color: #fff;
+  text-decoration: none;
+}
+.contract-actions .contract-copy + .contract-copy {
+  margin-top: 6px;
+}
 .contract-copy .trunc {
   display: block;
   flex: 1;
@@ -800,7 +807,7 @@ select:disabled {
   cursor: not-allowed;
   opacity: 0.65;
 }
-/* A value the certificate's schema fixes: shown, not edited. */
+/* A value the licence's schema fixes: shown, not edited. */
 input[readonly] {
   background: var(--panel-2);
   color: var(--muted);
@@ -1255,6 +1262,14 @@ tr.row-highlight td {
   border-color: color-mix(in srgb, var(--ok) 40%, transparent);
   background: color-mix(in srgb, var(--ok) 8%, transparent);
 }
+/* The role that stopped a proposal: a veto, or its proposer withdrawing it. */
+.vote.vetoed {
+  border-style: solid;
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  font-weight: 600;
+}
 .actions {
   display: flex;
   gap: 6px;
@@ -1497,7 +1512,7 @@ ol.chain li + li::before {
   border-color: rgba(255, 255, 255, 0.25);
 }
 
-/* --- Certificate schemas and what each organization may attest (D17) ------- */
+/* --- Licence schemas and what each organization may attest (D17) ------- */
 
 input[type='checkbox'] {
   appearance: none;
@@ -1777,7 +1792,7 @@ input[type='checkbox']:disabled {
   }
 }
 
-/* A change being decided, under its certificate (design decisions D22). */
+/* A change being decided, under its licence (design decisions D22). */
 .decision-row > td {
   background: var(--accent-soft);
 }

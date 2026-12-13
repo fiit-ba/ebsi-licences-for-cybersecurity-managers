@@ -35,7 +35,7 @@ export default function OfferPanel(options) {
   const expires = offer.offer_expires_at ? new Date(offer.offer_expires_at) : null;
   const hint = (
     <>
-      {t('Ponuka platí pre tento jeden certifikát a dá sa uplatniť raz.')}
+      {t('Ponuka platí pre túto jednu licenciu a dá sa uplatniť raz.')}
       {expires && (
         <>
           {' '}
@@ -52,7 +52,7 @@ export default function OfferPanel(options) {
           <img
             className="offer-qr"
             src={qr}
-            alt={t('QR kód s ponukou certifikátu')}
+            alt={t('QR kód s ponukou licencie')}
             width={320}
             height={320}
           />

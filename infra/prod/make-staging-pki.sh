@@ -2,14 +2,14 @@
 # This file was written in 2026 by the Faculty of Informatics and Information
 # Technologies for the Professional License Registry.
 #
-# An internal CA and the certificates infra/docker-compose.prod.yml needs,
+# An internal CA and the TLS key pairs infra/docker-compose.prod.yml needs,
 # for a staging environment or for trying the production layout locally.
 #
 #   ./make-staging-pki.sh [out-dir] [public-hostname] [console-hostname]
 #
-# Production does not use this. The internal certificates come from the
+# Production does not use this. The internal TLS files come from the
 # organisation's PKI, with keys generated where they are used and never
-# copied; the public certificate from a public CA. What matters is only the
+# copied; the public one from a public CA. What matters is only the
 # shape, which this script documents:
 #
 #   ca.crt                 the internal CA every sidecar trusts
@@ -61,4 +61,4 @@ openssl req -x509 -new -key public.key -sha256 -days "$days" -out public.crt \
 rm -f ca.srl
 # The CA key signs nothing at run time; keep it off the host that runs the stack.
 chmod 600 ./*.key
-echo "Certificates in $out. Move ca.key somewhere safe: nothing in the stack needs it."
+echo "TLS files in $out. Move ca.key somewhere safe: nothing in the stack needs it."

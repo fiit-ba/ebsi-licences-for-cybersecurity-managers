@@ -34,7 +34,7 @@ export function trustChainSchemas(
   return {
     accreditation: [
       schemas.address(ebsiSchemaIds.accreditation),
-      schemas.address(ebsiSchemaIds.issuanceCertificate),
+      schemas.address(ebsiSchemaIds.issuanceTerms),
     ],
     onboarding: [schemas.address(ebsiSchemaIds.authorisation)],
   };
@@ -58,14 +58,14 @@ export function configuredOrganizations(
   const did = env.DID ?? env.PLR_ISSUER_DID ?? '';
   const tir = env.PLR_TIR_URL ?? 'https://api.ebsi.eu/v1/issuers-registry';
   const kms = env.AWS_REGION ? ceremonyKmsClient(env) : undefined;
-  // Each TAO has its own certificate registry and governance contract. A pair deployed
+  // Each TAO has its own licence registry and governance contract. A pair deployed
   // beforehand (Deploy.s.sol) becomes its TAO's; the back-office deploys every other TAO's
   // through EBSI's Proxy Factory, as the RootTAO.
   const existing =
-    env.PLR_GOVERNANCE_CONTRACT && env.PLR_CERTIFICATE_REGISTRY
+    env.PLR_GOVERNANCE_CONTRACT && env.PLR_LICENCE_REGISTRY
       ? {
           governance: env.PLR_GOVERNANCE_CONTRACT,
-          registry: env.PLR_CERTIFICATE_REGISTRY,
+          registry: env.PLR_LICENCE_REGISTRY,
           block: Number(env.BACK_OFFICE_GOVERNANCE_DEPLOYMENT_BLOCK ?? 0),
         }
       : undefined;

@@ -1,8 +1,8 @@
-// Presenting certificates with OpenID for Verifiable Presentations 1.0. The
+// Presenting licences with OpenID for Verifiable Presentations 1.0. The
 // verifier's request comes by reference (request_uri), signed with a key of
 // the DID its client identifier names; it asks with a DCQL query. The holder
-// chooses the certificates and, of the claim combinations the verifier
-// accepts, which to share; each certificate goes in its own presentation,
+// chooses the licences and, of the claim combinations the verifier
+// accepts, which to share; each licence goes in its own presentation,
 // signed by the binding key it is bound to (design decisions D34), for the
 // request's nonce and the verifier's client identifier. The answer is a
 // vp_token - presentations by credential query id - posted to response_uri.
@@ -35,7 +35,7 @@ const PRESENTATION_SECONDS = 600
 
 /**
  * Ask the holder what to present for a request, and sign it: one presentation per
- * certificate, keyed by the credential query it answers.
+ * licence, keyed by the credential query it answers.
  * @param withdrawable - Whether the verifier takes a later withdrawal, which the holder is told.
  */
 export const presentFor = async (
@@ -100,7 +100,7 @@ export const issuePresentation = async (uri: string, { t, showModal }: ModalType
   const { vpToken, presentations } = answer
   if (!(await OpenIdService.sendPresentationResponse({ request, vpToken })))
     throw new Error(t(openIdI18nKeys.PRESENTATION_REFUSED))
-  // Persist the unique signed VP events, not more copies of their source certificates.
+  // Persist the unique signed VP events, not more copies of their source licences.
   for (const presentation of presentations) await savePresentation(presentation, withdrawalUri)
   return t(openIdI18nKeys.SUCCESS_PRESENTATION)
 }

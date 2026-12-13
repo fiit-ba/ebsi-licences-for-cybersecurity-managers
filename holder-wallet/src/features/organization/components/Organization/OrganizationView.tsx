@@ -60,7 +60,7 @@ export const OrgReadOnlyField = ({ label, value, error = false, outlineColor }: 
       <View style={styles.readOnlyText}>
         {/*
             No line limit: the field grows with a long issuer name instead of
-            hiding the legally relevant certificate value behind an ellipsis. */}
+            hiding the legally relevant licence value behind an ellipsis. */}
         <Text style={styles.readOnlyLabel}>{label}</Text>
         <Text style={styles.readOnlyValue}>{value}</Text>
       </View>

@@ -89,7 +89,7 @@ test('console serves only built assets and known pages with a strict CSP', async
     '/registry/missing/',
     '/registry/schemas/',
     '/registry/schema-names/',
-    '/registry/certificate-scheme/',
+    '/registry/licence-scheme/',
     '/registry/trust-chain/',
     '/console/assets/unknown.js',
   ]) {

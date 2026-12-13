@@ -3,7 +3,7 @@ import { DarkTheme, DefaultTheme } from '@react-navigation/native'
 // The wallet's own palette (see docs/WALLET.md) in place of the generic
 // coral and slate. Navy carries the brand (headers, splash, icon), blue is
 // the one action colour, and error is its own red: it used to be the primary
-// colour, so a revoked certificate looked like a button.
+// colour, so a revoked licence looked like a button.
 const navy = '#0A1F3D'
 const tintColorLight = navy
 const tintColorDark = '#fff'
@@ -43,7 +43,7 @@ const Color = {
     buttonText: '#fff',
     // An organization's frame - header, tab bar, its own screens - in violet,
     // apart from the holder's navy and blue and from the colours of a
-    // certificate's state (design decisions D15).
+    // licence's state (design decisions D15).
     orgHeader: '#3B1C70',
     orgPrimary: '#6D28D9',
     orgSurface: '#F3EEFD',

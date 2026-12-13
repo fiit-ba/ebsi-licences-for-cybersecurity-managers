@@ -7,8 +7,9 @@ import { hashPassword } from '../identity/auth/passwords.ts';
 import { passwordPolicyCodes } from '../identity/auth/password-policy.ts';
 import { registrationInput } from './registration-input.ts';
 import { trimIdentityField } from '../identity/input-text.ts';
-import { maxReasonCharacters } from '../../shared/certificate-status.ts';
-import { withdrawOrganizationCertificates } from './withdrawal.ts';
+import { maxReasonCharacters } from '../../shared/licence-status.ts';
+import { withdrawOrganizationLicences } from './withdrawal.ts';
+import { decodeBase58 } from 'ethers';
 import { accreditationDate } from './dates.ts';
 
 const alphabet = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
@@ -163,7 +164,7 @@ function registrationRefused(status: number, reason: string, codes: string[] = [
 /**
  * Make room for an organization whose accreditor lost its accreditation: another TAO may take such
  * a TI over, and a TAO accredited again takes its own TIs back. The organization it was before ends
- * as of the revocation that already ended it; it keeps its keys and its certificates, whose
+ * as of the revocation that already ended it; it keeps its keys and its licences, whose
  * revocations go on at the pair that recorded them.
  *
  * @param client - Transaction connection.
@@ -349,6 +350,18 @@ export function postgresInvitations(database: Pool, options: InvitationOptions =
       const did = typeof input.did === 'string' ? input.did.trim() : '';
       if (!name || Array.from(name).length > 200) throw invalid(['name']);
       if (!/^did:ebsi:z[1-9A-HJ-NP-Za-km-z]{1,100}$/.test(did)) throw invalid(['did']);
+      // An organization's EBSI DID is version 1 and 16 random bytes in base58btc: 22 or 23
+      // characters after did:ebsi:z. Told before the DID Registry is asked, which would refuse it.
+      const length = did.length - 'did:ebsi:z'.length;
+      if (length < 22 || length > 23)
+        throw new AccreditationError(
+          400,
+          'DidLength',
+          `An EBSI DID has 22 or 23 characters after did:ebsi:z; this one has ${length}.`,
+          { fields: ['did'], length },
+        );
+      const value = decodeBase58(did.slice('did:ebsi:z'.length));
+      if (value < 2n ** 128n || value >= 2n ** 129n) throw invalid(['did']);
       if (
         typeof email !== 'string' ||
         email.length > 254 ||
@@ -746,7 +759,7 @@ export function postgresInvitations(database: Pool, options: InvitationOptions =
           reason,
           organization_ids: affected.slice(1),
         });
-        const withdrawn = await withdrawOrganizationCertificates(
+        const withdrawn = await withdrawOrganizationLicences(
           client,
           affected,
           actor,

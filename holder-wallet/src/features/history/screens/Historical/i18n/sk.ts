@@ -12,11 +12,11 @@ const localeSK = {
   CREDENTIAL_REINSTATED: 'Licencia obnovená',
   PRESENTATION_REVOKED: 'Prístup odvolaný',
   DEFAULT_MESSAGE: 'Neznámy úkon',
-  // A certificate this phone verified (features/verification/screens/Verify)
-  CERTIFICATE_VERIFIED: 'Overenie licencie',
+  // A licence this phone verified (features/verification/screens/Verify)
+  LICENCE_VERIFIED: 'Overenie licencie',
   RESULT: 'Výsledok',
-  // A certificate the organization issued (features/issuance/screens/Issue, design decisions D18)
-  CERTIFICATE_ISSUED: 'Vydanie licencie',
+  // A licence the organization issued (features/issuance/screens/Issue, design decisions D18)
+  LICENCE_ISSUED: 'Vydanie licencie',
   KIND: 'Druh',
   ORGANISATION_COPIED: 'Organizácia bola skopírovaná',
   COPY_ORGANISATION_HINT: 'Dlhým stlačením skopírujete celý identifikátor organizácie',

@@ -73,7 +73,7 @@ export function decisionDigest(decision: unknown) {
  * Store a decision snapshot and durable timestamp work within its domain transaction.
  * @param client - Caller-owned domain transaction connection.
  * @param protection - Existing installation encryption key, bound to the decision UUID.
- * @param input - Kind, certificate/case references and complete private decision fields.
+ * @param input - Kind, licence/case references and complete private decision fields.
  * @returns Idempotently stored decision-anchor UUID.
  * @throws Serialization, encryption or database errors; no external dependency is contacted.
  */
@@ -82,7 +82,7 @@ export async function anchorDecision(
   protection: Protection,
   input: {
     kind: string;
-    certificate: string;
+    licence: string;
     credentialId: string;
     proposal?: string;
     decision: Record<string, unknown>;
@@ -97,7 +97,7 @@ export async function anchorDecision(
     [
       id,
       digest,
-      input.certificate,
+      input.licence,
       input.credentialId,
       input.proposal ?? null,
       input.kind,
@@ -157,7 +157,7 @@ export function postgresDecisionAnchors(
       try {
         matches =
           Boolean(protection) &&
-          decisionDigest(protection!.open(row.id, row.decision_encrypted)) === digest;
+          decisionDigest(await protection!.open(row.id, row.decision_encrypted)) === digest;
       } catch {
         /* Unavailable/corrupt private evidence is not verified. */
       }

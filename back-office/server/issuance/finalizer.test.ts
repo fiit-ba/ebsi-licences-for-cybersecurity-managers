@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { credentialVerifier } from '../verification/credential.ts';
-import { certificateFinalizer } from './finalizer.ts';
+import { licenceFinalizer } from './finalizer.ts';
 import {
-  certificateIdHash,
-  certificateStatusKey,
+  licenceIdHash,
+  licenceStatusKey,
   credentialHash,
   issuanceProtection,
   secretDigest,
@@ -19,12 +19,12 @@ test('finalization signs a holder-bound credential without blocking on backgroun
   // The record key is the registry's computeStatusKey: SHA-256 over abi.encode of the domain,
   // the TI's DID and the hash of the credential's id (contracts/test/vectors/hashes.json).
   assert.equal(
-    certificateStatusKey(issuer, 'urn:uuid:752bdc2c-83dd-4283-a867-e9f967b84034').toString('hex'),
+    licenceStatusKey(issuer, 'urn:uuid:752bdc2c-83dd-4283-a867-e9f967b84034').toString('hex'),
     'c00fb514b3991b4bf0d0ff2e4eca3d926e060c1b17fe32fac2a56265c17e6a19',
   );
   assert.notEqual(
-    certificateIdHash('urn:uuid:a').toString('hex'),
-    certificateIdHash('urn:uuid:b').toString('hex'),
+    licenceIdHash('urn:uuid:a').toString('hex'),
+    licenceIdHash('urn:uuid:b').toString('hex'),
   );
 
   const { publicKey, privateKey } = await generateKeyPair('ES256', { extractable: true });
@@ -32,7 +32,7 @@ test('finalization signs a holder-bound credential without blocking on backgroun
   const contract = '0x' + 'ab'.repeat(20);
   const records = [];
   let validatedCredential;
-  const finalize = certificateFinalizer({
+  const finalize = licenceFinalizer({
     async validateCredential(credential) {
       validatedCredential = credential;
     },
@@ -57,7 +57,7 @@ test('finalization signs a holder-bound credential without blocking on backgroun
     accreditationAddress: (did, attribute) =>
       `https://tir.example/issuers/${did}/attributes/${attribute}`,
   });
-  const certificate = {
+  const licence = {
     issuer_id: '910741b4-0d58-48b8-bb9c-abba79da3784',
     id: '752bdc2c-83dd-4283-a867-e9f967b84034',
     credential_id: 'urn:uuid:752bdc2c-83dd-4283-a867-e9f967b84034',
@@ -70,7 +70,7 @@ test('finalization signs a holder-bound credential without blocking on backgroun
   };
 
   const input = {
-    certificate,
+    licence,
     claims: { licenceNumber: number, name: 'Private name' },
     subject,
   };
@@ -80,7 +80,7 @@ test('finalization signs a holder-bound credential without blocking on backgroun
   // The record the registry keeps once the holder collected the credential.
   const record = {
     issuer,
-    statusKey: '0x' + certificateStatusKey(issuer, certificate.credential_id).toString('hex'),
+    statusKey: '0x' + licenceStatusKey(issuer, licence.credential_id).toString('hex'),
     credentialHash: '0x' + credentialHash(jwt).toString('hex'),
     validFrom: payload.nbf,
     validUntil: payload.exp,
@@ -96,11 +96,11 @@ test('finalization signs a holder-bound credential without blocking on backgroun
     credentialStatus: { id: string }[];
     termsOfUse: { id: string }[];
   };
-  assert.equal(vc.id, certificate.credential_id);
+  assert.equal(vc.id, licence.credential_id);
   // EBSI's rules for a credential's dates (its verifiable-credential library refuses others):
   // `issued` is the signing instant, the JWT's iat, never the earlier offer registration;
   // `issuanceDate` is exactly `validFrom`, the JWT's nbf; `expirationDate` is its exp.
-  assert.ok(Date.parse(vc.issued) > +certificate.created_at);
+  assert.ok(Date.parse(vc.issued) > +licence.created_at);
   assert.equal(payload.iat, Math.floor(Date.parse(vc.issued) / 1000));
   assert.equal(vc.issuanceDate, vc.validFrom);
   assert.equal(Date.parse(vc.validFrom), Number(payload.nbf) * 1000);
@@ -135,9 +135,9 @@ test('finalization signs a holder-bound credential without blocking on backgroun
   let ledgerHash = records[1].credentialHash;
   let localSuspension = false;
   const verification = credentialVerifier({
-    isCertificateSuspended: async (did, id) => {
+    isLicenceSuspended: async (did, id) => {
       assert.equal(did, issuer);
-      assert.equal(id, certificate.credential_id);
+      assert.equal(id, licence.credential_id);
       return localSuspension;
     },
     isIssuerRevoked: async () => localRevocation,
@@ -156,7 +156,7 @@ test('finalization signs a holder-bound credential without blocking on backgroun
     },
     checkAccreditation: async (did, type, { reference, schemaId }) => {
       assert.equal(did, issuer);
-      assert.equal(type, certificate.credential_type);
+      assert.equal(type, licence.credential_type);
       assert.equal(reference, `https://tir.example/issuers/${issuer}/attributes/approved`);
       assert.equal(schemaId, 'https://tsr.example/schemas/professional-license');
     },
@@ -242,7 +242,7 @@ test('a licence is signed valid from its date of issue, which collection may fol
   const issuer = 'did:ebsi:zTest';
   const { publicKey, privateKey } = await generateKeyPair('ES256', { extractable: true });
   const signedAt = new Date('2026-12-04T10:00:00.123Z');
-  const finalize = certificateFinalizer({
+  const finalize = licenceFinalizer({
     signingKey: async () => ({
       kid: issuer + '#current',
       sign: (input) =>
@@ -260,7 +260,7 @@ test('a licence is signed valid from its date of issue, which collection may fol
       `https://tir.example/issuers/${did}/attributes/${attribute}`,
     now: () => signedAt,
   });
-  const certificate = (validity = {}) => ({
+  const licence = (validity = {}) => ({
     issuer_id: '910741b4-0d58-48b8-bb9c-abba79da3784',
     id: '752bdc2c-83dd-4283-a867-e9f967b84034',
     credential_id: 'urn:uuid:752bdc2c-83dd-4283-a867-e9f967b84034',
@@ -275,7 +275,7 @@ test('a licence is signed valid from its date of issue, which collection may fol
   const signed = async (validity = {}, claims: Record<string, unknown> = {}) => {
     const jwt = (
       await finalize({
-        certificate: certificate(validity),
+        licence: licence(validity),
         claims: { licenceNumber: 'N-1', issueDate: '2026-11-17', ...claims },
         subject: 'did:key:zHolder',
       })

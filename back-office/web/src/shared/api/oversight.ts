@@ -59,7 +59,7 @@ export function listSupervisorRequests() {
 }
 
 /**
- * Ask the TI that issued a certificate to suspend or revoke it (the supervisory authority only).
+ * Ask the TI that issued a licence to suspend or revoke it (the supervisory authority only).
  * @param payload - `{ credential_id, action, reason_code, reason_note }`.
  * @returns The request.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
@@ -97,8 +97,8 @@ export function declineSupervisorRequest(requestId: string, note: string) {
 
 /**
  * Put a vetoed ledger revocation to the governance contract again: the revocation that follows
- * the record of a certificate revoked before it was collected.
- * @param credentialId - The certificate.
+ * the record of a licence revoked before it was collected.
+ * @param credentialId - The licence.
  * @returns The new case.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */

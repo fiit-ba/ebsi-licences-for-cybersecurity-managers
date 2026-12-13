@@ -145,7 +145,7 @@ async function exclusively<T>(work: () => Promise<T>) {
 
 /**
  * Start anvil and deploy what a development installation runs on, with the contracts' own
- * scripts: EBSI's registries (DeployEBSI.s.sol), the certificate registry and its governance
+ * scripts: EBSI's registries (DeployEBSI.s.sol), the licence registry and its governance
  * (Deploy.s.sol) and the development trust chain (SeedEbsi.s.sol). A developer's own anvil
  * records in contracts/deployments are put back afterwards.
  * @param options - The address anvil listens on (loopback by default; 0.0.0.0 for containers),
@@ -619,12 +619,12 @@ async function connect() {
       return key;
     },
     /**
-     * Record a further certificate of a TI on the certificate registry, as collection does.
+     * Record a further licence of a TI on the licence registry, as collection does.
      * @param ti - The TI.
      * @param id - The credential's `vc.id`; a fresh one by default.
      * @returns The record key.
      */
-    async recordCertificate(ti: TestTi, id = 'urn:uuid:' + crypto.randomUUID()) {
+    async recordLicence(ti: TestTi, id = 'urn:uuid:' + crypto.randomUUID()) {
       const idHash = sha256(abi.encode(['string', 'string'], ['PLR-CERTIFICATE-ID-V1', id]));
       const registry = new Contract(record.registry, REGISTRY_ABI, ti.keys[0]);
       await (await registry.registerCertificate(idHash, ti.did, 0, 0, sha256(idHash), 1)).wait();
@@ -634,7 +634,7 @@ async function connect() {
     },
     /** The governance contract, read-only. */
     governanceContract: new Contract(record.governance, GOVERNANCE_ABI, provider),
-    /** The certificate registry, read-only. */
+    /** The licence registry, read-only. */
     registryContract: new Contract(record.registry, REGISTRY_ABI, provider),
   };
 }

@@ -146,7 +146,7 @@ function outputs() {
   };
   if (besideBackOffice()) {
     const origin = generated("contracts/");
-    files[`${BACK_OFFICE}/web/src/blockchain/certificateGovernanceContract.ts`] = javascript(m, CONSOLE_NOTICE, origin, true);
+    files[`${BACK_OFFICE}/web/src/blockchain/licenceGovernanceContract.ts`] = javascript(m, CONSOLE_NOTICE, origin, true);
     files[`${BACK_OFFICE}/shared/governance-contract.ts`] = javascript(m, CONSOLE_NOTICE, origin, true);
     files[`${BACK_OFFICE}/shared/governance-contract.json`] = json(m, origin);
   }

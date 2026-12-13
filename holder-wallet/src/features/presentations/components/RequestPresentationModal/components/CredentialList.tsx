@@ -1,5 +1,5 @@
-// Certificates that cannot be presented now are listed but not selectable,
-// "all" selects only those that can, and one requested certificate is a single choice.
+// Licences that cannot be presented now are listed but not selectable,
+// "all" selects only those that can, and one requested licence is a single choice.
 import { useEffect, useMemo, useState } from 'react'
 import { View } from '@shared/components/Themed'
 import RequestPresentationModalStyled from '@features/presentations/components/RequestPresentationModal/component.styles'
@@ -25,7 +25,7 @@ const CredentialList = (props: Props) => {
     [props.availability, props.credentials],
   )
   const single = props.requiredCount === 1
-  // Drops a selection if a live status update makes the certificate unavailable.
+  // Drops a selection if a live status update makes the licence unavailable.
   useEffect(() => {
     const usableIds = new Set(usable.map(({ id }) => id))
     const next = credentialsSelected.filter((id) => usableIds.has(id)).slice(0, props.requiredCount)
@@ -56,7 +56,7 @@ const CredentialList = (props: Props) => {
       updateSelection([...credentialsSelected, credential.id])
     }
   }
-  // Counts only the certificates that can be presented now; a single choice
+  // Counts only the licences that can be presented now; a single choice
   // has no select-all header.
   const isAllSelected: boolean = usable.length > 0 && credentialsSelected?.length === usable.length
 
@@ -91,7 +91,7 @@ const CredentialList = (props: Props) => {
               }}
               isChecked={isCredentialSelected}
               selectionMode={single ? 'single' : 'multiple'}
-              // Shows a certificate that cannot be presented as disabled,
+              // Shows a licence that cannot be presented as disabled,
               // with the reason.
               disabled={availability ? !availability.usable : false}
               selectionLocked={!single && !isCredentialSelected && credentialsSelected.length >= props.requiredCount}

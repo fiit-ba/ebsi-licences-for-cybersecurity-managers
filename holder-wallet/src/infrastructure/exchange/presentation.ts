@@ -1,8 +1,8 @@
-// The holder's answer to an exchange (design decisions D33, D34): the certificate,
+// The holder's answer to an exchange (design decisions D33, D34): the licence,
 // a W3C JWT-VC bound to the wallet's DID, in a JWT-VP the DID's key signs over
 // the verifier's challenge (`nonce`) and domain (`aud`). It is EBSI's
 // `jwt_vp`, the same as an OID4VP presentation. A JWT-VC is signed as one, so
-// the whole certificate goes.
+// the whole licence goes.
 import { signJWT } from '@infrastructure/crypto/jwt'
 import { createVp } from '@infrastructure/openid/utils'
 import { Presentation, envelopePresentation } from './protocol'

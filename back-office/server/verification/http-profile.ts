@@ -32,7 +32,7 @@ export async function walletPresentationProfile(
     return {
       credentials: [
         {
-          id: 'certificate',
+          id: 'licence',
           format: 'jwt_vc_json',
           meta: { type_values: [[type]] },
           require_cryptographic_holder_binding: true,
@@ -104,13 +104,9 @@ export async function walletPresentationProfile(
       const { state } = options;
       const vpToken = parseVpToken(options.vp_token);
       // One presentation of one credential, under the query's id.
-      if (
-        !vpToken ||
-        Object.keys(vpToken).join() !== 'certificate' ||
-        vpToken.certificate.length !== 1
-      )
+      if (!vpToken || Object.keys(vpToken).join() !== 'licence' || vpToken.licence.length !== 1)
         return false;
-      return sessions.submit(state, vpToken.certificate[0], { expectedCount: 1 });
+      return sessions.submit(state, vpToken.licence[0], { expectedCount: 1 });
     },
 
     result: sessions.result,

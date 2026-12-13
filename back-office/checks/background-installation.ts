@@ -141,13 +141,13 @@ try {
   );
   const deployment = JSON.parse(
     inspect(
-      `import pg from 'pg';const d=new pg.Pool();try{console.log(JSON.stringify({contract:process.env.PLR_CERTIFICATE_REGISTRY,key:(await d.query("SELECT encode(status_key,'hex') AS key FROM registered_licences WHERE id=$1",['${state.licence_id}'])).rows[0].key}));}finally{await d.end();}`,
+      `import pg from 'pg';const d=new pg.Pool();try{console.log(JSON.stringify({contract:process.env.PLR_LICENCE_REGISTRY,key:(await d.query("SELECT encode(status_key,'hex') AS key FROM registered_licences WHERE id=$1",['${state.licence_id}'])).rows[0].key}));}finally{await d.end();}`,
     ),
   );
   const ledger = new Contract(
     deployment.contract,
     [
-      // The certificate registry keeps each collected certificate's record.
+      // The licence registry keeps each collected licence's record.
       'function certificateStatus(bytes32) view returns (tuple(uint8 standing,uint64 validFrom,uint64 validUntil,uint64 registeredAt,uint64 changedAt,bytes32 credentialHash,string issuerDid))',
     ],
     provider,
@@ -169,7 +169,7 @@ try {
   );
   docker('up', '-d', '--no-deps', '--wait', '--wait-timeout', '90', 'backend');
   const current = async () =>
-    (await api('/registry/certificates/', actors[0])).results.find(
+    (await api('/registry/licences/', actors[0])).results.find(
       (row: { credential_id: string }) => row.credential_id === credential,
     );
   assert.equal((await current()).state, 'suspended');

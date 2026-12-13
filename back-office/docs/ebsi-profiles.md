@@ -12,7 +12,7 @@ or authorisation protocol.
 | Ledger writes       | `POST /v1/ledger`: KMS-signed transactions with a scoped token (`ledger:invoke` for the contracts) | Development service and anvil                         |
 | Timestamp           | Durable commit/reveal intents with a secret salt and maturity reconciliation                       | EBSI's Timestamp contract on anvil                    |
 
-Registry writes (DID and TIR publication in development, certificate records and
+Registry writes (DID and TIR publication in development, licence records and
 governance votes) are transactions sent through the Ledger API; timestamp
 submission is commit/reveal with a salt and a maturity requirement, as Core v1 has
 it. The timestamp access token is still an externally refreshed bearer file.
@@ -46,7 +46,7 @@ publication checks and runtime issuer-key resolution.
 Credential verification resolves an issuer key at its signed issuance timestamp.
 The credential finalizer therefore sets `issuanceDate` and JWT `iat` at signing,
 after loading the authorized key, rather than copying the earlier offer's
-registration date. Certificate validity bounds and ledger records keep their
+registration date. Licence validity bounds and ledger records keep their
 existing independent meaning. Accreditation and historical status-list keys also
 use their signed issuance timestamp when supplied by that credential.
 

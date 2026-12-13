@@ -61,9 +61,7 @@ const contracts: Record<string, string> = {
   governance: getAddress(
     env.PLR_GOVERNANCE_CONTRACT ?? '0x0a2ab54C5e67F149d3cd23701a7d90a1B05F357C',
   ),
-  registry: getAddress(
-    env.PLR_CERTIFICATE_REGISTRY ?? '0xF7B4F0d80658B01C9398fb05c6155fCE1abdF307',
-  ),
+  registry: getAddress(env.PLR_LICENCE_REGISTRY ?? '0xF7B4F0d80658B01C9398fb05c6155fCE1abdF307'),
 };
 // EBSI's Verifiable Attestation, which an authorisation follows, named as EBSI names it.
 const attestationSchema =

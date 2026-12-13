@@ -1,10 +1,10 @@
-// Collecting a certificate with OpenID for Verifiable Credential Issuance 1.0.
+// Collecting a licence with OpenID for Verifiable Credential Issuance 1.0.
 // The offer names the credentials by their configuration ids in the issuer's
 // metadata; a pre-authorized code comes with a transaction code (tx_code) - the
 // PIN the issuing body delivers separately - when the offer asks for one. The
 // key proof names a c_nonce from the issuer's Nonce Endpoint, and the response
 // carries the credentials (or a transaction id to collect them later).
-// Removes getDid and getPrivateKey: the certificate is bound to the wallet's
+// Removes getDid and getPrivateKey: the licence is bound to the wallet's
 // binding key with its issuer (bindingForIssuer, below).
 import { saveCredential, saveDeferredCredential, savePresentation } from '@infrastructure/persistence/keychain'
 import RequestCredentialModal from '@features/credentials/components/RequestCredentialModal'
@@ -31,7 +31,7 @@ import { signJWT } from '@infrastructure/crypto/jwt'
 import { generateCodeVerifierAndChallenge } from '@shared/utils/pkceGenerator'
 // Removes the Alastria DID method import: credentials are requested for the
 // EBSI DID only.
-// What a certificate is bound to (design decisions D34).
+// What a licence is bound to (design decisions D34).
 import { bindingForIssuer } from '@infrastructure/identity/binding/binding.service'
 import { presentFor } from './issuePresentation'
 
@@ -56,7 +56,7 @@ export const requestCredential = async (
   // Not the wallet's DID, which never leaves the phone (design decisions D31), but
   // the binding key the wallet uses with this issuer, an EBSI did:key derived
   // from the phrase: the authorization request, the ID token, the proof and
-  // the certificate name it, and it signs them (D34).
+  // the licence name it, and it signs them (D34).
   const issuerUri = openIdCredentialIssuer.credential_issuer
   const { did: subjectDid, privateKey } = await bindingForIssuer(issuerUri)
   const preAuthorized = credentialOffer?.grants?.[PRE_AUTHORIZED]
@@ -146,7 +146,7 @@ export const requestCredential = async (
         ...(state != null && { state }),
       })
     } else {
-      // A presentation of certificates the server asks for with a DCQL query (OpenID4VP 1.0).
+      // A presentation of licences the server asks for with a DCQL query (OpenID4VP 1.0).
       const request = decodeJwt(requestToken) as unknown as PresentationRequest
       if (!request?.dcql_query?.credentials?.length)
         throw new Error(openIdI18nKeys.ERROR_INVALID_PRESENTATION_DEFINITION)

@@ -24,7 +24,7 @@ import localeSK from '@app/navigation/BottomTabNavigator/components/TabNavigatio
 import localeEN from '@app/navigation/BottomTabNavigator/components/TabNavigationHeaderDropdown/i18n/en'
 // The language switch.
 import { otherLanguage, setLanguage } from '@app/localization/Language'
-// Switching between the certificate holder's wallet and the organization's
+// Switching between the licence holder's wallet and the organization's
 // profile, and deleting either alone (design decisions D15, D18).
 import {
   ProfileKind,
@@ -74,7 +74,7 @@ const TabNavigatorHeaderDropDown = () => {
   const organization = currentOrganization()
 
   const menuItems: HeaderMenuItem[] = [
-    // From the certificate holder's wallet to the organization's profile and
+    // From the licence holder's wallet to the organization's profile and
     // back; each keeps what it has.
     {
       title: 'SwitchRole',

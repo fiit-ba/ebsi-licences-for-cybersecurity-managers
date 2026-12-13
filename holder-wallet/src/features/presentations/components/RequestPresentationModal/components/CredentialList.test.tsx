@@ -29,7 +29,7 @@ const credential = (id: string, licenceNumber: string): CredentialData =>
 describe('<CredentialList />', () => {
   const credentials = [credential('one', '101'), credential('two', '202'), credential('three', '303')]
 
-  it('uses radio semantics and keeps exactly one certificate for one descriptor', () => {
+  it('uses radio semantics and keeps exactly one licence for one descriptor', () => {
     const onChange = jest.fn()
     const screen = render(
       <CredentialList credentials={credentials} requiredCount={1} onChangeSelectedCredentials={onChange} />,

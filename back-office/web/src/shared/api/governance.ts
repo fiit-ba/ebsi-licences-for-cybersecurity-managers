@@ -7,7 +7,8 @@ import { backendRequest } from './client.ts';
 /**
  * What this console may vote with on the governance contract: the role keys
  * the backend may sign with on an operator's behalf.
- * @returns The enabled state, permitted roles, role addresses and current backend policy bounds.
+ * @returns The enabled state, permitted roles, role addresses, each TI's cosigner roles the
+ * operator votes in, and current backend policy bounds.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
 export function governanceRoles() {
@@ -15,7 +16,7 @@ export function governanceRoles() {
 }
 
 /**
- * Vote on an on-chain proposal with a KMS-backed role key.
+ * Vote on an on-chain proposal with a KMS-backed role key: a TI's A or B, or a cosigner's.
  * @param proposalId - Ledger status-proposal identifier.
  * @param vote - Existing sign, execute, cancel, expire or propose operation.
  * @param role - Existing signer role identifier.
@@ -48,18 +49,4 @@ export function governanceAdmin(body) {
  */
 export function governanceCheck(body) {
   return backendRequest('/registry/governance/admin/check/', { method: 'POST', body });
-}
-
-/**
- * Ask the back-office to re-read a proposal voted on from a wallet.
- * @param proposalId - Ledger status-proposal identifier.
- * @param contract - The governance contract the proposal is on: each TAO has its own.
- * @returns The existing backend reconciliation result after an external wallet vote.
- * @throws Backend refusal, request timeout or network errors from the existing request client.
- */
-export function governanceSync(proposalId, contract = undefined) {
-  return backendRequest('/registry/governance/sync/', {
-    method: 'POST',
-    body: { proposal_id: String(proposalId), ...(contract ? { contract } : {}) },
-  });
 }

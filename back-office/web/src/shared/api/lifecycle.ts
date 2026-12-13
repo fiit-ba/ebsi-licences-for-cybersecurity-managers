@@ -5,17 +5,17 @@
 import { backendRequest } from './client.ts';
 
 /**
- * A page of the issued certificates, with the actions open on each. `q`
+ * A page of the issued licences, with the actions open on each. `q`
  * searches and `state` filters on the back-office, over all of them; the
  * answer says how many match (`total`), where the next page starts (`next`)
  * and how many the operator's scope holds by state (`summary`).
  * @param params - Existing query parameters or translation placeholders.
- * @returns The existing certificate rows, total, next offset and state summary.
+ * @returns The existing licence rows, total, next offset and state summary.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
-export function listCertificates(params = {}) {
+export function listLicences(params = {}) {
   const query = new URLSearchParams(params).toString();
-  return backendRequest(`/registry/certificates/${query ? `?${query}` : ''}`);
+  return backendRequest(`/registry/licences/${query ? `?${query}` : ''}`);
 }
 
 /**
@@ -32,7 +32,7 @@ export function listProposals(params = {}) {
 /**
  * Propose a lifecycle transition. Needs a second, different approver.
  * @param payload - Existing JSON payload required by the selected backend endpoint.
- * @returns The existing proposal identifier, action, certificate state and approval wait.
+ * @returns The existing proposal identifier, action, licence state and approval wait.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
 export function proposeChange(payload) {
@@ -42,7 +42,7 @@ export function proposeChange(payload) {
 /**
  * Approve as the second person (four-eyes). Applies at once without governance.
  * @param proposalId - Ledger status-proposal identifier.
- * @returns The existing applied flag, wait reason and certificate state.
+ * @returns The existing applied flag, wait reason and licence state.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
 export function approveProposal(proposalId) {
@@ -64,7 +64,7 @@ export function rejectProposal(proposalId) {
 
 /**
  * Suspend at once on one approval, for a compromised key (component 10.6).
- * @param credentialId - Existing certificate identifier understood by the registry.
+ * @param credentialId - Existing licence identifier understood by the registry.
  * @param reasonCode - Existing status-change reason code.
  * @param reasonNote - Existing optional status-change reason note.
  * @returns The existing immediate suspension response.
@@ -82,8 +82,8 @@ export function emergencySuspend(credentialId, reasonCode, reasonNote = '') {
 }
 
 /**
- * A fresh offer and PIN for a certificate not yet collected.
- * @param credentialId - Existing certificate identifier understood by the registry.
+ * A fresh offer and PIN for a licence not yet collected.
+ * @param credentialId - Existing licence identifier understood by the registry.
  * @returns The existing fresh holder offer, PIN and expiry.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */

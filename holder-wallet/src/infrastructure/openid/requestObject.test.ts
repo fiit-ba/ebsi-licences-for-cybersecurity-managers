@@ -21,7 +21,7 @@ const REQUEST = {
   response_uri: 'http://verifier.test/auth/direct_post',
   nonce: 'n-1',
   state: 's-1',
-  dcql_query: { credentials: [{ id: 'certificate', format: 'jwt_vc_json' }] },
+  dcql_query: { credentials: [{ id: 'licence', format: 'jwt_vc_json' }] },
 }
 
 const setup = async (relationship = 'assertionMethod') => {

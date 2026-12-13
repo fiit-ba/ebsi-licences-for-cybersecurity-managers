@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { certificateIdHash, certificateStatusKey, reasonCommitment } from './protection.ts';
+import { licenceIdHash, licenceStatusKey, reasonCommitment } from './protection.ts';
 
 // The contracts publish known answers for the hashes computed both on chain and here; their own
 // tests check the Solidity against the same file, so the two cannot drift apart unnoticed.
@@ -11,6 +11,7 @@ const vectors = JSON.parse(
   statusKeys: {
     name: string;
     issuerDid: string;
+    // The vector file's own keys, named as in contracts/libraries/Hashes.sol.
     certificateId: string;
     certificateIdHash: string;
     statusKey: string;
@@ -20,12 +21,12 @@ const vectors = JSON.parse(
 
 const hex = (digest: Buffer) => '0x' + digest.toString('hex');
 
-test('a certificate status key matches the contracts known answers', () => {
+test('a licence status key matches the contracts known answers', () => {
   assert.ok(vectors.statusKeys.length > 0);
   for (const item of vectors.statusKeys) {
-    assert.equal(hex(certificateIdHash(item.certificateId)), item.certificateIdHash, item.name);
+    assert.equal(hex(licenceIdHash(item.certificateId)), item.certificateIdHash, item.name);
     assert.equal(
-      hex(certificateStatusKey(item.issuerDid, item.certificateId)),
+      hex(licenceStatusKey(item.issuerDid, item.certificateId)),
       item.statusKey,
       item.name,
     );

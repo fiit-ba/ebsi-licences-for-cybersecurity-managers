@@ -7,14 +7,48 @@ import { presentationHolder, presentationEvaluator } from './holder.ts';
 import type { ExchangeCache } from './exchange-cache.ts';
 import type { postgresVerificationRequests, VerificationOwner } from './requests.ts';
 import type { PublicEcKey } from '../ebsi/did-registry.ts';
+import { relayPrefix } from '../relay/http.ts';
 import type { PresentationOutcome } from './outcomes.ts';
 
 /** Existing holder exchange invitation after URL/network/key validation. */
 export interface ExchangeTarget {
+  /** Where the wallet is asked: its own address, or this back-office's relay. */
   url: string;
+  /** This back-office's relay for the same exchange, when the invitation names it beside the wallet. */
+  relay?: string;
   exchange_id: string;
   token: string;
   key: PublicEcKey;
+}
+
+/**
+ * This back-office's exchange relay: an invitation that names it is answered through it, inside
+ * this process, never through the public address it was named by.
+ */
+export interface OwnRelay {
+  /** The public origin the relay's URLs carry (`BACK_OFFICE_PUBLIC_ORIGIN`). */
+  publicOrigin: string;
+  /** Where this process reaches its own HTTP server. */
+  internalOrigin: string;
+}
+
+/**
+ * The exchange an invitation's URL names on this back-office's relay.
+ * @param value - The URL as the invitation gives it.
+ * @param relay - This back-office's relay, when it runs one.
+ * @returns The exchange id, or undefined for any other URL.
+ */
+function ownRelayExchange(value: unknown, relay: OwnRelay | undefined) {
+  if (!relay || typeof value !== 'string') return undefined;
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return undefined;
+  }
+  if (url.origin !== new URL(relay.publicOrigin).origin) return undefined;
+  if (url.username || url.password || url.search || url.hash) return undefined;
+  return new RegExp('^' + relayPrefix + '([A-Za-z0-9_-]{16,64})$').exec(url.pathname)?.[1];
 }
 
 /** Mandatory/optional disclosure names. */
@@ -84,13 +118,20 @@ export function exchangeFields(value: unknown): ExchangeFields {
 }
 
 /**
- * Restrict a wallet invitation to explicit numeric IP networks and its exchange port/path.
+ * Restrict a wallet invitation to explicit numeric IP networks and its exchange port/path, or to
+ * this back-office's own relay: a wallet with no address on the verifier's network names only the
+ * relay, one on it names the relay beside its own address.
  * @param value - Scanned invitation object or JSON string.
  * @param networks - PLR_EXCHANGE_NETWORKS CIDR list.
+ * @param relay - This back-office's relay, when it runs one.
  * @returns Validated target without private JWK fields.
  * @throws ExchangeError for invalid invitation, network, token or P-256 key.
  */
-export function parseExchangeInvitation(value: unknown, networks: string): ExchangeTarget {
+export function parseExchangeInvitation(
+  value: unknown,
+  networks: string,
+  relay?: OwnRelay,
+): ExchangeTarget {
   let invitation: any;
   try {
     invitation = typeof value === 'string' ? JSON.parse(value) : value;
@@ -99,6 +140,13 @@ export function parseExchangeInvitation(value: unknown, networks: string): Excha
   }
   if (!invitation || invitation.type !== 'PlrPresentationExchange' || invitation.v !== 1)
     throw new ExchangeError('invalid_invitation', "Not the QR code of a wallet's exchange");
+  const relayed = ownRelayExchange(invitation.url, relay);
+  if (relayed)
+    return {
+      url: relay!.internalOrigin + relayPrefix + relayed,
+      exchange_id: relayed,
+      ...credentialsOf(invitation),
+    };
   let url;
   try {
     url = new URL(invitation.url);
@@ -138,6 +186,23 @@ export function parseExchangeInvitation(value: unknown, networks: string): Excha
       'not_allowed',
       `${host} is outside the networks this verifier connects to`,
     );
+  // The same exchange on this back-office's relay, for a wallet the verifier cannot reach.
+  const beside = ownRelayExchange(invitation.relay, relay);
+  return {
+    url: url.href,
+    ...(beside === match[1] ? { relay: relay!.internalOrigin + relayPrefix + beside } : {}),
+    exchange_id: match[1],
+    ...credentialsOf(invitation),
+  };
+}
+
+/**
+ * The bearer token and P-256 key an invitation carries.
+ * @param invitation - Parsed invitation.
+ * @returns The token and the public key.
+ * @throws ExchangeError for a missing token or key.
+ */
+function credentialsOf(invitation: any) {
   if (typeof invitation.token !== 'string' || !/^[A-Za-z0-9_-]{32,128}$/.test(invitation.token))
     throw new ExchangeError('invalid_invitation', 'The invitation carries no token');
   let key;
@@ -146,7 +211,7 @@ export function parseExchangeInvitation(value: unknown, networks: string): Excha
   } catch {
     throw new ExchangeError('invalid_invitation', 'The invitation carries no P-256 key');
   }
-  return { url: url.href, exchange_id: match[1], token: invitation.token, key };
+  return { token: invitation.token as string, key };
 }
 
 /** transient exchange record; never stored in the relational database. */
@@ -170,6 +235,8 @@ export function holderExchange(options: {
   requests: ReturnType<typeof postgresVerificationRequests>;
   verifyPresentation: ReturnType<typeof presentationEvaluator>;
   networks: string;
+  /** This back-office's exchange relay, when it runs one. */
+  relay?: OwnRelay;
   timeoutSeconds?: number;
   fetchWallet?: typeof fetch;
 }) {
@@ -178,26 +245,36 @@ export function holderExchange(options: {
     requests,
     verifyPresentation,
     networks,
+    relay,
     timeoutSeconds = 30,
     fetchWallet = fetch,
   } = options;
+  /** How long the wallet's own address is tried before its relay, when it names one. */
+  const directSeconds = Math.min(5, timeoutSeconds);
   const sessionKey = (state: string) => 'plr:exchange:' + state;
   const finalKey = (state: string) => sessionKey(state) + ':final';
 
   /**
-   * Access only the invitation's validated wallet address without redirects.
+   * Access only the invitation's validated wallet address, or this back-office's relay, without
+   * redirects.
    * @param method - POST request or GET poll.
    * @param target - Validated wallet target.
    * @param body - Optional encrypted request envelope.
+   * @param seconds - How long to wait.
    * @returns Wallet HTTP response, with its body still owned by the caller.
    * @throws ExchangeError on transport failure or timeout.
    */
-  async function send(method: string, target: ExchangeTarget, body?: object) {
+  async function send(
+    method: string,
+    target: ExchangeTarget,
+    body?: object,
+    seconds = timeoutSeconds,
+  ) {
     try {
       return await fetchWallet(target.url, {
         method,
         redirect: 'manual',
-        signal: AbortSignal.timeout(timeoutSeconds * 1000),
+        signal: AbortSignal.timeout(seconds * 1000),
         headers: {
           Authorization: 'Bearer ' + target.token,
           ...(body ? { 'content-type': 'application/json' } : {}),
@@ -270,7 +347,7 @@ export function holderExchange(options: {
     verifierName: string,
     fields?: unknown,
   ) {
-    const target = parseExchangeInvitation(invitation, networks);
+    const target = parseExchangeInvitation(invitation, networks, relay);
     const asked = exchangeFields(fields);
     const mine = exchangeKey();
     const challenge = randomBytes(24).toString('base64url');
@@ -298,7 +375,7 @@ export function holderExchange(options: {
         ? { 'plr:verifier': { name: Array.from(verifierName).slice(0, 100).join('') } }
         : {}),
     };
-    const response = await send('POST', target, {
+    const envelope = {
       envelope: sealExchange(
         mine,
         target.key,
@@ -307,11 +384,29 @@ export function holderExchange(options: {
         { verifiablePresentationRequest: request },
         true,
       ),
-    });
+    };
+    let response;
+    let relayed = false;
+    try {
+      response = await send('POST', target, envelope, target.relay ? directSeconds : undefined);
+    } catch (error) {
+      if (!(error instanceof ExchangeError) || !target.relay) throw error;
+      // Not on this network: the wallet is asked through the relay from here on.
+      target.url = target.relay;
+      relayed = true;
+      response = await send('POST', target, envelope);
+    }
     await response.body?.cancel();
     if ([404, 410].includes(response.status))
       throw new ExchangeError('expired', "The holder's exchange has closed");
-    if (response.status !== 202)
+    if (response.status === 504)
+      throw new ExchangeError(
+        'unreachable',
+        "The holder's wallet did not answer through the relay. Is its QR code still valid (2 minutes)?",
+      );
+    // The request may have reached the wallet directly though its answer did not come back: the
+    // wallet then has it already.
+    if (response.status !== 202 && !(relayed && response.status === 409))
       throw new ExchangeError('rejected', `The holder's wallet answered ${response.status}`);
     const created = await requests.create(owner, 300);
     const session: ExchangeSession = {
@@ -354,6 +449,12 @@ export function holderExchange(options: {
         }
         if (response.status !== 200) {
           await response.body?.cancel();
+          // The relay waited for the wallet in vain: worth asking again, a few times.
+          if (response.status === 504) {
+            if (++session.failures >= 5) return finish(state, 'unreachable');
+            await cache.set(sessionKey(state), JSON.stringify(session), 360);
+            return 'pending';
+          }
           if (response.status === 202) {
             if (session.failures) {
               session.failures = 0;

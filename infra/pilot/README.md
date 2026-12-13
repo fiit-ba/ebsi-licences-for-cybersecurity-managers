@@ -2,7 +2,7 @@
 
 `docker-compose.pilot.yml` runs the back-office on this machine against EBSI's pilot network:
 a Core API v1 node (`/v1/did-registry`, `/v1/issuers-registry`, `/v1/schemas-registry`,
-`/v1/auth`, `/v1/ledger`) and the TAO's certificate registry and governance contract deployed
+`/v1/auth`, `/v1/ledger`) and the TAO's licence registry and governance contract deployed
 there. There is no EBSI mock and no local ledger. What the organizations did on EBSI with their
 own wallets is taken as it is:
 
@@ -10,7 +10,7 @@ own wallets is taken as it is:
 |---|---|
 | The RootTAO, TAO and TI DIDs, and their accreditations in the Trusted Issuers Registry | the organizations' own wallets (`env.example` names the DIDs and attributes) |
 | The licence schema and its status entry in the Trusted Schemas Registry | EBSI, on the project's request (`PLR_TSR_SCHEMAS`, `PLR_STATUS_ENTRY_SCHEMA`) |
-| The TAO's certificate registry and governance contract | deployed by the TAO through EBSI's Proxy Factory from the registered templates (CertificateRegistry v2, CertificateGovernance v3) |
+| The TAO's licence registry and governance contract | deployed by the TAO through EBSI's Proxy Factory from the registered templates (CertificateRegistry v2, CertificateGovernance v3) |
 | The TI set up on the governance contract (A and B keys, the supervisory authority as C) | `addTi`, sent by the TAO (`scripts/pilot.ts add-ti`) |
 | The right to call the two contracts through the Ledger API | a `VerifiableAuthorisationToInvoke` per caller and contract, issued by the contracts' deployer, the TAO (`scripts/pilot.ts invoke`) |
 
@@ -37,8 +37,10 @@ are governance transactions. Gas is free on the pilot.
 Each is a key its DID document lists: the RootTAO's P-256 key signs the registry's authorisation
 requests, the TAO's secp256k1 key acts as the TAO on its governance contract, the TI's P-256 key
 signs licences (assertionMethod) and its two secp256k1 keys are its roles A and B
-(capabilityInvocation). The cosigner's key stays outside the back-office: the supervisory
-authority signs and vetoes with its own wallet.
+(capabilityInvocation). A cosigner whose DID is the TAO's or the RootTAO's votes in its role from
+the console, with that organization's key held here; it needs a VerifiableAuthorisationToInvoke for
+the governance contract from the TAO (`scripts/pilot.ts invoke --holder rtao`). Any other cosigner
+signs and vetoes with its own key outside the back-office.
 
 ## Once: the authorisations to call the contracts
 
@@ -71,7 +73,7 @@ docker compose --env-file pilot/.env -f docker-compose.pilot.yml run --rm --no-d
 ```
 
 The seed is idempotent and writes nothing to EBSI. It makes the accounts `supervisor` (the
-RootTAO), `mirri` (the TAO), `alice` (the TI, role A) and `bob` (role B), password
+RootTAO), `tao` (the TAO), `alice` (the TI, role A) and `bob` (role B), password
 `PLR_DEV_PASSWORD`; imports the keys; confirms the TI as an issuer against the Trusted Issuers
 Registry; and stores the authorisations. The console is at `http://<PLR_PUBLIC_HOST>:8000`.
 
@@ -86,7 +88,7 @@ the pilot's settings in the build (they override `holder-wallet/.env`; an empty 
 ```sh
 export BACKOFFICE_URL=http://<PLR_PUBLIC_HOST>:8000 \
   EBSI_URL=https://api-pilot.ebsi.dmrid.gov.cy EBSI_API=core-v1 \
-  CERTIFICATE_REGISTRY=0xF7B4F0d80658B01C9398fb05c6155fCE1abdF307 \
+  LICENCE_REGISTRY=0xF7B4F0d80658B01C9398fb05c6155fCE1abdF307 \
   EBSI_PROXY_FACTORY=0x5412c85E09b7399eC97a305232Ac3370B21c43B0 \
   CONTRACT_TEMPLATES=CertificateRegistry@2,CertificateGovernance@3 \
   LEDGER_CHAIN_ID=6179 EBSI_SUPPORT_OFFICE_DID=did:ebsi:zegYmCZvgfH76GctGjGBAEW \

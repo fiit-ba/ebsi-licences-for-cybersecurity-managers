@@ -32,12 +32,23 @@ export interface GovernanceTransaction {
    */
   quorum?: { executableAt: number; executed: boolean };
 }
-/** Per-TI governance reads and the TIs' body-key writes the console may request. */
+/** A TI's cosigner: a DID beside the TI's own keys, voting in its role with any key the DID lists. */
+export interface ConsoleCosigner {
+  did: string;
+  role: string;
+}
+/** Per-TI governance reads and the writes the console may request: body keys and cosigners'. */
 export interface ConsoleLedger {
   contract: string;
   registry: string;
   chainId: number;
+  /**
+   * The keys held here that vote for a TI, by role: its A and B keys, and the key of each
+   * cosigner whose DID is an organization of this installation.
+   */
   addresses(issuerDid: string): Promise<Record<string, string>>;
+  /** The TI's cosigners, as the contract stores them. */
+  cosigners(issuerDid: string): Promise<ConsoleCosigner[]>;
   configuration(issuerDid: string): Promise<GovernanceConfiguration>;
   /** The cosigners whose DID lists a key about to become the TI's (`CosignerSharesSignerKey`). */
   sharedWithCosigners(issuerDid: string, address: string): Promise<SharedKey[]>;
@@ -129,12 +140,14 @@ export function adminCall(
 }
 
 /**
- * Create console governance reads and exact body-role writes on one deployment.
+ * Create console governance reads and exact role writes on one deployment.
  * @param options - Chain, governance and registry addresses, read provider, the TIs' role
- * signers and confirmation depth.
+ * signers, the cosigners' signers and confirmation depth.
  * @returns The console ledger adapter.
  * @throws Error for an invalid deployment.
- * @remarks Each TI has its own rules and its own A and B keys on the one governance contract.
+ * @remarks Each TI has its own rules and its own A and B keys on the one governance contract. A
+ * cosigner votes with a key its DID lists: when that DID is a TAO's or the root's of this
+ * installation, its ledger key, held here.
  */
 export function consoleLedger(options: {
   chainId: number;
@@ -142,9 +155,11 @@ export function consoleLedger(options: {
   registry: string;
   provider: Provider;
   signersFor(issuerDid: string, role: 'A' | 'B'): Promise<Signer>;
+  /** The ledger key held here for a cosigner's DID; undefined when none is. */
+  cosignerSigner?(did: string): Promise<Signer | undefined>;
   confirmations?: number;
 }): ConsoleLedger {
-  const { chainId, provider, signersFor, confirmations = 1 } = options;
+  const { chainId, provider, signersFor, cosignerSigner, confirmations = 1 } = options;
   const contract = getAddress(options.address);
   const registry = getAddress(options.registry);
   if (!Number.isSafeInteger(chainId) || chainId < 1 || confirmations < 1)
@@ -192,11 +207,42 @@ export function consoleLedger(options: {
     return String((await reader.getTi(tiId)).did);
   }
 
+  /**
+   * A TI's cosigners.
+   * @param issuerDid - The TI.
+   * @returns Each cosigner's DID and role letter, in the contract's order.
+   * @throws RPC errors; UnknownTi.
+   */
+  async function cosigners(issuerDid: string): Promise<ConsoleCosigner[]> {
+    const value = await reader.getTi(tiIdOf(issuerDid));
+    return [...value.cosigners].map((cosigner: { did: string; role: bigint }) => ({
+      did: String(cosigner.did),
+      role: governanceRoles[Number(cosigner.role) - 1],
+    }));
+  }
+
+  /**
+   * The key held here that votes in a cosigner role of a TI.
+   * @param issuerDid - The TI.
+   * @param role - The cosigner's role letter.
+   * @returns The signer of the first cosigner in that role whose key is held here.
+   * @throws Error when no such key is held here; RPC errors.
+   */
+  async function cosignerKey(issuerDid: string, role: string) {
+    for (const cosigner of await cosigners(issuerDid)) {
+      if (cosigner.role !== role) continue;
+      const signer = await cosignerSigner?.(cosigner.did);
+      if (signer) return signer;
+    }
+    throw new Error('The role key is not held here.');
+  }
+
   return {
     contract,
     registry,
     chainId,
     configuration,
+    cosigners,
     /**
      * The cosigners whose DID lists a key, itself or through a controller.
      * @param issuerDid - The TI.
@@ -269,12 +315,12 @@ export function consoleLedger(options: {
       return { confirmed: true, createdId };
     },
     /**
-     * The addresses of a TI's A and B keys held here.
+     * The addresses of a TI's A and B keys held here, and of each cosigner's key held here.
      * @param issuerDid - The TI.
      * @returns Addresses by role.
      */
     async addresses(issuerDid) {
-      return Object.fromEntries(
+      const held: Record<string, string> = Object.fromEntries(
         await Promise.all(
           (['A', 'B'] as const).map(async (role) => [
             role,
@@ -282,6 +328,13 @@ export function consoleLedger(options: {
           ]),
         ),
       );
+      if (!cosignerSigner) return held;
+      for (const cosigner of await cosigners(issuerDid).catch(() => [])) {
+        if (held[cosigner.role]) continue;
+        const signer = await cosignerSigner(cosigner.did).catch(() => undefined);
+        if (signer) held[cosigner.role] = await signer.getAddress();
+      }
+      return held;
     },
     /**
      * A rule change as the back-office checks it, with its TI and that TI's rules now.
@@ -320,16 +373,20 @@ export function consoleLedger(options: {
       };
     },
     /**
-     * Sign and send a governance call with one of a TI's role keys, once it is that role's.
+     * Sign and send a governance call with a key that holds a role of the TI, once it is that
+     * role's: the TI's own A or B key, or a cosigner's key held here.
      * @param issuerDid - The TI.
-     * @param role - A or B.
+     * @param role - A or B, or a cosigner's role.
      * @param functionName - Contract function.
      * @param args - Its arguments.
      * @returns The transaction hash, any created proposal id and any quorum it completed.
      */
     async transact(issuerDid, role, functionName, args) {
-      if (!['A', 'B'].includes(role)) throw new Error('The role key is not held here.');
-      const signer = await signersFor(issuerDid, role as 'A' | 'B');
+      if (!governanceRoles.includes(role)) throw new Error('The role key is not held here.');
+      const signer =
+        role === 'A' || role === 'B'
+          ? await signersFor(issuerDid, role)
+          : await cosignerKey(issuerDid, role);
       if ((await provider.getNetwork()).chainId !== BigInt(chainId))
         throw new Error('Governance chain mismatch.');
       if (

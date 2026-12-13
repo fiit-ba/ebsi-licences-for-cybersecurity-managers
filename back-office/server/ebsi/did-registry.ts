@@ -145,11 +145,17 @@ export function didRegistry(options: {
       });
       if (!response.ok) {
         await response.body?.cancel();
+        // 404: no such DID (version). 400: EBSI's registry refuses a DID it could never hold, as
+        // one whose identifier is not a valid EBSI one ("Unsupported version"). Neither is an
+        // outage.
+        const unknown = response.status === 404 || response.status === 400;
         throw new DidResolutionError(
           response.status === 404
             ? 'The DID version is unavailable.'
-            : 'The DID registry is unavailable.',
-          response.status !== 404,
+            : unknown
+              ? 'The DID registry does not accept this DID.'
+              : 'The DID registry is unavailable.',
+          !unknown,
         );
       }
       value = await documentBody(response);

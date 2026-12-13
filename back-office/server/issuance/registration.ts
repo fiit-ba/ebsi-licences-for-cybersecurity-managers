@@ -45,7 +45,7 @@ async function lockedIssuer(
   `,
     [accountId],
   );
-  if (!path) throw new IssuanceError(403, 'NotATI', 'Only an accredited TI issues certificates.');
+  if (!path) throw new IssuanceError(403, 'NotATI', 'Only an accredited TI issues licences.');
 
   // Match the parent-to-child lock order of accreditation changes.
   const ancestors = [];
@@ -141,7 +141,7 @@ async function chooseSchema(
 }
 
 /**
- * Create certificate registration and expiring holder-offer operations.
+ * Create licence registration and expiring holder-offer operations.
  *
  * @param database - PostgreSQL pool.
  * @param options - Protection, public origin, accreditation check and optional schema-address
@@ -149,7 +149,7 @@ async function chooseSchema(
  * @returns Registration, replacement-offer and public offer lookup operations.
  * @throws Error if publicOrigin is not an exact HTTP(S) origin.
  */
-export function postgresCertificateRegistration(database: Pool, options: RegistrationOptions) {
+export function postgresLicenceRegistration(database: Pool, options: RegistrationOptions) {
   const { protection, publicOrigin, ensureAccredited, schemaAddress = undefined } = options;
 
   const issuerUrl = new URL(publicOrigin);
@@ -188,11 +188,11 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
 
   return {
     /**
-     * Register encrypted certificate data and an initial offer atomically.
+     * Register encrypted licence data and an initial offer atomically.
      *
      * @param accountId - Issuer account ID.
      * @param input - Holder reference, schema, claims, validity and optional QR flag.
-     * @returns Certificate identifiers, issuer and one-time handoff details; the record key
+     * @returns Licence identifiers, issuer and one-time handoff details; the record key
      * exists only once the holder collects the credential.
      * @throws IssuanceInputError for serializer field/validity refusals; IssuanceError for invalid
      * claims, authority, accreditation or duplicate number; database and adapter errors.
@@ -218,7 +218,7 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
         }
       }
       /**
-       * What the certificate is issued under: its TI, schema, claims and number.
+       * What the licence is issued under: its TI, schema, claims and number.
        * @param client - The transaction's connection.
        * @returns The issuer, schema, normalized claims and number, and what accreditation covers.
        * @throws IssuanceError for a refused issuer, schema, claim or a missing number.
@@ -233,15 +233,10 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
             ? trimIdentityField(String(suppliedNumber))
             : '';
         if (!number) {
-          throw new IssuanceError(
-            400,
-            'CertificateNumberRequired',
-            'The certificate needs its number.',
-            {
-              missing: ['licenceNumber'],
-              invalid: [],
-            },
-          );
+          throw new IssuanceError(400, 'LicenceNumberRequired', 'The licence needs its number.', {
+            missing: ['licenceNumber'],
+            invalid: [],
+          });
         }
         const accreditation = {
           did: issuer.did,
@@ -253,7 +248,7 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
         const validity = registeredValidity(claims, requestedValidity);
         return { issuer, schema, claims, number, accreditation, validity };
       };
-      // The accreditation is confirmed before the transaction that registers the certificate. The
+      // The accreditation is confirmed before the transaction that registers the licence. The
       // check reads, and may refresh, its record on a connection of its own: asking for that one
       // while holding this request's lets concurrent issuances take every connection of the pool
       // and wait on each other until they fail.
@@ -275,7 +270,7 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
           throw new IssuanceError(
             409,
             'IssuerChanged',
-            'The issuer or its schema changed while the certificate was being issued; issue it again.',
+            'The issuer or its schema changed while the licence was being issued; issue it again.',
           );
 
         const id = randomUUID();
@@ -308,8 +303,8 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
         if (!rowCount) {
           throw new IssuanceError(
             409,
-            'CertificateNumberTaken',
-            'The TI already registered this certificate number.',
+            'LicenceNumberTaken',
+            'The TI already registered this licence number.',
             {
               missing: [],
               invalid: ['licenceNumber'],
@@ -348,10 +343,10 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
         });
         await anchorDecision(client, protection, {
           kind: 'issuance',
-          certificate: id,
+          licence: id,
           credentialId,
           decision: {
-            certificate: id,
+            licence: id,
             credential_id: credentialId,
             issuer_did: issuer.did,
             holder_reference: holder,
@@ -373,25 +368,25 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
     },
 
     /**
-     * Replace an uncollected certificate's offer and invalidate the preceding grant.
+     * Replace an uncollected licence's offer and invalidate the preceding grant.
      *
      * @param accountId - Issuer account ID.
      * @param input - Credential ID and optional QR flag.
      * @returns The replacement URI, PIN and expiry.
-     * @throws IssuanceError for unknown, expired or collected certificates or
+     * @throws IssuanceError for unknown, expired or collected licences or
      * missing authority; database and QR errors.
      */
     async reoffer(accountId: number, input: Record<string, unknown>) {
       const credentialId = input.credential_id;
       if (typeof credentialId !== 'string' || !credentialId || credentialId.length > 255) {
-        throw new IssuanceError(404, 'UnknownCertificate', 'Unknown certificate.');
+        throw new IssuanceError(404, 'UnknownLicence', 'Unknown licence.');
       }
 
       return transaction(database, async (client) => {
         // Exchange locks the offer before creating a token. Redemption locks
         // the token before the issuer chain. Keep the same order here.
         const {
-          rows: [certificate],
+          rows: [licence],
         } = await client.query(
           `
           SELECT c.id, c.issuer_id, c.issuer_did, c.valid_until
@@ -401,36 +396,33 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
         `,
           [credentialId],
         );
-        if (!certificate)
-          throw new IssuanceError(404, 'UnknownCertificate', 'Unknown certificate.');
+        if (!licence) throw new IssuanceError(404, 'UnknownLicence', 'Unknown licence.');
         const {
           rows: [token],
         } = await client.query(
           `
           SELECT redeemed_at FROM credential_tokens WHERE licence_id = $1 FOR UPDATE
         `,
-          [certificate.id],
+          [licence.id],
         );
         const issuer = await lockedIssuer(client, accountId, { allowEnded: true });
-        if (issuer.id !== certificate.issuer_id || issuer.did !== certificate.issuer_did) {
-          throw new IssuanceError(403, 'NotYours', 'Another TI issued this certificate.');
+        if (issuer.id !== licence.issuer_id || issuer.did !== licence.issuer_did) {
+          throw new IssuanceError(403, 'NotYours', 'Another TI issued this licence.');
         }
-        if (certificate.valid_until && certificate.valid_until <= Date.now()) {
-          throw new IssuanceError(409, 'Expired', 'The certificate has expired.');
+        if (licence.valid_until && licence.valid_until <= Date.now()) {
+          throw new IssuanceError(409, 'Expired', 'The licence has expired.');
         }
         if (token?.redeemed_at) {
           throw new IssuanceError(
             409,
             'OfferAlreadyRedeemed',
-            'This certificate has already been collected.',
+            'This licence has already been collected.',
           );
         }
         const offer = await protection.newOffer();
         // A replacement offer invalidates the previous uncollected grant.
         if (token) {
-          await client.query('DELETE FROM credential_tokens WHERE licence_id = $1', [
-            certificate.id,
-          ]);
+          await client.query('DELETE FROM credential_tokens WHERE licence_id = $1', [licence.id]);
         }
         await client.query(
           `
@@ -439,7 +431,7 @@ export function postgresCertificateRegistration(database: Pool, options: Registr
           WHERE licence_id = $1
         `,
           [
-            certificate.id,
+            licence.id,
             offer.codeDigest,
             offer.pinDigest,
             offer.expiresAt,

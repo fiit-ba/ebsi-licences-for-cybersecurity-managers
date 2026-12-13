@@ -39,7 +39,7 @@ test('encrypted decision snapshots, actual digest evidence and durable timestamp
   );
   const f = fixture;
   const snapshot = {
-    certificate: f.certificate,
+    licence: f.licence,
     credential_id: f.credential,
     holder_reference: 'private decision holder',
     claims: { holderName: 'Žofia 😀', n: 42 },
@@ -48,7 +48,7 @@ test('encrypted decision snapshots, actual digest evidence and durable timestamp
   const id = await transaction(f.database, (client) =>
     anchorDecision(client, f.protection, {
       kind: 'issuance',
-      certificate: f.certificate,
+      licence: f.licence,
       credentialId: f.credential,
       decision: snapshot,
     }),
@@ -144,6 +144,17 @@ test('encrypted decision snapshots, actual digest evidence and durable timestamp
   assert.equal(listed.results[0].digest_matches, true);
   assert.ok(listed.results[0].transaction_hash);
   assert.equal(JSON.stringify(listed).includes('private decision holder'), false);
+  // An installation's field protection unwraps its key through KMS, so it decrypts asynchronously.
+  const throughKms = {
+    ...f.protection,
+    open: async (owner: string, envelope: Buffer) => f.protection.open(owner, envelope),
+  };
+  const configured = await postgresDecisionAnchors(
+    f.database,
+    throughKms,
+    ledger,
+  )(f.accounts.auditor, new URLSearchParams({ credential_id: f.registered }));
+  assert.equal(configured.results[0].digest_matches, true);
   await f.database.query('UPDATE decision_anchors SET decision_encrypted=$2 WHERE id=$1', [
     id,
     f.protection.seal(id, { changed: true }),
@@ -172,7 +183,7 @@ test('encrypted decision snapshots, actual digest evidence and durable timestamp
       const retry = await transaction(f.database, (client) =>
         anchorDecision(client, f.protection, {
           kind: 'issuance',
-          certificate: f.certificate,
+          licence: f.licence,
           credentialId: f.credential,
           decision: { ...snapshot, holder_reference: 'retry-budget-fixture' },
         }),

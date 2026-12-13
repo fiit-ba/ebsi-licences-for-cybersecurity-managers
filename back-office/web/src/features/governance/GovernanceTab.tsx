@@ -3,13 +3,8 @@
 // the MIT License (see LICENSE).
 
 import { useMemo, useState } from 'react';
-import { governanceSync, governanceVote } from '../../shared/api/governance.ts';
-import {
-  LEDGER_CHAIN_ID,
-  castVote,
-  explainVoteError,
-  isBrowserWalletAvailable,
-} from '../../blockchain/governance.ts';
+import { governanceVote } from '../../shared/api/governance.ts';
+import { explainVoteError } from '../../blockchain/governance.ts';
 import ConfirmDialog from '../../shared/ui/ConfirmDialog.tsx';
 import Panel from '../../shared/ui/Panel.tsx';
 import { t } from '../../shared/i18n/index.ts';
@@ -20,7 +15,6 @@ import ProposalTable from './components/ProposalTable.tsx';
 import VotingPanel from './components/VotingPanel.tsx';
 import {
   actionLabel,
-  cosignerRoleWarning,
   doneMessage,
   roleName,
   roleOfSigner,
@@ -30,28 +24,25 @@ import {
 import RulesPanel from './rules/RulesPanel.tsx';
 import useGovernanceData from './useGovernanceData.ts';
 import useGovernanceRoles from './useGovernanceRoles.ts';
-import useWalletVoter from './useWalletVoter.ts';
 
 /**
  * The Revocation Governance Contract (component 10): its state, and voting.
  *
  * Every TAO has its own contract and every TI its own signers and rules on it; the tab shows one TI
  * at a time, on the contract of its TAO. A TI another TAO took over is there twice: its older
- * certificates are decided on its former TAO's contract. State is read straight from the ledger rather than from the back-office's copy of it. Votes are cast
- * either from the signer's own wallet or with a role key KMS protects (see
- * shared/api/governance.ts).
+ * licences are decided on its former TAO's contract. State is read straight from the ledger rather
+ * than from the back-office's copy of it. Votes are cast with role keys KMS protects (see
+ * shared/api/governance.ts): the TI's A and B keys, and a cosigner's when its DID is the operator's
+ * own TAO's or root's.
  * @param options - Existing component inputs: {contract}.
  * @returns The rendered React content.
  */
 export default function GovernanceTab(options) {
-  const [mode, setMode] = useState(isBrowserWalletAvailable() ? 'wallet' : 'backend');
   const [busy, setBusy] = useState('');
-  const [stage, setStage] = useState(null);
   const [outcome, setOutcome] = useState(null);
   const [pendingVeto, setPendingVeto] = useState(null);
 
   const { roles, role, setRole } = useGovernanceRoles();
-  const { wallet, walletError, connect, switchChain } = useWalletVoter();
   // The TI shown: the operator's choice, else the back-office's default (the operator's own).
   const tis = roles?.tis ?? [];
   const [chosenTi, setTi] = useState('');
@@ -62,19 +53,24 @@ export default function GovernanceTab(options) {
   const ti = shown?.did ?? roles?.ti ?? '';
   // Every TAO has its own contract: the chosen TI's, else the installation's only one.
   const contract = shown?.contract || options.contract;
-  const { info, proposals, error, loading, refresh } = useGovernanceData(
-    contract,
-    ti,
-    mode === 'wallet' ? (wallet?.address ?? '') : '',
-  );
-  // A proposal a sign-in notice links to (?proposal=…).
-  const highlightedProposal = useHighlightedRow('proposal', proposals.length > 0);
 
-  // The TI's A and B keys, as the back-office holds them.
+  // The keys held here that vote for the TI shown, by role: its A and B, and its cosigners' held here.
   const addressOfRole = useMemo(
     () => (shown?.addresses ?? roles?.addresses ?? {}) as Record<string, string>,
     [roles, shown],
   );
+  // The roles the operator votes in for this TI: its body roles, and the cosigner roles its own
+  // organization's DID holds.
+  const available = useMemo(
+    () => [...new Set([...(roles?.roles ?? []), ...(shown?.cosigner_roles ?? [])])],
+    [roles, shown],
+  );
+  const voterRole = available.includes(role) ? role : (available[0] ?? '');
+  const voter = addressOfRole[voterRole] ?? '';
+  const { info, proposals, error, loading, refresh } = useGovernanceData(contract, ti, voter);
+  // A proposal a sign-in notice links to (?proposal=…).
+  const highlightedProposal = useHighlightedRow('proposal', proposals.length > 0);
+
   const roleOfAddress = useMemo(
     () => Object.fromEntries(Object.entries(addressOfRole).map(([r, a]) => [a.toLowerCase(), r])),
     [addressOfRole],
@@ -94,20 +90,18 @@ export default function GovernanceTab(options) {
     return compact ? short(address) : address;
   }
 
-  const wrongChain = mode === 'wallet' && wallet && wallet.chainId !== LEDGER_CHAIN_ID;
-  const voter = mode === 'wallet' ? wallet?.address : addressOfRole[role];
-  // The role a vote is cast as: the back-office's, or whatever the wallet's key holds.
-  const voterRole = mode === 'wallet' ? (roleOfSigner(info, voter) ?? '') : role;
-  // A cosigner's key vetoes in the role of every cosigner whose DID lists it.
-  const listedBy = mode === 'wallet' ? (info?.accountCosigners ?? []) : [];
-  const voterRoles = listedBy.length ? listedBy.map((c) => c.role) : voterRole;
   // Unknown when the back-office does not say which address a role signs as; the
   // contract then has the last word.
-  const voterIsSigner = !voter || !info ? mode === 'backend' : Boolean(roleOfSigner(info, voter));
-  const canAct = mode === 'wallet' ? Boolean(wallet) && !wrongChain : Boolean(role);
+  const voterIsSigner = !voter || !info ? true : Boolean(roleOfSigner(info, voter));
+  const canAct = Boolean(voterRole);
+  // A TI's rules and keys are its own: its operators see and change them, a TAO or the root does
+  // not. They are changed with the TI's own A and B keys.
+  const bodyRoles = roles?.roles ?? [];
+  const tiOperator = bodyRoles.length > 0 || roles?.organization_kind === 'ti';
+  const rulesRole = bodyRoles.includes(voterRole) ? voterRole : (bodyRoles[0] ?? '');
 
   /**
-   * Submit the selected governance vote through the chosen signer path and refresh ledger state.
+   * Submit the selected governance vote with the chosen role's key and refresh ledger state.
    * @param p - Ledger proposal with its current ballot and proposer.
    * @param kind - Existing action, vote or policy kind.
    * @param confirmed - Whether the existing destructive-action confirmation has completed.
@@ -121,42 +115,17 @@ export default function GovernanceTab(options) {
     setBusy(`${p.id}:${kind}`);
     setOutcome(null);
     try {
-      if (mode === 'wallet') {
-        const sent = await castVote(contract, p.id, kind, (name, hash) =>
-          setStage({ id: p.id, name, hash }),
-        );
-        // The vote reached the contract without passing through the
-        // back-office; tell it to look, or the registry never learns of it.
-        let synced = true;
-        try {
-          await governanceSync(p.id, contract);
-        } catch {
-          synced = false;
-        }
-        setOutcome({
-          ok: true,
-          id: p.id,
-          text:
-            doneMessage(kind) +
-            (synced
-              ? ''
-              : t(' Back-office sa o hlase zatiaľ nedozvedel — prihláste sa a skúste to znova.')) +
-            cosignerRoleWarning(listedBy, sent.signedAs),
-          tx: sent.hash,
-        });
-      } else {
-        const r = await governanceVote(p.id, kind, role, contract);
-        setOutcome({
-          ok: true,
-          id: p.id,
-          text: r.approved
-            ? t(
-                'Schválené v back-office ako druhý pracovník (štvor-oký princíp). Podpis roly B sa odosiela na chain.',
-              )
-            : doneMessage(kind),
-          tx: r.transaction_hash,
-        });
-      }
+      const r = await governanceVote(p.id, kind, voterRole, contract);
+      setOutcome({
+        ok: true,
+        id: p.id,
+        text: r.approved
+          ? t(
+              'Schválené v back-office ako druhý pracovník (štvor-oký princíp). Podpis roly B sa odosiela na chain.',
+            )
+          : doneMessage(kind),
+        tx: r.transaction_hash,
+      });
       await refresh();
       // The back-office signs and reconciles in the background.
       setTimeout(refresh, 4000);
@@ -164,7 +133,6 @@ export default function GovernanceTab(options) {
       setOutcome({ ok: false, id: p.id, text: explainVoteError(e) });
     } finally {
       setBusy('');
-      setStage(null);
     }
   }
 
@@ -178,7 +146,7 @@ export default function GovernanceTab(options) {
       >
         <p className="footnote">
           {t(
-            'Komponent 10.4 označuje obe kontroly za súbežné a chrániace pred odlišnými hrozbami, takže neprítomnosť kontraktu neoslabuje aplikačnú kontrolu. Nasadenie:',
+            'Obe kontroly sú súbežné a chránia pred odlišnými hrozbami, takže neprítomnosť kontraktu neoslabuje aplikačnú kontrolu. Nasadenie:',
           )}{' '}
           <code>cd contracts &amp;&amp; npm run deploy:besu</code>.
         </p>
@@ -201,20 +169,12 @@ export default function GovernanceTab(options) {
       />
 
       <VotingPanel
-        mode={mode}
-        onMode={setMode}
         roles={roles && { ...roles, addresses: addressOfRole }}
-        role={role}
+        available={available}
+        role={voterRole}
         onRole={setRole}
-        wallet={wallet}
-        wrongChain={wrongChain}
-        isSigner={voterIsSigner}
-        label={label}
-        listedBy={listedBy}
+        ti={shown}
         tis={tis}
-        walletError={walletError}
-        onConnect={connect}
-        onSwitch={switchChain}
       />
 
       <ProposalTable
@@ -223,29 +183,23 @@ export default function GovernanceTab(options) {
         info={info}
         voter={voter}
         voterRole={voterRole}
-        voterRoles={voterRoles}
         canAct={canAct}
         isSigner={voterIsSigner}
         busy={busy}
-        stage={stage}
         outcome={outcome}
         onVote={vote}
       />
 
-      {info?.ti && (
+      {info?.ti && tiOperator && (
         <RulesPanel
           key={`${contract}|${info.ti}`}
           contract={contract}
           ti={info.ti}
           info={info}
           bounds={roles?.bounds}
-          mode={mode}
-          role={role}
-          voter={voter}
-          voterRole={voterRole}
-          voterRoles={voterRoles}
-          listedBy={listedBy}
-          canAct={canAct}
+          role={rulesRole}
+          voter={addressOfRole[rulesRole] ?? ''}
+          canAct={Boolean(rulesRole)}
           isSigner={voterIsSigner}
           label={label}
           proposals={proposals}
@@ -274,7 +228,7 @@ export default function GovernanceTab(options) {
       >
         <p>{t('Veto jedného oprávneného signatára návrh okamžite uzavrie.')}</p>
         <p className="muted">
-          {t('Certifikát zostane bez zmeny; rovnakú zmenu možno navrhnúť znova.')}
+          {t('Licencia zostane bez zmeny; rovnakú zmenu možno navrhnúť znova.')}
         </p>
       </ConfirmDialog>
     </>

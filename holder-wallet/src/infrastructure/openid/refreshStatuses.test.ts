@@ -1,4 +1,4 @@
-// One pass of "Update licenses" over the held certificates says how many statuses
+// One pass of "Update licenses" over the held licences says how many statuses
 // it could not read, so the button does not claim a current list while offline.
 import { base64url } from 'jose'
 import { utils } from 'ethers'
@@ -13,7 +13,7 @@ jest.mock('@infrastructure/config/Ebsi', () => ({
     trustedSchemasRegistry: () => 'http://ebsi.test/v1/schemas-registry',
     ledger: () => 'http://ebsi.test/v1/ledger',
   },
-  certificates: { registry: () => '0x' + 'cc'.repeat(20), factory: () => '', chainId: () => 1337 },
+  licences: { registry: () => '0x' + 'cc'.repeat(20), factory: () => '', chainId: () => 1337 },
   supportOfficeDid: () => 'did:ebsi:zSupportOffice',
 }))
 jest.mock('@infrastructure/persistence/keychain', () => ({
@@ -31,8 +31,8 @@ const registry = new utils.Interface([
   'function effectiveStatus(bytes32) view returns (tuple(tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid) record, uint8 issuer, bool valid))',
 ])
 
-/** A held registry certificate, as the wallet keeps it: the signed JWT and one disclosure. */
-const certificate = (id: number) => {
+/** A held registry licence, as the wallet keeps it: the signed JWT and one disclosure. */
+const licence = (id: number) => {
   const part = (value: unknown) => base64url.encode(JSON.stringify(value))
   const vc = {
     id: `urn:uuid:${id}`,
@@ -57,14 +57,14 @@ describe('refreshing the held licenses', () => {
   })
 
   it('counts every status it could not read and keeps their last known status', async () => {
-    held([certificate(1), certificate(2)])
+    held([licence(1), licence(2)])
     fetchMock.mockRejectedValue(new TypeError('Network request failed'))
     await expect(refreshStoredStatuses()).resolves.toEqual({ checked: 2, unchecked: 2 })
     expect(markItemStatus).not.toHaveBeenCalled()
   })
 
   it('records what it read and reports nothing unchecked', async () => {
-    const token = certificate(1)
+    const token = licence(1)
     held([token])
     const hash = utils.sha256(utils.toUtf8Bytes(token.split('~')[0]))
     fetchMock.mockResolvedValue({

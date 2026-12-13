@@ -33,7 +33,7 @@ export interface PresentationDetailViewProps {
     details: string
     presentationId: string
     network: string
-    sharedCertificates: string
+    sharedLicences: string
   }
   onPress: () => void
 }

@@ -11,28 +11,28 @@ interface RedemptionOptions {
   nonces: CredentialNonces;
   finalize(input: FinalizationInput): Promise<string>;
   /** What finalizing needs from outside the transaction (finalizer.ts), found before it. */
-  prepare?(certificate: FinalizationInput['certificate']): Promise<PreparedFinalization>;
+  prepare?(licence: FinalizationInput['licence']): Promise<PreparedFinalization>;
 }
 import { transaction } from '../adapters/transaction.ts';
 import { appendAudit } from '../audit/journal.ts';
 import { verifiedKeyProof } from './holder-proof.ts';
-import { certificateStatusKey, credentialHash, secretDigest } from './protection.ts';
+import { licenceStatusKey, credentialHash, secretDigest } from './protection.ts';
 import { randomUUID } from 'node:crypto';
 import { decodeJwt } from 'jose';
 
 const invalidToken = { status: 401, body: { error: 'invalid_token' } };
 
 /**
- * Load a redeemable certificate with a nonrevoked issuer chain.
+ * Load a redeemable licence with a nonrevoked issuer chain.
  *
  * @param client - Transaction connection.
- * @param id - Internal certificate UUID.
+ * @param id - Internal licence UUID.
  * @returns The issuance record, or undefined when no longer eligible.
  * @throws Database errors if a query, lock or commit fails.
  */
-async function eligibleCertificate(client: PoolClient, id: string) {
+async function eligibleLicence(client: PoolClient, id: string) {
   const {
-    rows: [certificate],
+    rows: [licence],
   } = await client.query(
     `
     SELECT c.*, s.credential_type, v.tsr_id, ti.tir_attribute_id, tao.id AS tao_id, root.id AS root_id
@@ -55,7 +55,7 @@ async function eligibleCertificate(client: PoolClient, id: string) {
   `,
     [id],
   );
-  return certificate;
+  return licence;
 }
 
 /**
@@ -81,7 +81,7 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
      * @returns An HTTP result containing the credential or a protocol refusal.
      * @throws Database, decryption, trust or signing errors; Error if the finalizer returns
      * no credential.
-     * @remarks Proof, signing and consumption share the token/certificate transaction. Failure
+     * @remarks Proof, signing and consumption share the token/licence transaction. Failure
      * preserves the uncollected state; a replacement offer invalidates its old grant.
      * Ledger registration runs after collection through the background worker.
      */
@@ -115,9 +115,9 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
                WHERE token_digest = $1 AND redeemed_at IS NULL AND expires_at > statement_timestamp()`,
               [digest],
             );
-            return grant ? eligibleCertificate(client, grant.licence_id) : undefined;
+            return grant ? eligibleLicence(client, grant.licence_id) : undefined;
           })
-            .then((certificate) => (certificate ? prepare(certificate) : undefined))
+            .then((licence) => (licence ? prepare(licence) : undefined))
             .catch(() => undefined)
         : undefined;
       return transaction(database, async (client) => {
@@ -133,7 +133,7 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
         );
         if (!grant) return invalidToken;
 
-        const path = await eligibleCertificate(client, grant.licence_id);
+        const path = await eligibleLicence(client, grant.licence_id);
         if (!path) return invalidToken;
 
         // The token answered a pre-authorized offer of one configuration, without
@@ -172,18 +172,14 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
         await client.query('SELECT id FROM registered_licences WHERE id = $1 FOR UPDATE', [
           grant.licence_id,
         ]);
-        const certificate = await eligibleCertificate(client, grant.licence_id);
-        if (
-          !certificate ||
-          certificate.root_id !== path.root_id ||
-          certificate.tao_id !== path.tao_id
-        ) {
+        const licence = await eligibleLicence(client, grant.licence_id);
+        if (!licence || licence.root_id !== path.root_id || licence.tao_id !== path.tao_id) {
           return invalidToken;
         }
         const { rowCount: uncertain } = await client.query(
           `SELECT 1 FROM licence_status_proposals WHERE licence_id = $1
             AND requires_governance AND delivery_uncertain AND applied_at IS NULL AND closed_at IS NULL`,
-          [certificate.id],
+          [licence.id],
         );
         if (uncertain)
           return {
@@ -193,13 +189,13 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
               error_description: 'A status decision is awaiting reconciliation.',
             },
           };
-        const { claims } = await protection.open(certificate.id, certificate.private_data);
+        const { claims } = await protection.open(licence.id, licence.private_data);
         const issued = {
-          ...certificate,
+          ...licence,
           credential_id: 'urn:uuid:' + randomUUID(),
         };
         const credential = await finalize({
-          certificate: issued,
+          licence: issued,
           claims,
           subject,
           client,
@@ -215,11 +211,11 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
         };
         if (document.id !== issued.credential_id)
           throw new Error('The signed credential identifier does not match its issuance.');
-        // The record the certificate registry keeps it under: the TI and this credential's id.
-        const statusKey = certificateStatusKey(certificate.issuer_did, issued.credential_id);
+        // The record the licence registry keeps it under: the TI and this credential's id.
+        const statusKey = licenceStatusKey(licence.issuer_did, issued.credential_id);
         const validFrom =
-          certificate.valid_from ?? new Date(document.validFrom ?? document.issuanceDate);
-        const validUntil = certificate.valid_until ?? new Date(document.expirationDate);
+          licence.valid_from ?? new Date(document.validFrom ?? document.issuanceDate);
+        const validUntil = licence.valid_until ?? new Date(document.expirationDate);
         if (!Number.isFinite(+validFrom) || !Number.isFinite(+validUntil))
           throw new Error('The signed credential has invalid validity dates.');
 
@@ -238,7 +234,7 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
           WHERE id = $1
         `,
           [
-            certificate.id,
+            licence.id,
             issued.credential_id,
             validFrom,
             validUntil,
@@ -249,14 +245,14 @@ export function postgresCredentialRedemption(database: Pool, options: Redemption
         await appendAudit(client, {
           event: 'licence.collected',
           credentialId: issued.credential_id,
-          organizationId: certificate.issuer_id,
+          organizationId: licence.issuer_id,
           detail: {
-            issuer_did: certificate.issuer_did,
-            credential_type: certificate.credential_type,
+            issuer_did: licence.issuer_did,
+            credential_type: licence.credential_type,
             status_key: '0x' + statusKey.toString('hex'),
           },
         });
-        enqueueAfterCommit(client, { operation: 'record-standing', certificateId: certificate.id });
+        enqueueAfterCommit(client, { operation: 'record-standing', licenceId: licence.id });
         return { status: 200, body: { credentials: [{ credential }] } };
       });
     },

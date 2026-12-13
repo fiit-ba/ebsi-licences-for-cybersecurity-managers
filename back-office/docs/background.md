@@ -11,7 +11,7 @@ BullMQ 5.79.1 uses Redis DB 0, queue `plr`, and key prefix `atest-bullmq`.
 `REDIS_BROKER_URL` must select DB 0. The exchange cache uses DB 2 of the same
 instance through `PLR_REDIS_CACHE_URL`.
 
-Jobs contain an operation and minimal record identifiers: certificate, proposal,
+Jobs contain an operation and minimal record identifiers: licence, proposal,
 anchor, account or organization ID. Keys, tokens, private reasons, signed
 transaction bytes and complete decisions stay outside the queue. Provider errors
 are redacted before BullMQ records them. Terminal transport jobs are removed;
@@ -26,8 +26,8 @@ work when a slot becomes free. Active jobs are not preempted.
 
 | Operation                       | Current handler                                                        | Delivery behavior                                                                                      |
 | ------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `record-standing`               | Issuance registration and lifecycle emergency delivery                 | Read the collected certificate, serialize on its database row, verify the exact contract outcome.      |
-| `submit-governance-proposal`    | Lifecycle proposal phase                                               | Open only a still-eligible case whose certificate record and reason commitment match.                  |
+| `record-standing`               | Issuance registration and lifecycle emergency delivery                 | Read the collected licence, serialize on its database row, verify the exact contract outcome.          |
+| `submit-governance-proposal`    | Lifecycle proposal phase                                               | Open only a still-eligible case whose licence record and reason commitment match.                      |
 | `submit-governance-signature`   | Lifecycle signature phase                                              | Require independent human approval and wait for proposal submission.                                   |
 | `reconcile-governance-proposal` | Lifecycle reconciliation phase                                         | Observe quorum, expiry and timelock; apply only a confirmed eligible outcome.                          |
 | `withdraw-governance-proposal`  | Lifecycle rejection, withdrawal and organization cancellation delivery | Veto or reconcile the exact case without creating a replacement decision.                              |
@@ -55,7 +55,7 @@ Redis reconnect restores missing schedules without requiring an API restart.
 | Scheduler                       | Default interval | Responsibility                                                                                                                |
 | ------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `sweep-governance`              | 120 seconds      | Queue pending cases, withdrawals and recovery messages; purge expired recovery state and reconcile signature evidence.        |
-| `sweep-standing`                | 60 seconds       | Queue collected certificates with missing registration or pending emergencies, then refresh ledger observations.              |
+| `sweep-standing`                | 60 seconds       | Queue collected licences with missing registration or pending emergencies, then refresh ledger observations.                  |
 | `sweep-timestamps`              | 600 seconds      | Queue unconfirmed anchors with retained signed bytes or fewer than 50 attempts.                                               |
 | `purge-signing-intents`         | 3,600 seconds    | Delete only expired, unused signing intents.                                                                                  |
 | `purge-presentation-attributes` | 300 seconds      | Remove expired encrypted attributes and spent/expired request state while retaining public evidence.                          |
@@ -66,7 +66,7 @@ Redis reconnect restores missing schedules without requiring an API restart.
 `PLR_GOVERNANCE_WATCH_SECONDS` override the first two intervals and the last.
 `watch-governance` also looks, at most every five minutes per TI, at its keys and accreditation in
 EBSI's registries, whose changes raise no event on the governance contract. The standing sweep inspects at most 400 candidates and
-submits at most 200 jobs. BullMQ deduplication gives each certificate a 300-second
+submits at most 200 jobs. BullMQ deduplication gives each licence a 300-second
 sweep lease; immediate urgent submissions do not wait for that lease.
 
 ## Commit, retry and blockchain boundaries
@@ -77,7 +77,7 @@ callbacks. A failed broker submission is logged and does not undo the decision.
 Periodic database reconciliation recovers a crash between commit and submission;
 there is no atomic PostgreSQL/Redis commit or exactly-once guarantee.
 
-Domain handlers retain certificate/case locks and signer advisory locks. A signed
+Domain handlers retain licence/case locks and signer advisory locks. A signed
 transaction remains bound to its chain, contract, signer, intent, hash and nonce.
 An uncertain transaction is reconciled using retained bytes and observed ledger
 state before another signature or nonce is allocated. Human roles, independent

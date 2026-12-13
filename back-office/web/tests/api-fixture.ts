@@ -23,7 +23,7 @@ export const fields = [
   {
     key: 'licenceNumber',
     kind: 'text',
-    label: { sk: 'Číslo osvedčenia', en: 'Licence number' },
+    label: { sk: 'Číslo licencie', en: 'Licence number' },
     hint: {},
     required: true,
     default: '',
@@ -39,7 +39,7 @@ export const fields = [
   {
     key: 'certificationBody',
     kind: 'text',
-    label: { sk: 'Vydavateľ osvedčenia', en: 'Certification body' },
+    label: { sk: 'Vydavateľ licencie', en: 'Certification body' },
     hint: {},
     required: true,
     default: 'Odborná akadémia',
@@ -83,7 +83,7 @@ export async function apiFixture(
     } as OperatorProfile,
     calls: [] as ApiCall[],
     reads: [] as string[],
-    certificates: [
+    licences: [
       {
         credential_id: credentialId,
         holder_reference: 'HOLDER-0142',
@@ -164,11 +164,11 @@ export async function apiFixture(
       state.alerts.open = state.alerts.items.length;
       value = { acknowledged: ids.length };
     } else if (path === '/registry/supervisor-requests') value = { results: [] };
-    else if (path === '/registry/certificate-scheme')
+    else if (path === '/registry/licence-scheme')
       value = {
         schemas: [
           {
-            credential_type: 'TrainingCertificate',
+            credential_type: 'TrainingLicence',
             name: { sk: 'Školenie', en: 'Training' },
             version: 1,
             fields,
@@ -178,19 +178,18 @@ export async function apiFixture(
         accreditation_ended: false,
       };
     else if (path === '/registry/issue' || path === '/registry/reoffer') value = state.offer;
-    else if (path === '/registry/certificates')
+    else if (path === '/registry/licences')
       value = {
-        results: state.certificates,
-        total: state.certificates.length,
+        results: state.licences,
+        total: state.licences.length,
         next: null,
         unreadable: 0,
         summary: {
-          all: state.certificates.length,
-          valid: state.certificates.filter(
-            (row) => row.state === 'active' && Boolean(row.collected),
-          ).length,
-          suspended: state.certificates.filter((row) => row.state === 'suspended').length,
-          revoked: state.certificates.filter((row) => row.state === 'revoked').length,
+          all: state.licences.length,
+          valid: state.licences.filter((row) => row.state === 'active' && Boolean(row.collected))
+            .length,
+          suspended: state.licences.filter((row) => row.state === 'suspended').length,
+          revoked: state.licences.filter((row) => row.state === 'revoked').length,
         },
       };
     else if (path === '/registry/proposals')
@@ -225,8 +224,8 @@ export async function apiFixture(
       state.proposals = [];
       value = { proposal_id: proposalId, rejected: true };
     } else if (path === '/registry/emergency-suspend') {
-      state.certificates[0].state = 'suspended';
-      state.certificates[0].effective_state = 'suspended';
+      state.licences[0].state = 'suspended';
+      state.licences[0].effective_state = 'suspended';
       value = { state: 'suspended' };
     } else if (path === '/registry/presentation-offer')
       value = {
@@ -242,7 +241,7 @@ export async function apiFixture(
         registers_in_mock: false,
         schemas: [
           {
-            credential_type: 'TrainingCertificate',
+            credential_type: 'TrainingLicence',
             name: { sk: 'Školenie', en: 'Training' },
             retired_at: null,
             current_version: 1,
@@ -265,7 +264,7 @@ export async function apiFixture(
         organization: { name: 'RootTAO', kind: 'rtao' },
         selects: 'tao',
         available_schemas: [
-          { credential_type: 'TrainingCertificate', name: { sk: 'Školenie', en: 'Training' } },
+          { credential_type: 'TrainingLicence', name: { sk: 'Školenie', en: 'Training' } },
         ],
         accredited: [],
       };

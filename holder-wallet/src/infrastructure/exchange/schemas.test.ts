@@ -7,14 +7,14 @@ import { licenceDateProblem, schemaValidator, unnamedSchemas } from './verify'
 jest.mock('@infrastructure/config/Ebsi', () => ({
   ebsi: {},
   issuersRegistryMarkers: [],
-  certificates: {},
+  licences: {},
   supportOfficeDid: () => '',
 }))
 
 const schemas = path.resolve(__dirname, '../../../../schemas')
 const read = (file: string) => JSON.parse(fs.readFileSync(path.join(schemas, file), 'utf8'))
 const attestation = read('ebsi/zH74MKkYTbQ6ZfTxufi6A3Aw8giS4piGm8dpgxFmkJjmu.json')
-const issuanceCertificate = read('ebsi/zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8.json')
+const issuanceTerms = read('ebsi/zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8.json')
 const licence = read('cybersecurity-manager-licence/2.0.0/schema.json')
 const statusEntry = read('licence-status-entry/2.0.0/schema.json')
 const example = read('cybersecurity-manager-licence/2.0.0/example.json')
@@ -23,7 +23,7 @@ const subject = example.credentialSubject
 
 // The licence schema includes EBSI's Verifiable Attestation, the status entry schema and EBSI's
 // IssuanceCertificate type extension, each by its registry address.
-const [attestationAddress, statusEntryAddress, issuanceCertificateAddress] = licence.allOf
+const [attestationAddress, statusEntryAddress, issuanceTermsAddress] = licence.allOf
   .map((part: { $ref?: string }) => part.$ref)
   .filter(Boolean)
 
@@ -32,7 +32,7 @@ const valid = (schema: any, credential: object, presentedOnly = false) => {
   for (const [document, address] of [
     [attestation, attestationAddress],
     [statusEntry, statusEntryAddress],
-    [issuanceCertificate, issuanceCertificateAddress],
+    [issuanceTerms, issuanceTermsAddress],
   ]) {
     const { $schema: _draft, ...rules } = document
     validator.addSchema(rules, address)
@@ -57,7 +57,7 @@ describe("the registry's schemas", () => {
   it('accept their example licence', () => {
     expect(valid(licence, example)).toBe(true)
     expect(valid(statusEntry, example)).toBe(true)
-    expect(valid(issuanceCertificate, example)).toBe(true)
+    expect(valid(issuanceTerms, example)).toBe(true)
   })
 
   it('take dates as dates', () => {

@@ -3,7 +3,7 @@
 // the MIT License (see LICENSE).
 
 // What awaits the user, shown once after they sign in: the open requests to
-// suspend, revoke or reinstate a certificate in their scope. Each leads to
+// suspend, revoke or reinstate a licence in their scope. Each leads to
 // where it is decided - the four-eyes approval in Životný cyklus, or the
 // vote on the governance contract once the request is there.
 
@@ -61,8 +61,8 @@ export default function SignInNotices(options) {
       <div className="signin-notices-head">
         <strong>
           {waiting > 0
-            ? t('Na vaše schválenie čakajú žiadosti o zmenu stavu certifikátov: {0}', [waiting])
-            : t('Otvorené žiadosti o zmenu stavu certifikátov: {0}', [notices.total])}
+            ? t('Na vaše schválenie čakajú žiadosti o zmenu stavu licencií: {0}', [waiting])
+            : t('Otvorené žiadosti o zmenu stavu licencií: {0}', [notices.total])}
         </strong>
         <Button size="sm" variant="ghost" onClick={onClose}>
           {t('Zavrieť')}

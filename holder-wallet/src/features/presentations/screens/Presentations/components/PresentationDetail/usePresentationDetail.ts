@@ -86,7 +86,7 @@ const usePresentationDetail = (props: PresentationDetailProps): PresentationDeta
       details: t(PresentationsI18nKeys.DETAILS),
       presentationId: t(PresentationsI18nKeys.PRESENTATION_ID),
       network: t(PresentationsI18nKeys.NETWORK),
-      sharedCertificates: t(PresentationsI18nKeys.SHARED_CERTIFICATES),
+      sharedLicences: t(PresentationsI18nKeys.SHARED_LICENCES),
     },
     onPress,
   }

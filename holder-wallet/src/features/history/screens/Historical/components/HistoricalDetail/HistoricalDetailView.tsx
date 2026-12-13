@@ -19,7 +19,7 @@ export const historyActionAppearance = (action?: ActionLog['actionType'], outcom
     case 'Credential added':
       return {
         messageKey: 'CREDENTIAL_ADDED',
-        icon: 'file-certificate-outline',
+        icon: 'license',
         color: getThemeColor(ColorKeys.primary),
       }
     case 'Credential expired':
@@ -38,10 +38,10 @@ export const historyActionAppearance = (action?: ActionLog['actionType'], outcom
       }
     case 'Presentation revoked':
       return { messageKey: 'PRESENTATION_REVOKED', icon: 'link-off', color: getThemeColor(ColorKeys.error) }
-    case 'Certificate verified':
-      return { messageKey: 'CERTIFICATE_VERIFIED', icon: 'shield-check-outline', color: stateColor(outcome) }
-    case 'Certificate issued':
-      return { messageKey: 'CERTIFICATE_ISSUED', icon: 'certificate-outline', color: getThemeColor(ColorKeys.primary) }
+    case 'Licence verified':
+      return { messageKey: 'LICENCE_VERIFIED', icon: 'shield-check-outline', color: stateColor(outcome) }
+    case 'Licence issued':
+      return { messageKey: 'LICENCE_ISSUED', icon: 'license', color: getThemeColor(ColorKeys.primary) }
     default:
       return { messageKey: 'DEFAULT_MESSAGE', icon: 'history', color: getThemeColor(ColorKeys.mutedText) }
   }

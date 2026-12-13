@@ -2,8 +2,8 @@
 // with its back-office account - or registers it with the invitation the TAO
 // that selected it gave it, since nobody registers unasked - and then chooses
 // the profile's own PIN. That is all: the organization's profile holds no keys
-// and no certificates, so it needs no security phrase, and it is independent
-// of the certificate holder's wallet. Each has its own PIN; deleting one
+// and no licences, so it needs no security phrase, and it is independent
+// of the licence holder's wallet. Each has its own PIN; deleting one
 // leaves the other. Reached from the registration and sign-in screens and from
 // the header menu of the holder's wallet; either way the app then opens the
 // organization's profile, in its violet, with the Issue tab.

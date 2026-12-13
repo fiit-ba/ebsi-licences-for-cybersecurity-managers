@@ -8,7 +8,7 @@ export type VerificationRequest = {
 export type LedgerEvidence = {
   contract: string
   standing?: string | null
-  certificate_number?: string | null
+  licence_number?: string | null
   registered_at?: string | null
   changed_at?: string | null
   /** Whether the registry's governance counts the issuing TI as accredited now (`effectiveStatus`). */

@@ -15,10 +15,10 @@ import {
   Texts,
   accreditationState,
   addOrganizationLog,
-  certificateScheme,
+  licenceScheme,
   currentOrganization,
   isOrganizationError,
-  issueCertificate,
+  issueLicence,
   signIn,
 } from '@infrastructure/organization/OrganizationService'
 import { describeOrganizationError } from '@features/organization/screens/Organization/describe'
@@ -69,7 +69,7 @@ const useIssueScreen = (_props: IssueScreenProps) => {
   useEffect(() => {
     if (!signedIn || !focused) return
     let current = true
-    certificateScheme()
+    licenceScheme()
       .then((loaded) => {
         if (!current) return
         setAvailable(loaded)
@@ -167,12 +167,12 @@ const useIssueScreen = (_props: IssueScreenProps) => {
     }
     setBusy(true)
     try {
-      const issued = await issueCertificate(holderReference.trim(), claims, scheme.credential_type)
+      const issued = await issueLicence(holderReference.trim(), claims, scheme.credential_type)
       setOffer(issued)
       setFlagged([])
       addOrganizationLog({
         id: issued.credentialId,
-        actionType: 'Certificate issued',
+        actionType: 'Licence issued',
         issuer: '',
         date: new Date(),
         data: { kind: ownText(scheme.name) || scheme.credential_type, type: scheme.credential_type },

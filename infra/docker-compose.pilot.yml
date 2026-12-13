@@ -1,5 +1,5 @@
 # A local demonstration installation on EBSI's pilot network: the back-office talks to a real
-# EBSI Core API v1 node (registries, schemas, Ledger API) and to the TAO's certificate registry
+# EBSI Core API v1 node (registries, schemas, Ledger API) and to the TAO's licence registry
 # and governance contract deployed there. No EBSI mock and no local ledger: what the
 # organizations did on EBSI with their own wallets (DIDs, accreditations, the TAO's pair, the TI
 # set up on it) is taken as it is, and their keys come into the local KMS through the pilot seed.
@@ -17,9 +17,8 @@ x-runtime: &runtime
     context: ../back-office
     args:
       VITE_GOVERNANCE_CONTRACT: ${PLR_GOVERNANCE_CONTRACT:?}
-      VITE_LEDGER_CHAIN_ID: ${PLR_LEDGER_CHAIN_ID:?}
       VITE_LEDGER_NAME: ${PLR_LEDGER_NAME:-EBSI pilot}
-      VITE_LEDGER_WALLET_RPC: ${PLR_LEDGER_WALLET_RPC:-}
+      VITE_LEDGER_EXPLORER: ${PLR_LEDGER_EXPLORER:-https://blockexplorer-pilot.ebsi.eu}
   image: atest-back-office:pilot
   environment: &environment
     PGHOST: postgres
@@ -63,7 +62,7 @@ x-runtime: &runtime
     PLR_LEDGER_RPC_URL: ${PLR_EBSI_URL}/v1/ledger
     # The TAO's pair, deployed through EBSI's Proxy Factory; events are read from its block on.
     PLR_GOVERNANCE_CONTRACT: ${PLR_GOVERNANCE_CONTRACT:?}
-    PLR_CERTIFICATE_REGISTRY: ${PLR_CERTIFICATE_REGISTRY:?}
+    PLR_LICENCE_REGISTRY: ${PLR_LICENCE_REGISTRY:?}
     BACK_OFFICE_GOVERNANCE_DEPLOYMENT_BLOCK: ${PLR_GOVERNANCE_DEPLOYMENT_BLOCK:?}
     PLR_PROXY_FACTORY: ${PLR_PROXY_FACTORY:-}
     PLR_CONTRACT_TEMPLATES: ${PLR_CONTRACT_TEMPLATES:-CertificateRegistry@2,CertificateGovernance@3}

@@ -21,7 +21,7 @@ export const APP_ROUTES = [
     icon: 'issue',
     labelKey: 'Vydanie',
     roles: ['plr_issuer'],
-    descriptionKey: 'Registrácia certifikátov a odovzdanie ponuky do peňaženky držiteľa.',
+    descriptionKey: 'Registrácia licencií a odovzdanie ponuky do peňaženky držiteľa.',
     Component: IssueTab,
   },
   {
@@ -31,7 +31,7 @@ export const APP_ROUTES = [
     labelKey: 'Životný cyklus',
     // The TAO and the RootTAO come here to suspend at once (D25).
     roles: ['plr_issuer', 'plr_status_manager', 'plr_auditor', 'plr_tao', 'plr_rtao'],
-    descriptionKey: 'Pozastavenie, odňatie a obnovenie certifikátov podľa štvor-okého princípu.',
+    descriptionKey: 'Pozastavenie, odňatie a obnovenie licencií podľa štvor-okého princípu.',
     Component: LifecycleTab,
   },
   {
@@ -40,7 +40,7 @@ export const APP_ROUTES = [
     icon: 'verify',
     labelKey: 'Overenie',
     roles: ['plr_verifier'],
-    descriptionKey: 'Overenie certifikátu predloženého z peňaženky držiteľa.',
+    descriptionKey: 'Overenie licencie predloženej z peňaženky držiteľa.',
     Component: VerifyTab,
   },
   {
@@ -58,7 +58,7 @@ export const APP_ROUTES = [
     icon: 'schemas',
     labelKey: 'Schémy',
     roles: ['plr_rtao', 'plr_tao', 'plr_auditor'],
-    descriptionKey: 'Druhy certifikátov a ich atribúty, z registra schém EBSI (TSR).',
+    descriptionKey: 'Druhy licencií a ich atribúty, z registra schém EBSI (TSR).',
     Component: SchemasTab,
   },
   {

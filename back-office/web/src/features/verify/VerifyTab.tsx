@@ -16,19 +16,14 @@ import Notice from '../../shared/ui/Notice.tsx';
 import Panel from '../../shared/ui/Panel.tsx';
 import Table from '../../shared/ui/Table.tsx';
 import { formatDateTime as when, serverMessage, t } from '../../shared/i18n/index.ts';
-import {
-  fieldLabel,
-  fieldValue,
-  inFieldOrder,
-  learnLabels,
-} from '../../shared/certificates/fields.ts';
+import { fieldLabel, fieldValue, inFieldOrder, learnLabels } from '../../shared/licences/fields.ts';
 import ScanHolder from './ScanHolder.tsx';
 
 /** How often a result is read again while it shows what the holder disclosed. */
 const DISCLOSED_POLL_MS = 10000;
 
 /**
- * Ask a holder to present a certificate (component 6).
+ * Ask a holder to present a licence (component 6).
  *
  * The console plays the verifier: it mints a presentation request, shows it as
  * a QR, and waits for the outcome. The wallet answers the issuer's
@@ -36,7 +31,7 @@ const DISCLOSED_POLL_MS = 10000;
  * request's `state`.
  *
  * The answer is the state the specification defines (6), the 6.3 conjunction
- * condition by condition, and per certificate what the state rests on: its
+ * condition by condition, and per licence what the state rests on: its
  * attributes as presented, validity, the issuer and the key that signed, the
  * accreditation chain in the TIR, the TSR schemas and its record on the
  * governance contract, the only status it has (D34, D36).
@@ -72,7 +67,7 @@ export default function VerifyTab() {
     };
   }, []);
 
-  // The words the RootTAO gave each attribute (D17), so a certificate of any
+  // The words the RootTAO gave each attribute (D17), so a licence of any
   // schema reads in the console's language. Without them, identifiers.
   useEffect(() => {
     listSchemas()
@@ -107,6 +102,20 @@ export default function VerifyTab() {
       clearTimeout(again);
     };
   }, [result]);
+
+  // Each licence presented: what the holder disclosed, its validity, issuer and record.
+  const evidence =
+    result &&
+    (result.credentials || []).map((credential, i) => (
+      <CredentialEvidence
+        key={i}
+        credential={credential}
+        index={i}
+        count={result.credentials.length}
+        attributesUntil={result.attributes_until}
+        withdrawnAt={result.withdrawn_at}
+      />
+    ));
 
   /**
    * Bound an existing asynchronous operation and always clear its timeout timer.
@@ -213,7 +222,7 @@ export default function VerifyTab() {
             <code>state</code> {t('žiadosti.')}
           </>
         }
-        title={t('Overiť certifikát')}
+        title={t('Overiť licenciu')}
       >
         <FormActions>
           <Button disabled={creating} onClick={start}>
@@ -249,6 +258,9 @@ export default function VerifyTab() {
         {result && source === 'request' && <Outcome result={result} />}
       </Panel>
 
+      {/* What the holder disclosed, right under the outcome it belongs to. */}
+      {source === 'request' && evidence}
+
       <ScanHolder
         onStart={() => {
           // The console's own request gives way: one presentation at a time.
@@ -266,17 +278,7 @@ export default function VerifyTab() {
         {result && source === 'holder' && <Outcome result={result} />}
       </ScanHolder>
 
-      {result &&
-        (result.credentials || []).map((credential, i) => (
-          <CredentialEvidence
-            key={i}
-            credential={credential}
-            index={i}
-            count={result.credentials.length}
-            attributesUntil={result.attributes_until}
-            withdrawnAt={result.withdrawn_at}
-          />
-        ))}
+      {source === 'holder' && evidence}
 
       <Panel title={t('Ako to skúsiť')}>
         <p className="hint mb-0">
@@ -306,28 +308,26 @@ export default function VerifyTab() {
  */
 function outcomeStates() {
   return {
-    VALID: { tone: 'ok', text: t('Certifikát je platný: všetky podmienky 6.3 sú splnené.') },
+    VALID: { tone: 'ok', text: t('Licencia je platná: všetky podmienky 6.3 sú splnené.') },
     SUSPENDED: {
       tone: 'warn',
-      text: t(
-        'Certifikát je pozastavený. Pozastavenie je vratné, no kým trvá, osvedčenie neplatí.',
-      ),
+      text: t('Licencia je pozastavená. Pozastavenie je vratné, no kým trvá, licencia neplatí.'),
     },
-    REVOKED: { tone: 'err', text: t('Certifikát bol odňatý. Odňatie je trvalé.') },
-    EXPIRED: { tone: 'err', text: t('Platnosť certifikátu uplynula (validUntil).') },
-    NOT_YET_VALID: { tone: 'warn', text: t('Certifikát ešte nenadobudol platnosť (validFrom).') },
+    REVOKED: { tone: 'err', text: t('Licencia bola odňatá. Odňatie je trvalé.') },
+    EXPIRED: { tone: 'err', text: t('Platnosť licencie uplynula (validUntil).') },
+    NOT_YET_VALID: { tone: 'warn', text: t('Licencia ešte nenadobudla platnosť (validFrom).') },
     UNTRUSTED_ISSUER: {
       tone: 'err',
       text: t('Vydavateľ nie je dôveryhodný: chýba alebo neplatí akreditačný reťazec v TIR.'),
     },
     INVALID_SIGNATURE: {
       tone: 'err',
-      text: t('Podpis certifikátu nie je platný alebo kľúč nepatrí vydavateľovi.'),
+      text: t('Podpis licencie nie je platný alebo kľúč nepatrí vydavateľovi.'),
     },
     STATUS_UNAVAILABLE: {
       tone: 'err',
       text: t(
-        'Stav sa nedá s istotou určiť: kontrakt riadenia certifikát ešte nemá zapísaný alebo sa nedá prečítať. Nikdy to neznamená „platný“.',
+        'Stav sa nedá s istotou určiť: kontrakt riadenia licenciu ešte nemá zapísanú alebo sa nedá prečítať. Nikdy to neznamená „platná“.',
       ),
     },
     INDETERMINATE: { tone: 'err', text: t('Overenie nemožno dokončiť. Výsledok nie je „platný“.') },
@@ -348,15 +348,15 @@ function conditions() {
     ['schemas_valid', t('credential zodpovedá obom schémam')],
     ['time_valid', t('časová platnosť VC je splnená')],
     ['holder_bound', t('holder binding je overený')],
-    ['status_available', t('záznam certifikátu v kontrakte riadenia je dostupný')],
-    ['record_matches', t('záznam v kontrakte patrí tomuto certifikátu (TI, číslo, id, platnosť)')],
-    ['standing_valid', t('kontrakt vedie certifikát ako platný')],
+    ['status_available', t('záznam licencie v kontrakte riadenia je dostupný')],
+    ['record_matches', t('záznam v kontrakte patrí tejto licencii (TI, číslo, id, platnosť)')],
+    ['standing_valid', t('kontrakt vedie licenciu ako platnú')],
   ];
 }
 
 /**
- * A certificate's standing on the governance contract (D30), as words and a tone.
- * @param standing - Existing certificate standing code.
+ * A licence's standing on the governance contract (D30), as words and a tone.
+ * @param standing - Existing licence standing code.
  * @returns The localized standing text.
  */
 function standingText(standing) {
@@ -367,8 +367,8 @@ function standingText(standing) {
 }
 
 /**
- * Resolve the ledger certificate standing to its existing status-badge tone.
- * @param standing - Existing certificate standing code.
+ * Resolve the ledger licence standing to its existing status-badge tone.
+ * @param standing - Existing licence standing code.
  * @returns The existing status tone.
  */
 function standingTone(standing) {
@@ -439,7 +439,7 @@ export function Outcome(options) {
       <h2 className="mt-4">{t('Podmienky platnosti (6.3)')}</h2>
       <p className="hint">
         {t(
-          'Pre certifikát, ktorý rozhodol. Výsledok je VALID, len ak platia všetky; „—“ znamená, že sa overenie k podmienke nedostalo.',
+          'Pre licenciu, ktorá rozhodla. Výsledok je VALID, len ak platia všetky; „—“ znamená, že sa overenie k podmienke nedostalo.',
         )}
       </p>
       <Table scroll={false}>
@@ -456,7 +456,7 @@ export function Outcome(options) {
       </Table>
       <p className="footnote">
         {t(
-          'Z prezentácie sa nikdy neukladá samotná prezentácia ani DID držiteľa (komponent 1.2). Údaje certifikátu sa ukážu len na krátky čas a potom sa zmažú; výsledok a dôkazy k nemu zostávajú.',
+          'Z prezentácie sa nikdy neukladá samotná prezentácia ani DID držiteľa. Údaje licencie sa ukážu len na krátky čas a potom sa zmažú; výsledok a dôkazy k nemu zostávajú.',
         )}
       </p>
     </>
@@ -464,9 +464,9 @@ export function Outcome(options) {
 }
 
 /**
- * The TI behind one of the registry's own certificates (design decisions D23),
+ * The TI behind one of the registry's own licences (design decisions D23),
  * judged at the moment it issued, never now: an accreditation that ended later
- * leaves the certificate valid, and is only shown.
+ * leaves the licence valid, and is only shown.
  * @param options - Existing component inputs: {body}.
  * @returns The rendered React content.
  */
@@ -480,7 +480,7 @@ function CertificationBody(options) {
       {body.recorded === false ? (
         <p className="hint">
           {t(
-            'Nezistený — certifikát bol vydaný pred evidenciou TI, jeho akreditácia sa preto neposudzuje.',
+            'Nezistený — licencia bola vydaná pred evidenciou TI, akreditácia sa preto neposudzuje.',
           )}
         </p>
       ) : (
@@ -503,7 +503,7 @@ function CertificationBody(options) {
               <dt>{t('Dnes')}</dt>
               <dd>
                 {t(
-                  'akreditácia {0} ({1}) bola odňatá {2} — certifikáty, ktoré TI vydal, sú stiahnuté',
+                  'akreditácia {0} ({1}) bola odňatá {2} — licencie, ktoré TI vydal, sú stiahnuté',
                   [
                     body.revoked_organization,
                     PLACE[body.revoked_organization_kind],
@@ -518,7 +518,7 @@ function CertificationBody(options) {
                 <dt>{t('Dnes')}</dt>
                 <dd>
                   {t(
-                    'akreditácia skončila {0} — certifikáty vydané počas nej platia do konca svojej platnosti',
+                    'akreditácia skončila {0} — licencie vydané počas nej platia do konca svojej platnosti',
                     [when(body.accredited_until)],
                   )}
                 </dd>
@@ -545,7 +545,7 @@ export function CredentialEvidence(options) {
   return (
     <Panel>
       <h2>
-        {t('Certifikát')}
+        {t('Licencia')}
         {count > 1 ? ` ${t('{0} z {1}', [index + 1, count])}` : ''}{' '}
         <Badge tone={credential.state}>{credential.state}</Badge>
       </h2>
@@ -567,7 +567,7 @@ export function CredentialEvidence(options) {
           {attributesUntil && (
             <p className="footnote">
               {t('Zobrazené do')} {when(attributesUntil)}
-              {t(', potom sa zmažú (komponent 1.2).')}
+              {t(', potom sa zmažú.')}
             </p>
           )}
         </>
@@ -583,18 +583,18 @@ export function CredentialEvidence(options) {
           {credential.checks?.signature_valid === false
             ? t('Nezobrazujú sa — podpis neplatí, údaje nemožno pripísať vydavateľovi.')
             : credential.checks?.holder_bound === false
-              ? t('Nezobrazujú sa — certifikát nepredložil jeho držiteľ.')
+              ? t('Nezobrazujú sa — licenciu nepredložil jej držiteľ.')
               : credential.checks?.signature_valid
-                ? t('Už sa nezobrazujú — uchovávajú sa len krátko po overení (komponent 1.2).')
+                ? t('Už sa nezobrazujú — uchovávajú sa len krátko po overení.')
                 : t('Nezobrazujú sa — overenie sa k nim nedostalo.')}
         </p>
       )}
 
       <h3>{t('Platnosť')}</h3>
       <KeyValue>
-        <dt>{t('Platný od')}</dt>
+        <dt>{t('Platná od')}</dt>
         <dd>{when(credential.valid_from)}</dd>
-        <dt>{t('Platný do')}</dt>
+        <dt>{t('Platná do')}</dt>
         <dd>{when(credential.valid_until)}</dd>
       </KeyValue>
 
@@ -661,7 +661,7 @@ export function CredentialEvidence(options) {
       <p className="footnote">
         {t('Overené')} {when(credential.checked_at)}
         {t(
-          '. Stav certifikátu je len jeho záznam v kontrakte riadenia; status listy sa nepoužívajú (D36).',
+          '. Stav licencie je len jej záznam v kontrakte riadenia; status listy sa nepoužívajú (D36).',
         )}
       </p>
     </Panel>

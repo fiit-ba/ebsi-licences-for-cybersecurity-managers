@@ -7,15 +7,15 @@ import HistoricalDetail, {
 
 describe('history action presentation', () => {
   it.each([
-    ['Credential added', 'file-certificate-outline'],
+    ['Credential added', 'license'],
     ['Credential expired', 'calendar-remove-outline'],
     ['Presentation emitted', 'send-check-outline'],
     ['Credential revoked', 'file-cancel-outline'],
     ['Credential suspended', 'pause-circle-outline'],
     ['Credential reinstated', 'file-restore-outline'],
     ['Presentation revoked', 'link-off'],
-    ['Certificate verified', 'shield-check-outline'],
-    ['Certificate issued', 'certificate-outline'],
+    ['Licence verified', 'shield-check-outline'],
+    ['Licence issued', 'license'],
   ] as const)('uses the correct icon for %s', (action, icon) => {
     expect(historyActionAppearance(action).icon).toBe(icon)
   })

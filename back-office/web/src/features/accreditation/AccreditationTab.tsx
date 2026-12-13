@@ -28,18 +28,18 @@ import { Revocation, RevokeRow } from './Revocation.tsx';
 import EbsiAccreditation from './EbsiAccreditation.tsx';
 import Cosigners from './Cosigners.tsx';
 import { formatDate, formatDateTime as when, t } from '../../shared/i18n/index.ts';
-import { inLang } from '../../shared/certificates/fields.ts';
+import { inLang } from '../../shared/licences/fields.ts';
 
 /**
  * The trust chain below the RootTAO (design decisions D15).
  *
  * The RootTAO selects TAOs; a TAO selects TIs, the organizations that may
- * issue certificates. Selecting gives a one-time invitation, shown here once:
+ * issue licences. Selecting gives a one-time invitation, shown here once:
  * with it the organization registers its account - a TI in the wallet or here
  * on the sign-in page, a TAO here - and nobody registers without one.
  *
  * Selecting also says what the organization may attest (design decisions D17): the
- * RootTAO gives a TAO some of the certificate schemas taken from EBSI's Trusted
+ * RootTAO gives a TAO some of the licence schemas taken from EBSI's Trusted
  * Schemas Registry (Schémy), and
  * a TAO hands on some of its own to a TI. Either can change that later; a
  * schema taken from a TAO is taken from its TIs too.
@@ -47,7 +47,7 @@ import { inLang } from '../../shared/certificates/fields.ts';
  * The one that selected an organization may revoke its accreditation, for good
  * (design decisions D24): the RootTAO a TAO's, a TAO a TI's. Unlike an end, it
  * withdraws everything: the organization and those it selected can no longer
- * sign in, and every certificate they issued is suspended at once and
+ * sign in, and every licence they issued is suspended at once and
  * proposed for revocation.
  */
 /** How soon an end counts as near, in days: the TAO should renew by then. */
@@ -105,7 +105,7 @@ function lifespanError(error) {
 
 /**
  * Until when a TI may issue (D23). An end that has passed stops new
- * certificates only: those issued before it stay valid until their own end.
+ * licences only: those issued before it stay valid until their own end.
  * @param options - Existing component inputs: {row}.
  * @returns The rendered React content.
  */
@@ -123,7 +123,7 @@ function Accreditation(options) {
       <div className="mt-1">
         <Badge tone="rejected">{t('akreditácia skončila')}</Badge>
         <div className="small-muted mt-1">
-          {when(row.accredited_until)} — {t('nové certifikáty nevydá; vydané predtým platia ďalej')}
+          {when(row.accredited_until)} — {t('nové licencie nevydá; vydané predtým platia ďalej')}
         </div>
       </div>
     );
@@ -372,13 +372,18 @@ export default function AccreditationTab() {
           ? t(
               'Register DID tento DID nepozná. Organizácia ho musí najprv zaregistrovať svojou peňaženkou.',
             )
-          : e.reason === 'DidTaken'
-            ? t('Iná organizácia v registri už má tento DID.')
-            : e.payload?.fields?.includes('did')
-              ? t('DID nie je platný; má tvar did:ebsi:z….')
-              : e.payload?.fields?.includes('contact_email')
-                ? t('Kontaktný e-mail nie je platný.')
-                : lifespanError(e),
+          : e.reason === 'DidLength'
+            ? t(
+                'DID má nesprávny počet znakov: za did:ebsi:z má mať 22 alebo 23 znakov, tento má {0}.',
+                [e.payload?.length ?? '?'],
+              )
+            : e.reason === 'DidTaken'
+              ? t('Iná organizácia v registri už má tento DID.')
+              : e.payload?.fields?.includes('did')
+                ? t('DID nie je platný; má tvar did:ebsi:z….')
+                : e.payload?.fields?.includes('contact_email')
+                  ? t('Kontaktný e-mail nie je platný.')
+                  : lifespanError(e),
       );
     } finally {
       setBusy(false);
@@ -409,7 +414,7 @@ export default function AccreditationTab() {
 
   /**
    * Renew the selected organization invitation and retain its returned one-time details.
-   * @param row - Selected organization or certificate row returned by the existing API.
+   * @param row - Selected organization or licence row returned by the existing API.
    * @returns No return value; the existing operation updates its owned state or storage.
    */
   async function renew(row) {
@@ -439,7 +444,7 @@ export default function AccreditationTab() {
 
   /**
    * Submit the confirmed organization revocation and refresh its visible branch.
-   * @param row - Selected organization or certificate row returned by the existing API.
+   * @param row - Selected organization or licence row returned by the existing API.
    * @param reason - Recorded revocation reason code.
    * @param note - Existing optional reason note.
    * @returns No return value; the existing operation updates its owned state or storage.
@@ -486,7 +491,7 @@ export default function AccreditationTab() {
 
   /**
    * Open schema editing with the selected organization current grants.
-   * @param row - Selected organization or certificate row returned by the existing API.
+   * @param row - Selected organization or licence row returned by the existing API.
    * @returns No return value; the existing operation updates its owned state or storage.
    */
   function openSchemas(row) {
@@ -497,7 +502,7 @@ export default function AccreditationTab() {
 
   /**
    * Open lifespan editing with the selected organization current accreditation date.
-   * @param row - Selected organization or certificate row returned by the existing API.
+   * @param row - Selected organization or licence row returned by the existing API.
    * @returns No return value; the existing operation updates its owned state or storage.
    */
   function openLifespan(row) {
@@ -514,10 +519,10 @@ export default function AccreditationTab() {
             {t('Ste')} <b>{PLACE[chain.organization.kind]}</b> — {chain.organization.name}.{' '}
             {selects === 'tao'
               ? t(
-                  'Vyberáte TAO; každý TAO potom vyberá TI — organizácie, ktoré smú vydávať certifikáty.',
+                  'Vyberáte TAO; každý TAO potom vyberá TI — organizácie, ktoré smú vydávať licencie.',
                 )
               : t(
-                  'Vyberáte TI — organizácie, ktoré smú vydávať certifikáty z aplikácie alebo z back-office.',
+                  'Vyberáte TI — organizácie, ktoré smú vydávať licencie z aplikácie alebo z back-office.',
                 )}
           </p>
         )}
@@ -541,7 +546,7 @@ export default function AccreditationTab() {
         {revokedNotice && (
           <Notice tone="ok">
             {t(
-              'Akreditácia organizácie {0} bola odňatá. Pozastavených certifikátov: {1}; navrhnutých na odňatie: {2} — schváli ich druhá osoba v Životnom cykle.',
+              'Akreditácia organizácie {0} bola odňatá. Pozastavených licencií: {1}; navrhnutých na odňatie: {2} — schváli ich druhá osoba v Životnom cykle.',
               [revokedNotice.name, revokedNotice.suspended, revokedNotice.proposed],
             )}
           </Notice>
@@ -860,11 +865,11 @@ export default function AccreditationTab() {
                             </Field>
                             <div className="small-muted-md accreditation-lifespan-note">
                               {t(
-                                'Predĺžiť, skrátiť alebo po skončení obnoviť. Certifikáty, ktoré TI vydal počas akreditácie, platia do konca svojej platnosti bez ohľadu na to, kedy akreditácia skončí.',
+                                'Predĺžiť, skrátiť alebo po skončení obnoviť. Licencie, ktoré TI vydal počas akreditácie, platia do konca svojej platnosti bez ohľadu na to, kedy akreditácia skončí.',
                               )}
                               {row.accreditation_ended &&
                                 t(
-                                  ' Obnova po skončení ukončí na kontrakte riadenia otvorené návrhy TI na obnovenie certifikátov a jej otvorené zmeny pravidiel; rozhodnúť o nich treba znova. Pozastavenia a odňatia pokračujú.',
+                                  ' Obnova po skončení ukončí na kontrakte riadenia otvorené návrhy TI na obnovenie licencií a jej otvorené zmeny pravidiel; rozhodnúť o nich treba znova. Pozastavenia a odňatia pokračujú.',
                                 )}
                             </div>
                             <FormActions>
@@ -946,13 +951,13 @@ export default function AccreditationTab() {
           )}
           <p className="footnote">
             {t(
-              'Každý výber, zmena schém, nová pozvánka aj registrácia sa zapíše do auditného záznamu. Pozvánka je jednorazová; register uchováva len jej odtlačok. Každá TI vydáva pod vlastným DID a vlastnými kľúčmi, stav jej certifikátov vedie kontrakt riadenia; v EBSI ju akredituje TAO, ktorý ju vybral.',
+              'Každý výber, zmena schém, nová pozvánka aj registrácia sa zapíše do auditného záznamu. Pozvánka je jednorazová; register uchováva len jej odtlačok. Každá TI vydáva pod vlastným DID a vlastnými kľúčmi, stav jej licencií vedie kontrakt riadenia; v EBSI ju akredituje TAO, ktorý ju vybral.',
             )}{' '}
             {t(
-              'Akreditácia TI má koniec, ktorý určuje jeho TAO a môže ho predĺžiť alebo akreditáciu ukončiť. Po konci TI nevydá nový certifikát; tie, ktoré vydal počas akreditácie, ostávajú platné do konca svojej platnosti (design decisions D23).',
+              'Akreditácia TI má koniec, ktorý určuje jeho TAO a môže ho predĺžiť alebo akreditáciu ukončiť. Po konci TI nevydá novú licenciu; tie, ktoré vydal počas akreditácie, ostávajú platné do konca svojej platnosti.',
             )}{' '}
             {t(
-              'Odňatie akreditácie je iné: je natrvalo, účty organizácie (a pri TAO aj jeho TI) sa už neprihlásia a všetky ich certifikáty sa stiahnu — hneď sa pozastavia a navrhnú na odňatie (design decisions D24).',
+              'Odňatie akreditácie je iné: je natrvalo, účty organizácie (a pri TAO aj jeho TI) sa už neprihlásia a všetky ich licencie sa stiahnu — hneď sa pozastavia a navrhnú na odňatie.',
             )}
           </p>
         </Panel>
@@ -967,10 +972,10 @@ export default function AccreditationTab() {
         onCancel={() => setEndingNow(null)}
         onConfirm={() => saveLifespan({ end_now: true })}
       >
-        <p>{t('Organizácia okamžite stratí možnosť vydávať nové certifikáty.')}</p>
+        <p>{t('Organizácia okamžite stratí možnosť vydávať nové licencie.')}</p>
         <p className="muted">
           {t(
-            'Už vydané certifikáty zostanú platné do konca svojej platnosti. Akreditáciu môžete neskôr obnoviť novým dátumom.',
+            'Už vydané licencie zostanú platné do konca svojej platnosti. Akreditáciu môžete neskôr obnoviť novým dátumom.',
           )}
         </p>
       </ConfirmDialog>

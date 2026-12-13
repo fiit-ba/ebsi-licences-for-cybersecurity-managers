@@ -40,8 +40,8 @@ export async function authorizeAuditor(client: PoolClient, actor: number, lock =
  * Create auditor-only journal reads and recorded commitment disclosures.
  *
  * @param database - PostgreSQL pool.
- * @param protection - Optional protection for deriving certificate salts.
- * @returns List, certificate-preimage and reason-preimage operations.
+ * @param protection - Optional protection for deriving licence salts.
+ * @returns List, licence-preimage and reason-preimage operations.
  */
 export function postgresAudit(database: Pool, protection?: Protection) {
   return {
@@ -98,21 +98,21 @@ export function postgresAudit(database: Pool, protection?: Protection) {
     },
 
     /**
-     * Disclose what a certificate's record key is computed from, only after recording the
+     * Disclose what a licence's record key is computed from, only after recording the
      * disclosure: an auditor checks `computeStatusKey(issuer_did, licence_id)` against a
      * proposal's `statusKey` without the certification body's systems.
      *
      * @param actor - Auditor account ID.
      * @param input - Public credential ID.
-     * @returns Issuer DID, collected credential id, certificate number and record key (null
+     * @returns Issuer DID, collected credential id, licence number and record key (null
      * before collection).
-     * @throws IssuanceError for missing authority/protection or unknown certificate; database
+     * @throws IssuanceError for missing authority/protection or unknown licence; database
      * errors.
      */
     async commitmentPreimage(actor: number, input: Record<string, unknown>) {
       const id = input.credential_id;
       if (typeof id !== 'string' || !id || id.length > 255) {
-        throw lifecycleRefusal(404, { detail: 'Unknown certificate' });
+        throw lifecycleRefusal(404, { detail: 'Unknown licence' });
       }
       return transaction(database, async (client: PoolClient) => {
         await authorizeAuditor(client, actor, true);
@@ -123,24 +123,24 @@ export function postgresAudit(database: Pool, protection?: Protection) {
             'Issuance protection is not configured.',
           );
         const {
-          rows: [certificate],
+          rows: [licence],
         } = await client.query(
           `
           SELECT id, credential_id, issuer_did, licence_number, status_key FROM registered_licences WHERE credential_id = $1 OR registered_id = $1 FOR SHARE
         `,
           [id],
         );
-        if (!certificate) throw lifecycleRefusal(404, { detail: 'Unknown certificate' });
+        if (!licence) throw lifecycleRefusal(404, { detail: 'Unknown licence' });
         await appendAudit(client, {
           event: 'audit.preimage_disclosed',
           actor,
-          credentialId: certificate.credential_id,
+          credentialId: licence.credential_id,
         });
         return {
-          issuer_did: certificate.issuer_did,
-          licence_id: certificate.status_key ? certificate.credential_id : null,
-          licence_number: certificate.licence_number,
-          status_key: certificate.status_key ? '0x' + certificate.status_key.toString('hex') : null,
+          issuer_did: licence.issuer_did,
+          licence_id: licence.status_key ? licence.credential_id : null,
+          licence_number: licence.licence_number,
+          status_key: licence.status_key ? '0x' + licence.status_key.toString('hex') : null,
         };
       });
     },

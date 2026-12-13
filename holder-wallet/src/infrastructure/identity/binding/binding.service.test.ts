@@ -1,4 +1,4 @@
-// What a certificate is bound to (design decisions D34): a binding key per issuer,
+// What a licence is bound to (design decisions D34): a binding key per issuer,
 // from the identity key alone, and never the wallet's own DID.
 import { SignJWT, importJWK } from 'jose'
 import { ec as EC } from 'elliptic'
@@ -19,8 +19,8 @@ jest.mock('@infrastructure/persistence/keychain', () => ({
 
 const walletDid = () => createKeyDid(publicJwk(new EC('p256').keyFromPrivate(IDENTITY.slice(2), 'hex')))
 
-/** A certificate bound to `subject`, as an issuer signs it. */
-const certificate = async (subject: string) => {
+/** A licence bound to `subject`, as an issuer signs it. */
+const licence = async (subject: string) => {
   const issuer = new EC('p256').genKeyPair()
   const jwk = { ...publicJwk(issuer), d: Buffer.from(issuer.getPrivate().toArray('be', 32)).toString('base64url') }
   return new SignJWT({ vc: { credentialSubject: { id: subject } }, sub: subject })
@@ -28,7 +28,7 @@ const certificate = async (subject: string) => {
     .sign(await importJWK(jwk as any, 'ES256'))
 }
 
-describe('what a certificate is bound to', () => {
+describe('what a licence is bound to', () => {
   it('is the same for the same phrase and issuer, on any phone', () => {
     expect(binding(IDENTITY, REGISTRY)).toEqual(binding(IDENTITY, REGISTRY + '/'))
   })
@@ -46,29 +46,29 @@ describe('what a certificate is bound to', () => {
     expect(didDocument?.verificationMethod?.[0]?.publicKeyJwk).toEqual(publicJwk(bindingKey(IDENTITY, REGISTRY)))
   })
 
-  it('signs a presentation of certificates bound to it', async () => {
+  it('signs a presentation of licences bound to it', async () => {
     const own = binding(IDENTITY, REGISTRY)
-    const held = await certificate(own.did)
+    const held = await licence(own.did)
     mockStored.splice(0, mockStored.length, { credential: held, issuerUri: REGISTRY })
     expect(await bindingOfCredentials([held])).toEqual(own)
   })
 
-  it('signs a presentation of a certificate shown with fewer disclosures than it is kept with (D36)', async () => {
+  it('signs a presentation of a licence shown with fewer disclosures than it is kept with (D36)', async () => {
     const own = binding(IDENTITY, REGISTRY)
-    const held = `${await certificate(own.did)}~WyJzIiwiYSIsMV0~WyJzIiwiYiIsMl0~`
+    const held = `${await licence(own.did)}~WyJzIiwiYSIsMV0~WyJzIiwiYiIsMl0~`
     mockStored.splice(0, mockStored.length, { credential: held, issuerUri: REGISTRY })
     expect(await bindingOfCredentials([`${held.split('~')[0]}~WyJzIiwiYSIsMV0~`])).toEqual(own)
   })
 
-  it("does not present a certificate bound to the wallet's own DID", async () => {
-    const held = await certificate(walletDid())
+  it("does not present a licence bound to the wallet's own DID", async () => {
+    const held = await licence(walletDid())
     mockStored.splice(0, mockStored.length, { credential: held })
     await expect(bindingOfCredentials([held])).rejects.toThrow('ERROR_NOT_ISSUER_DID')
   })
 
-  it('does not present certificates of different issuers together', async () => {
-    const a = await certificate(binding(IDENTITY, REGISTRY).did)
-    const b = await certificate(binding(IDENTITY, CONFORMANCE).did)
+  it('does not present licences of different issuers together', async () => {
+    const a = await licence(binding(IDENTITY, REGISTRY).did)
+    const b = await licence(binding(IDENTITY, CONFORMANCE).did)
     mockStored.splice(
       0,
       mockStored.length,

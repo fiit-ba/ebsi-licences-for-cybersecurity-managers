@@ -220,6 +220,28 @@ test('public registration enforces the public HTTP contract and creates no activ
   await recovery.deliver();
   assert.equal(mail, 0);
   await context.test(
+    'a DID of the wrong length is told so before the DID Registry is asked',
+    async () => {
+      const valid = testDid();
+      for (const did of [valid.slice(0, -2), valid + '23']) {
+        await assert.rejects(
+          invitations.select(root, { name: prefix + '.length', did }),
+          (error: { status: number; body: { reason: string; length: number; fields: string[] } }) =>
+            error.status === 400 &&
+            error.body.reason === 'DidLength' &&
+            error.body.length === did.length - 'did:ebsi:z'.length &&
+            error.body.fields.includes('did'),
+        );
+      }
+      // The right length but not version 1 and 16 bytes: no EBSI DID.
+      await assert.rejects(
+        invitations.select(root, { name: prefix + '.form', did: 'did:ebsi:z' + 'z'.repeat(23) }),
+        (error: { status: number; body: { reason: string } }) =>
+          error.status === 400 && error.body.reason !== 'DidLength',
+      );
+    },
+  );
+  await context.test(
     'the invitation has one concurrent winner and the chosen credentials remain exact',
     async () => {
       const selected = await invitations.select(root, { name: prefix + '.race', did: testDid() });

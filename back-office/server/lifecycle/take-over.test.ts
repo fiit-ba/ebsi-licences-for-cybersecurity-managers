@@ -7,13 +7,9 @@ import { REGISTRY_ABI } from '../../shared/governance-contract.ts';
 import { readTiStanding } from '../../shared/ti-standing.ts';
 import { AccreditationError, postgresInvitations } from '../accreditation/invitations.ts';
 import { attributeFor } from '../ebsi/publisher.ts';
-import {
-  certificateIdHash,
-  certificateStatusKey,
-  issuanceProtection,
-} from '../issuance/protection.ts';
+import { licenceIdHash, licenceStatusKey, issuanceProtection } from '../issuance/protection.ts';
 import { auditedLedgerSigner } from '../keys/ledger-signing.ts';
-import { postgresCertificateList } from './certificates.ts';
+import { postgresLicenceList } from './licences.ts';
 import { consoleLedger, type ConsoleLedger } from './console-ledger.ts';
 import { postgresConsoleGovernance } from './console-governance.ts';
 import { postgresGovernanceDelivery } from './delivery.ts';
@@ -228,7 +224,7 @@ test('a TAO that loses its accreditation leaves its pair to wind down while anot
   const licence = async (organizationId: string, pair: TaoContracts) => {
     const id = randomUUID();
     const credential = 'urn:uuid:' + id;
-    const statusKey = certificateStatusKey(ti.did, credential);
+    const statusKey = licenceStatusKey(ti.did, credential);
     const credentialHash = randomBytes(32);
     await database.query(
       `INSERT INTO registered_licences(id,credential_id,registered_id,issuer_id,issuer_did,schema_id,schema_version,licence_number,status_key,credential_hash,private_data,created_by,ledger_registered_at)
@@ -252,7 +248,7 @@ test('a TAO that loses its accreditation leaves its pair to wind down while anot
         REGISTRY_ABI,
         tiKeys.get(organizationId)![0],
       ).registerCertificate(
-        '0x' + certificateIdHash(credential).toString('hex'),
+        '0x' + licenceIdHash(credential).toString('hex'),
         ti.did,
         0,
         0,
@@ -502,8 +498,8 @@ test('a TAO that loses its accreditation leaves its pair to wind down while anot
   assert.deepEqual(alerts[0].audience.sort(), ['supervisor', 'tao', 'ti']);
 
   // Without accreditation there is no reinstatement: the registry list does not offer it.
-  const certificates = postgresCertificateList(database, protection);
-  const row = (await certificates(accounts.approver, new URLSearchParams())).results.find(
+  const licences = postgresLicenceList(database, protection);
+  const row = (await licences(accounts.approver, new URLSearchParams())).results.find(
     (item: { credential_id: string }) => item.credential_id === kept.credential,
   ) as { allowed_actions: string[] } | undefined;
   assert.ok(row);

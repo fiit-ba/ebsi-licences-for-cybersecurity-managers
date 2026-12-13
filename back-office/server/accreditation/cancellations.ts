@@ -14,7 +14,7 @@ import { appendAudit } from '../audit/journal.ts';
  * @param database - PostgreSQL pool.
  * @param governance - Original pinned governance deployment and exact-case cancellation adapter.
  * @param protection - Private reason decryption.
- * @returns A bounded retry worker, serialized against certificate decision delivery.
+ * @returns A bounded retry worker, serialized against licence decision delivery.
  */
 export function postgresOrganizationCancellations(
   database: Pool,
@@ -129,7 +129,7 @@ export function postgresOrganizationCancellations(
           if (emergency.rowCount)
             enqueueAfterCommit(client, {
               operation: 'record-standing',
-              certificateId: record.licence_id,
+              licenceId: record.licence_id,
             });
           if (emergency.rowCount)
             await appendAudit(client, {

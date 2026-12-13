@@ -10,7 +10,7 @@ const localeSK = {
   THIRD_SCREEN_TITLE: 'Odvolanie prístupu',
   THIRD_SCREEN_SUBTITLE:
     'Keď už nechcete s inštitúciou zdieľať údaje, jej prístup odvoláte v zozname prezentácií v spodnom navigačnom menu. Overovacia služba vtedy údaje vymaže a overovateľ sa to dozvie.',
-  // Verifying someone else's certificate (features/verification/screens/Verify)
+  // Verifying someone else's licence (features/verification/screens/Verify)
   FOURTH_SCREEN_TITLE: 'Overenie licencie',
   FOURTH_SCREEN_SUBTITLE:
     'Licenciu inej osoby overíte aj bez registrácie: zobrazíte QR kód, držiteľ ho naskenuje vo svojej aplikácii a hneď uvidíte, či je platná.',

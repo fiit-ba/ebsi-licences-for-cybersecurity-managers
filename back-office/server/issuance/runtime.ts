@@ -14,7 +14,7 @@ import { postgresCosigners } from '../lifecycle/cosigners.ts';
 import { postgresLedgerRevocation } from '../lifecycle/reopen.ts';
 import { postgresSupervisorRequests } from '../lifecycle/supervisor-requests.ts';
 import { postgresStatusProposals } from '../lifecycle/proposals.ts';
-import { postgresCertificateList } from '../lifecycle/certificates.ts';
+import { postgresLicenceList } from '../lifecycle/licences.ts';
 import { postgresStandingRefresh } from '../lifecycle/standing.ts';
 import { tsrCredentialValidation } from '../verification/schema-validation.ts';
 import { configuredVerification } from '../verification/runtime.ts';
@@ -31,9 +31,9 @@ import {
 import type { ConsoleLedgers } from '../lifecycle/console-governance.ts';
 import type { EmergencyLedger } from '../lifecycle/emergency-ledger.ts';
 import type { GovernanceActions } from '../lifecycle/governance.ts';
-import type { CertificateLedger } from './types.ts';
-import type { CertificateRegistries } from '../verification/types.ts';
-import { certificateRegistries, UntrustedRegistry } from '../verification/registry-trust.ts';
+import type { LicenceLedger } from './types.ts';
+import type { LicenceRegistries } from '../verification/types.ts';
+import { licenceRegistries, UntrustedRegistry } from '../verification/registry-trust.ts';
 import { ebsiIssuerTrust } from './ebsi-trust.ts';
 import { governanceLedger } from './governance-ledger.ts';
 import { createIssuer } from './issuer.ts';
@@ -120,13 +120,13 @@ export async function configuredIssuer(
       .map((value) => value.trim())
       .filter(Boolean),
   });
-  // Each TAO has its own certificate registry and governance contract: every record, case and
+  // Each TAO has its own licence registry and governance contract: every record, case and
   // emergency goes to the pair of its TI's TAO. A pair deployed beforehand becomes its TAO's.
   const existing =
-    env.PLR_GOVERNANCE_CONTRACT?.trim() && env.PLR_CERTIFICATE_REGISTRY?.trim()
+    env.PLR_GOVERNANCE_CONTRACT?.trim() && env.PLR_LICENCE_REGISTRY?.trim()
       ? {
           governance: env.PLR_GOVERNANCE_CONTRACT.trim(),
-          registry: env.PLR_CERTIFICATE_REGISTRY.trim(),
+          registry: env.PLR_LICENCE_REGISTRY.trim(),
           block: Number(env.BACK_OFFICE_GOVERNANCE_DEPLOYMENT_BLOCK ?? 0),
         }
       : undefined;
@@ -191,7 +191,7 @@ export async function configuredIssuer(
      * A TI another TAO took over is an organization under each TAO, and each pair knows the keys of
      * its own. One its TAO accredited again is two organizations on the same pair: the key that
      * holds the role there is the one that acts.
-     * @param issuerDid - The TI whose certificate the transaction concerns.
+     * @param issuerDid - The TI whose licence the transaction concerns.
      * @param role - Body role: A proposes, registers and suspends at once; B approves.
      * @param pair - The pair the transaction goes to.
      * @returns The organization's key for the role.
@@ -204,7 +204,7 @@ export async function configuredIssuer(
          WHERE ti.did=$1 AND ti.kind='ti' ORDER BY ti.revoked_at DESC NULLS FIRST, ti.selected_at DESC`,
         [issuerDid, pair.taoDid],
       );
-      if (!rows.length) throw new Error("The certificate names no TI of this pair's TAO.");
+      if (!rows.length) throw new Error("The licence names no TI of this pair's TAO.");
       if (rows.length > 1) {
         const reader = new Contract(pair.governance, GOVERNANCE_ABI, provider);
         for (const row of rows) {
@@ -218,6 +218,32 @@ export async function configuredIssuer(
         }
       }
       return organizationKey(rows[0].id, role, pair);
+    }
+    /**
+     * The ledger key of the TAO or root whose DID is a cosigner on one pair: its DID lists the key,
+     * so the key votes in the cosigner's role there.
+     * @param did - The cosigner's DID.
+     * @param pair - The pair the transaction goes to.
+     * @returns The organization's audited ledger signer limited to the pair, or undefined when no
+     * TAO or root here has that DID.
+     * @throws Missing-key, KMS or DB errors.
+     */
+    async function cosignerKey(did: string, pair: TaoContracts) {
+      const {
+        rows: [organization],
+      } = await database.query<{ id: string }>(
+        `SELECT id FROM accredited_organizations WHERE did=$1 AND kind IN ('tao','rtao')
+         ORDER BY revoked_at DESC NULLS FIRST, selected_at DESC LIMIT 1`,
+        [did],
+      );
+      if (!organization) return undefined;
+      const key = await ebsi.ledgerSigner(organization.id, 'ledger_transactions');
+      return auditedLedgerSigner(database, key, {
+        keyId: key.keyId,
+        purpose: 'ledger_transactions',
+        chainId,
+        deployment: { governance: pair.governance, registry: pair.registry },
+      });
     }
     const adapters = new Map<string, ReturnType<typeof pairAdapters>>();
     /**
@@ -263,6 +289,7 @@ export async function configuredIssuer(
           registry: pair.registry,
           provider,
           signersFor: (issuerDid, role) => roleKey(issuerDid, role, pair),
+          cosignerSigner: (did) => cosignerKey(did, pair),
         }),
       };
     }
@@ -279,7 +306,7 @@ export async function configuredIssuer(
     /**
      * The adapters of a TI's TAO's pair.
      * @param issuerDid - The TI.
-     * @param organizationId - The organization a certificate was issued by: the pair of its TAO
+     * @param organizationId - The organization a licence was issued by: the pair of its TAO
      * recorded it, also after another TAO took the TI over.
      * @returns The TAO's adapters.
      * @throws Error while the TAO has no pair.
@@ -288,10 +315,10 @@ export async function configuredIssuer(
       const pair = organizationId
         ? await directory!.ofOrganization(organizationId)
         : await directory!.ofIssuer(issuerDid);
-      if (!pair) throw new Error(`The TAO of ${issuerDid} has no certificate registry yet.`);
+      if (!pair) throw new Error(`The TAO of ${issuerDid} has no licence registry yet.`);
       return adaptersOf(pair);
     }
-    const ledger: CertificateLedger = {
+    const ledger: LicenceLedger = {
       chainId,
       contractFor: async (issuerDid, organizationId) =>
         (await forIssuer(issuerDid, organizationId)).pair.registry,
@@ -330,8 +357,8 @@ export async function configuredIssuer(
     };
     // A verifier trusts a registry a licence names when the chain shows it is the TAO's: through
     // EBSI's Proxy Factory, or without one configured, as a pair recorded here.
-    const registries: CertificateRegistries = factory
-      ? certificateRegistries({
+    const registries: LicenceRegistries = factory
+      ? licenceRegistries({
           provider,
           chainId,
           factory,
@@ -492,7 +519,7 @@ export async function configuredIssuer(
       deliverApprovedCases,
       emergencySuspend: postgresEmergencySuspension(database, { protection }),
       deliverEmergencySuspensions: postgresEmergencyDelivery(database, emergency, protection),
-      listCertificates: postgresCertificateList(database, protection),
+      listLicences: postgresLicenceList(database, protection),
       refreshStanding: postgresStandingRefresh(database, {
         status: (key, issuerDid, organizationId) => ledger.status(key, issuerDid, organizationId),
       }),

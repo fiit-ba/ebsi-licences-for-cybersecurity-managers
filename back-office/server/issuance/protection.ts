@@ -52,32 +52,32 @@ function encodedDigest(strings: string[], staticWord?: Buffer) {
 }
 
 /**
- * Hash a collected credential's identifier as the certificate registry keeps it.
+ * Hash a collected credential's identifier as the licence registry keeps it.
  *
- * @param certificateId - The signed credential's `vc.id`, for example `urn:uuid:…`.
- * @returns SHA-256(abi.encode("PLR-CERTIFICATE-ID-V1", certificateId)), the contract's
- * `Hashes.certificateIdHash`.
+ * @param licenceId - The signed credential's `vc.id`, for example `urn:uuid:…`.
+ * @returns SHA-256(abi.encode("PLR-CERTIFICATE-ID-V1", licenceId)), the contract's
+ * `Hashes.licenceIdHash`.
  */
-export function certificateIdHash(certificateId: string) {
-  return encodedDigest(['PLR-CERTIFICATE-ID-V1', certificateId]);
+export function licenceIdHash(licenceId: string) {
+  return encodedDigest(['PLR-CERTIFICATE-ID-V1', licenceId]);
 }
 
 /**
- * Derive the key a collected certificate's record is kept under on the certificate registry.
+ * Derive the key a collected licence's record is kept under on the licence registry.
  *
  * @param issuerDid - DID of the TI that issued the credential.
- * @param certificateId - The signed credential's `vc.id`.
- * @returns SHA-256(abi.encode("PLR-CERTIFICATE-V4", issuerDid, certificateIdHash)), the
+ * @param licenceId - The signed credential's `vc.id`.
+ * @returns SHA-256(abi.encode("PLR-CERTIFICATE-V4", issuerDid, licenceIdHash)), the
  * contract's `Hashes.statusKey`; both are checked against contracts/test/vectors/hashes.json.
  * @remarks Every verifier computes the same key from the credential it is shown, so the key is
  * not carried in the credential.
  */
-export function certificateStatusKey(issuerDid: string, certificateId: string) {
-  return encodedDigest(['PLR-CERTIFICATE-V4', issuerDid], certificateIdHash(certificateId));
+export function licenceStatusKey(issuerDid: string, licenceId: string) {
+  return encodedDigest(['PLR-CERTIFICATE-V4', issuerDid], licenceIdHash(licenceId));
 }
 
 /**
- * Hash the signed part of an issued credential as the certificate registry records it.
+ * Hash the signed part of an issued credential as the licence registry records it.
  *
  * @param credential - Issued credential, optionally followed by `~`-separated disclosures.
  * @returns SHA-256 of the JWT before its first `~`, identical for every presentation.
@@ -160,15 +160,15 @@ export function issuanceProtection(key: Buffer, policy: OfferPolicy = {}, encryp
 
   return {
     /**
-     * Derive a stable private salt for a certificate.
+     * Derive a stable private salt for a licence.
      *
-     * @param certificateId - Internal certificate UUID.
+     * @param licenceId - Internal licence UUID.
      * @returns A 32-byte domain-separated HMAC digest.
      */
-    commitmentSalt(certificateId: string) {
+    commitmentSalt(licenceId: string) {
       return createHmac('sha256', key)
         .update('certificate-commitment-salt:')
-        .update(certificateId)
+        .update(licenceId)
         .digest();
     },
     /**
@@ -186,15 +186,15 @@ export function issuanceProtection(key: Buffer, policy: OfferPolicy = {}, encryp
     /**
      * Encrypt JSON data and bind the envelope to its owning identifier.
      *
-     * @param certificateId - Certificate or presentation identifier used as authenticated data.
+     * @param licenceId - Licence or presentation identifier used as authenticated data.
      * @param data - JSON-serializable private data.
      * @returns An envelope containing IV, GCM tag and ciphertext.
      * @throws Serialization or crypto errors if the payload cannot be encrypted.
      */
-    seal(certificateId: string, data: unknown) {
+    seal(licenceId: string, data: unknown) {
       const iv = randomBytes(12);
       const cipher = createCipheriv('aes-256-gcm', encryptionKey, iv);
-      cipher.setAAD(Buffer.from(certificateId));
+      cipher.setAAD(Buffer.from(licenceId));
       const ciphertext = Buffer.concat([
         cipher.update(JSON.stringify(data), 'utf8'),
         cipher.final(),
@@ -204,14 +204,14 @@ export function issuanceProtection(key: Buffer, policy: OfferPolicy = {}, encryp
     /**
      * Authenticate and decrypt a bound private-data envelope.
      *
-     * @param certificateId - The same owner identifier passed to seal.
+     * @param licenceId - The same owner identifier passed to seal.
      * @param envelope - Stored IV, authentication tag and ciphertext.
      * @returns The parsed JSON payload.
      * @throws Crypto or JSON errors for a wrong owner, wrong key, corruption or invalid payload.
      */
-    open(certificateId: string, envelope: Buffer) {
+    open(licenceId: string, envelope: Buffer) {
       const decipher = createDecipheriv('aes-256-gcm', encryptionKey, envelope.subarray(0, 12));
-      decipher.setAAD(Buffer.from(certificateId));
+      decipher.setAAD(Buffer.from(licenceId));
       decipher.setAuthTag(envelope.subarray(12, 28));
       return JSON.parse(
         Buffer.concat([decipher.update(envelope.subarray(28)), decipher.final()]).toString('utf8'),

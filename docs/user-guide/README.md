@@ -1,7 +1,7 @@
 # User manuals
 
 Start with **How Atest works** for the system overview, shared terminology and the
-complete certificate journey. Use the mobile and web manuals for screen-by-screen
+complete licence journey. Use the mobile and web manuals for screen-by-screen
 instructions. Shared explanations are maintained in the overview.
 
 | Manual | Source (edit this) | Pictures | PDF |

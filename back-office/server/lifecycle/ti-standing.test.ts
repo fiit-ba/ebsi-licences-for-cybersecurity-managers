@@ -74,6 +74,37 @@ test("cosigners change only for a TI accredited now: the TAO's renewal goes to t
   );
 });
 
+test('a cosigner DID of another form, or one no valid key of the DID Registry belongs to, is refused before any transaction', async (context) => {
+  const { f, network, cosigners, tiId } = await watchedFixture();
+  context.after(() => f.close());
+  const change = (did: string) => ({
+    ti: f.organizations[2],
+    cosigners: [{ did, role: 'C' }],
+    confirm_ending: { proposals: 0, rule_changes: 0 },
+  });
+  const before = (await f.contract.getTi(tiId)).cosigners.map((c: { did: string }) => c.did);
+  // The prefix given twice, as pasted into a field that already held it.
+  await assert.rejects(
+    cosigners().change(f.accounts.tao, change('did:ebsi:' + network.supervisorDid)),
+    (error: Refusal) => error.status === 400 && error.body.reason === 'InvalidFields',
+  );
+  await assert.rejects(
+    cosigners().change(f.accounts.tao, change('did:ebsi:zNoSuchDid23456789abcdefgh')),
+    (error: Refusal) => error.status === 409 && error.body.reason === 'CosignerWithoutKey',
+  );
+  // A DID whose only key has expired.
+  const lapsed = await network.newDid(1, 60);
+  await network.increaseTime(61);
+  await assert.rejects(
+    cosigners().change(f.accounts.tao, change(lapsed.did)),
+    (error: Refusal) => error.body.reason === 'CosignerWithoutKey',
+  );
+  assert.deepEqual(
+    (await f.contract.getTi(tiId)).cosigners.map((c: { did: string }) => c.did),
+    before,
+  );
+});
+
 test("a cosigner's DID that lists a key of the TI is refused and named, whichever of the two comes first", async (context) => {
   // Two cosigners' roles alone must not meet a policy.
   const { f, network, cosigners, watcher, raised, tiId } = await watchedFixture({
@@ -262,7 +293,6 @@ test('a signer key is told before and when it lapses, and its removal needs no s
     change: { action: 'remove_signer', subject: f.keys[1].address },
   });
   assert.equal(check.allowed, true);
-  assert.equal(check.supervisor_first, false);
   // The last live key of a role is another matter: no policy could be met without it.
   await network.unlistKey(
     f.did,

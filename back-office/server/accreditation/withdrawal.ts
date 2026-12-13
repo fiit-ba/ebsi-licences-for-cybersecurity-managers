@@ -9,13 +9,13 @@ import { appendAudit } from '../audit/journal.ts';
 import { reasonCommitment } from '../issuance/protection.ts';
 
 /**
- * Protect certificates and open independent revocation cases within the hierarchy transaction.
+ * Protect licences and open independent revocation cases within the hierarchy transaction.
  * @param client - Transaction that already locked the revoked organization branch.
  * @param organizations - Affected organization UUIDs.
  * @param actor - Operator who revoked their accreditation.
- * @param governanceEnabled - Existing collected-certificate execution policy.
+ * @param governanceEnabled - Existing collected-licence execution policy.
  * @param protection - Installation encryption key for the private decision snapshot.
- * @returns Numbers of newly suspended certificates and proposed revocations.
+ * @returns Numbers of newly suspended licences and proposed revocations.
  * @throws Database or audit errors, rolling back the revocation and its local protective effects.
  * @remarks Existing revocation cases survive. Other open cases are closed before a replacement is created. No approval or ledger revocation is fabricated.
  * A TI without accreditation still lowers trust on the contracts (the audit's §15): its keys propose
@@ -23,14 +23,14 @@ import { reasonCommitment } from '../issuance/protection.ts';
  * A licence that was never recorded has nothing to revoke there, and a TI without accreditation
  * records nothing, so its revocation is the back-office's own.
  */
-export async function withdrawOrganizationCertificates(
+export async function withdrawOrganizationLicences(
   client: PoolClient,
   organizations: string[],
   actor: number,
   governanceEnabled: boolean,
   protection?: Protection,
 ) {
-  const { rows: certificates } = await client.query(
+  const { rows: licences } = await client.query(
     `
     SELECT c.*, EXISTS(SELECT 1 FROM credential_tokens t WHERE t.licence_id=c.id AND t.redeemed_at IS NOT NULL) AS collected
     FROM registered_licences c WHERE issuer_id=ANY($1::uuid[]) AND local_standing<>'revoked' ORDER BY c.id FOR UPDATE OF c
@@ -39,11 +39,11 @@ export async function withdrawOrganizationCertificates(
   );
   let suspended = 0;
   let proposed = 0;
-  for (const certificate of certificates) {
+  for (const licence of licences) {
     let open = (
       await client.query(
         `SELECT * FROM licence_status_proposals WHERE licence_id=$1 AND applied_at IS NULL AND closed_at IS NULL AND decision IS DISTINCT FROM 'rejected' FOR UPDATE`,
-        [certificate.id],
+        [licence.id],
       )
     ).rows[0];
     if (open && open.action !== 'revoke') {
@@ -73,13 +73,13 @@ export async function withdrawOrganizationCertificates(
       await appendAudit(client, {
         event: 'status.change_rejected',
         actor,
-        credentialId: certificate.credential_id,
+        credentialId: licence.credential_id,
         proposalId: open.id,
         detail: { action: open.action, reason_hash: '0x' + open.reason_hash.toString('hex') },
       });
       open = undefined;
     }
-    if (certificate.local_standing === 'active') {
+    if (licence.local_standing === 'active') {
       const salt = randomBytes(32);
       const storedReason = await storeReason('issuer_revoked', '', salt, protection);
       const hash = storedReason.reason_hash;
@@ -87,19 +87,19 @@ export async function withdrawOrganizationCertificates(
         `INSERT INTO licence_emergency_suspensions(licence_id,requested_by,reason_code,reason_note,reason_salt,reason_hash,applied_at)
         VALUES($1,$2,'issuer_revoked',$3,$4,$5,CASE WHEN $6 THEN clock_timestamp() END) ON CONFLICT DO NOTHING RETURNING id`,
         [
-          certificate.id,
+          licence.id,
           actor,
           storedReason.reason_note,
           storedReason.reason_salt,
           hash,
-          !governanceEnabled || !certificate.collected,
+          !governanceEnabled || !licence.collected,
         ],
       );
       await client.query("UPDATE registered_licences SET local_standing='suspended' WHERE id=$1", [
-        certificate.id,
+        licence.id,
       ]);
-      if (governanceEnabled && certificate.collected)
-        enqueueAfterCommit(client, { operation: 'record-standing', certificateId: certificate.id });
+      if (governanceEnabled && licence.collected)
+        enqueueAfterCommit(client, { operation: 'record-standing', licenceId: licence.id });
       if (emergency.rowCount) {
         suspended++;
         if (protection) {
@@ -108,12 +108,12 @@ export async function withdrawOrganizationCertificates(
           ).rows[0];
           await anchorDecision(client, protection, {
             kind: 'emergency_suspension',
-            certificate: certificate.id,
-            credentialId: certificate.credential_id,
+            licence: licence.id,
+            credentialId: licence.credential_id,
             proposal: emergency.rows[0].id,
             decision: {
-              certificate: certificate.id,
-              credential_id: certificate.credential_id,
+              licence: licence.id,
+              credential_id: licence.credential_id,
               proposal: emergency.rows[0].id,
               action: 'suspend',
               decided_by: author.username,
@@ -126,7 +126,7 @@ export async function withdrawOrganizationCertificates(
         await appendAudit(client, {
           event: 'status.emergency_suspension',
           actor,
-          credentialId: certificate.credential_id,
+          credentialId: licence.credential_id,
           proposalId: emergency.rows[0].id,
           detail: {
             emergency_id: emergency.rows[0].id,
@@ -142,7 +142,7 @@ export async function withdrawOrganizationCertificates(
     }
     // Only a recorded licence can be revoked on the contract: a TI without accreditation no longer
     // records one.
-    const governed = governanceEnabled && certificate.ledger_registered_at !== null;
+    const governed = governanceEnabled && licence.ledger_registered_at !== null;
     if (open?.action === 'revoke' && !open.decision) {
       await client.query(
         `UPDATE licence_status_proposals SET initial_standing='suspended',
@@ -160,7 +160,7 @@ export async function withdrawOrganizationCertificates(
       } = await client.query(
         `INSERT INTO licence_status_proposals(licence_id,action,initial_standing,reason_code,reason_note,reason_salt,reason_hash,proposed_by,requires_governance)
         VALUES($1,'revoke','suspended','issuer_revoked',$2,$3,$4,$5,$6) RETURNING id`,
-        [certificate.id, storedReason.reason_note, storedReason.reason_salt, hash, actor, governed],
+        [licence.id, storedReason.reason_note, storedReason.reason_salt, hash, actor, governed],
       );
       proposed++;
       if (governed)
@@ -171,7 +171,7 @@ export async function withdrawOrganizationCertificates(
       await appendAudit(client, {
         event: 'status.change_proposed',
         actor,
-        credentialId: certificate.credential_id,
+        credentialId: licence.credential_id,
         proposalId: proposal.id,
         detail: {
           action: 'revoke',
@@ -193,7 +193,7 @@ export async function withdrawOrganizationCertificates(
  * @param revoke - Revokes one organization's TIR attribute as its accreditor (development
  * publication); omitted for manual real-EBSI operation.
  * @returns A delivery worker and an immediate branch-delivery operation.
- * @remarks Local certificate protection is committed by the caller. TIR acknowledgement does not mean certificate governance has executed.
+ * @remarks Local licence protection is committed by the caller. TIR acknowledgement does not mean licence governance has executed.
  */
 export function postgresAccreditationWithdrawal(
   database: Pool,

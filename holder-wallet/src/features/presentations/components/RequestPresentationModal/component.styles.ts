@@ -71,7 +71,7 @@ const RequestPresentationModalStyled = {
   ScrollContainer: styled.ScrollView`
     /*
 		 * As tall as the screen allows. A fixed 340px showed about three
-		 * certificates, cut the next mid-line and left the rest of the screen
+		 * licences, cut the next mid-line and left the rest of the screen
 		 * empty, so a holder with more had to find the scroll in a small box. */
     flex: 1;
   `,

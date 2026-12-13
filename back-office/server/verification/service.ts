@@ -9,7 +9,7 @@ import { presentationEvaluator, presentationHolder } from './holder.ts';
 import { unverified } from './outcomes.ts';
 import { matchesDcql, parseVpToken } from './dcql.ts';
 import { presentationAdmission } from './presentation-admission.ts';
-import { holderExchange } from './exchange.ts';
+import { holderExchange, type OwnRelay } from './exchange.ts';
 import type { ExchangeCache } from './exchange-cache.ts';
 import type { AuthorizationSigning } from '../issuance/types.ts';
 import type { Protection } from '../issuance/protection.ts';
@@ -43,6 +43,8 @@ export function verificationService(
     origin: string;
     attributesMinutes?: number;
     exchangeNetworks: string;
+    /** This back-office's exchange relay, which a wallet off the verifier's network names. */
+    exchangeRelay?: OwnRelay;
     exchangeTimeoutSeconds?: number;
   },
 ) {
@@ -58,6 +60,7 @@ export function verificationService(
     requests,
     verifyPresentation,
     networks: options.exchangeNetworks,
+    relay: options.exchangeRelay,
     timeoutSeconds: options.exchangeTimeoutSeconds,
   });
   const origin = new URL(options.origin).origin;

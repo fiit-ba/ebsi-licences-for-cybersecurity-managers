@@ -17,6 +17,9 @@ export interface CosignerEntry {
   role: string;
 }
 
+/** An EBSI DID (did:ebsi:z…): the only kind the DID Registry the contract asks lists keys for. */
+const ebsiDid = /^did:ebsi:z[0-9A-Za-z]{1,100}$/;
+
 /**
  * Validate a cosigner list from the console.
  * @param input - Untrusted list.
@@ -33,8 +36,12 @@ function cosignerList(input: unknown): CosignerEntry[] {
   return input.map((item) => {
     const did = typeof item?.did === 'string' ? item.did.trim() : '';
     const role = typeof item?.role === 'string' ? item.role.trim().toUpperCase() : '';
-    if (!/^did:[a-z0-9]+:\S{1,200}$/.test(did) || !governanceRoles.includes(role))
-      throw new IssuanceError(400, 'InvalidFields', 'Each cosigner needs a DID and a role letter.');
+    if (!ebsiDid.test(did) || !governanceRoles.includes(role))
+      throw new IssuanceError(
+        400,
+        'InvalidFields',
+        'Each cosigner needs a DID of the form did:ebsi:z… and a role letter.',
+      );
     return { did, role };
   });
 }
@@ -223,6 +230,26 @@ export function postgresCosigners(
             `The DID ${shared[0].cosigner} lists the TI's key ${shared[0].key}; remove the listing first.`,
             { shared_keys: shared },
           );
+        // A cosigner votes with a key its DID lists: one whose DID lists none (or that the DID
+        // Registry does not know) could neither sign nor veto, and the change would still end what
+        // is open. A registry that cannot tell even the TI's keys is left to the contract.
+        const tells = (await control.keysOf(ti.did)) !== undefined;
+        // The contract counts a key valid by the chain's clock.
+        const chainTime = (await options.provider.getBlock('latest'))?.timestamp ?? 0;
+        for (const cosigner of cosigners) {
+          if (now.cosigners.some((c) => c.did === cosigner.did)) continue;
+          const keys = await control.keysOf(cosigner.did);
+          if (
+            (keys === undefined && tells) ||
+            (keys && !keys.some((key) => key.expiresAt > chainTime))
+          )
+            throw new IssuanceError(
+              409,
+              'CosignerWithoutKey',
+              `The DID Registry lists no valid key for ${cosigner.did}: nobody could sign or veto in role ${cosigner.role}.`,
+              { cosigner: cosigner.did },
+            );
+        }
         const tao = await options.taoSigner(ti.tao_id, ti.pair);
         // Governance has no owner: a key the DID Registry lists for the TAO's DID (the one the
         // contract was deployed for) is the TAO.

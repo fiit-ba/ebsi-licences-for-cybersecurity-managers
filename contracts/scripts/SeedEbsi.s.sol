@@ -10,7 +10,7 @@ import {Networks} from "./Networks.sol";
 
 /**
  * Seed the EBSI mocks of a development chain for AddTi.s.sol: a RootTAO, the
- * TAO Deploy.s.sol defaults to, a TI with two keys, and NBÚ, each with the
+ * TAO Deploy.s.sol defaults to, a TI with two keys, and the supervisory authority, each with the
  * development key Networks.sol names for it. Once per chain: a DID cannot be
  * inserted twice.
  *

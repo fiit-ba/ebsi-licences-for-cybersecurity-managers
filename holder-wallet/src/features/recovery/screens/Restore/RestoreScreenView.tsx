@@ -1,7 +1,7 @@
 // Restoring a wallet from its security phrase (design decisions D31).
 // The twelve words give the identity key back, and with it the same DID -
 // derived here, never sent anywhere. The keys of the encrypted backup come
-// from the same key, so the certificates follow from the back-office, which
+// from the same key, so the licences follow from the back-office, which
 // holds them only as a ciphertext under an address it cannot link to the DID.
 import { StatusBar } from 'expo-status-bar'
 import SetupTopBar from '@shared/components/SetupTopBar'

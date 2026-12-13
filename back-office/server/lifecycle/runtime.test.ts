@@ -33,7 +33,7 @@ test('lifecycle API records independent decisions with warm field keys while ext
       PLR_LEDGER_RPC_URL: dead,
       PLR_LEDGER_CHAIN_ID: '31337',
       PLR_GOVERNANCE_CONTRACT: await f.contract.getAddress(),
-      PLR_CERTIFICATE_REGISTRY: f.network.registry,
+      PLR_LICENCE_REGISTRY: f.network.registry,
       PLR_LEDGER_STATUS_ENTRY_SCHEMA_URL: dead + '/status',
       PLR_DIDR_URL: dead + '/did',
       PLR_TIR_URL: dead + '/tir',
@@ -76,7 +76,7 @@ test('lifecycle API records independent decisions with warm field keys while ext
     issuer: runtime,
     statusProposals: runtime.statusProposals,
     emergencySuspend: runtime.emergencySuspend,
-    listCertificates: runtime.listCertificates,
+    listLicences: runtime.listLicences,
     governance: runtime.governance,
   });
   server.listen(0, '127.0.0.1');
@@ -92,7 +92,7 @@ test('lifecycle API records independent decisions with warm field keys while ext
     });
     return { status: response.status, body: await response.json() };
   };
-  assert.equal((await call('certificates', f.accounts.proposer)).body.results[0].state, 'active');
+  assert.equal((await call('licences', f.accounts.proposer)).body.results[0].state, 'active');
   assert.equal(
     (await call('emergency-suspend', f.accounts.proposer, { credential_id: f.credential })).status,
     200,
@@ -121,8 +121,5 @@ test('lifecycle API records independent decisions with warm field keys while ext
   assert.equal(approved.status, 200);
   assert.equal(approved.body.applied, false);
   assert.equal(approved.body.state, 'suspended');
-  assert.equal(
-    (await call('certificates', f.accounts.proposer)).body.results[0].state,
-    'suspended',
-  );
+  assert.equal((await call('licences', f.accounts.proposer)).body.results[0].state, 'suspended');
 });

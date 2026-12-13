@@ -1,7 +1,7 @@
 import { Checkbox, Icon } from 'react-native-paper'
 import PresentationStyled from './component.styles'
 import { PresentationDetailViewProps } from './component.types'
-// A presentation card represents one disclosure event. Reusing a certificate
+// A presentation card represents one disclosure event. Reusing a licence
 // therefore creates another card, but the event has its own time, verifier and
 // VP identifier instead of looking like an accidental duplicate.
 const PresentationDetailView = ({
@@ -35,7 +35,7 @@ const PresentationDetailView = ({
           </PresentationStyled.CheckBoxView>
         )}
         <PresentationStyled.IconCircle>
-          <Icon source="file-certificate-outline" size={23} color={primaryColor} />
+          <Icon source="license" size={23} color={primaryColor} />
         </PresentationStyled.IconCircle>
         <PresentationStyled.CardSummary>
           <PresentationStyled.CardTitle numberOfLines={2} ellipsizeMode="tail">
@@ -75,7 +75,7 @@ const PresentationDetailView = ({
             <PresentationStyled.DetailValue>{networks.join(', ') || '—'}</PresentationStyled.DetailValue>
           </PresentationStyled.DetailRow>
           <PresentationStyled.DetailRow>
-            <PresentationStyled.DetailLabel>{labels.sharedCertificates}</PresentationStyled.DetailLabel>
+            <PresentationStyled.DetailLabel>{labels.sharedLicences}</PresentationStyled.DetailLabel>
             <PresentationStyled.DetailValue>{String(credentialCount)}</PresentationStyled.DetailValue>
           </PresentationStyled.DetailRow>
         </PresentationStyled.DetailsContainer>

@@ -17,7 +17,7 @@ const operatorRoles = [
 /** Database notification projection before conversion to the public timestamp format. */
 type NotificationRow = Omit<OperatorNotification, 'proposed_at'> & {
   proposed_at: Date;
-  claims_certificate_id: string;
+  claims_licence_id: string;
   claims_private_data: Buffer;
 };
 
@@ -75,7 +75,7 @@ export function postgresNotifications(database: Pool, protection?: Protection) {
       );
       const { rows } = await client.query<NotificationRow>(
         `SELECT p.id AS proposal_id, c.credential_id, c.licence_number AS reference,
-          c.id AS claims_certificate_id,c.private_data AS claims_private_data,
+          c.id AS claims_licence_id,c.private_data AS claims_private_data,
           issuer.name AS issuer, p.action, proposer.username AS proposed_by, p.proposed_at,
           COALESCE(p.decision = 'approved', false) AS approved,
           p.onchain_proposal_id::text, p.onchain_state,
@@ -85,10 +85,10 @@ export function postgresNotifications(database: Pool, protection?: Protection) {
       );
       return {
         items: await Promise.all(
-          rows.map(async ({ claims_certificate_id, claims_private_data, ...row }) => ({
+          rows.map(async ({ claims_licence_id, claims_private_data, ...row }) => ({
             ...row,
             reference: protection
-              ? ((await protection.open(claims_certificate_id, claims_private_data)).claims
+              ? ((await protection.open(claims_licence_id, claims_private_data)).claims
                   .licenceNumber ?? '')
               : row.reference,
             proposed_at: row.proposed_at.toISOString(),

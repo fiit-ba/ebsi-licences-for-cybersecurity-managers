@@ -53,18 +53,18 @@ Legend: **Prereq** is the state you need first. **How to reach it** is the path 
 | --- | --- | --- | --- | --- | --- |
 | D1 | An account with no role | Sign in with an account in no group | | 111-console-no-role.png | yes |
 
-### E. Issuing a certificate
+### E. Issuing a licence
 
 | # | Screen / state | How to reach it | Prereq | Image | Covered |
 | --- | --- | --- | --- | --- | --- |
 | E1 | Issue form | Issue | | 20-issue-form-empty.png | yes |
-| E2 | Required field missing | Press Issue certificate on an empty form | | 21-issue-missing-fields.png | yes |
+| E2 | Required field missing | Press Issue licence on an empty form | | 21-issue-missing-fields.png | yes |
 | E3 | Validity date in the past | Choose a past date | | 22-issue-past-date.png | yes |
 | E4 | Fields rejected by the schema | The server refuses some values | | 21b-issue-invalid-fields.png | yes |
-| E5 | Number already used | Reuse a certificate number | | 24-issue-duplicate-number.png | yes |
+| E5 | Number already used | Reuse a licence number | | 24-issue-duplicate-number.png | yes |
 | E6 | Offer ready | Submit a correct form | | 23-issue-offer-ready.png | yes |
-| E7 | Several certificate types | The body may issue more than one | | 129m-issue-two-types.png | yes |
-| E8 | No certificate type allowed | The TAO gave no type | | 130m-issue-no-type.png | yes |
+| E7 | Several licence types | The body may issue more than one | | 129m-issue-two-types.png | yes |
+| E8 | No licence type allowed | The TAO gave no type | | 130m-issue-no-type.png | yes |
 | E9 | Loading | While the form loads | | 131m-issue-loading.png | yes |
 | E10 | Newly registered organisation | Sign in before the accreditation is published | | 25-issue-not-yet-accredited.png | yes |
 | E11 | Accreditation in EBSI: pending | Issue → Accreditation in EBSI | | 26-issue-ebsi-pending.png | yes |
@@ -72,16 +72,16 @@ Legend: **Prereq** is the state you need first. **How to reach it** is the path 
 | E13 | Accreditation ending soon | 30 days or less remaining | | 28-issue-accreditation-ending.png | yes |
 | E14 | Accreditation ended | After the end date | | 29-issue-accreditation-ended.png | yes |
 
-### F. Certificate lifecycle
+### F. Licence lifecycle
 
 | # | Screen / state | How to reach it | Prereq | Image | Covered |
 | --- | --- | --- | --- | --- | --- |
 | F1 | Overview | Lifecycle | | 31-lifecycle-list.png | yes |
-| F2 | No certificates | Nothing issued yet | | 31b-lifecycle-empty.png | yes |
+| F2 | No licences | Nothing issued yet | | 31b-lifecycle-empty.png | yes |
 | F3 | Filter by status | Status → suspended → Search | | 32-lifecycle-filter-suspended.png | yes |
 | F4 | No match | Search for an unknown number | | 33-lifecycle-no-match.png | yes |
 | F5 | What another certification body sees | Sign in as a different TI | | 30-lifecycle-new-organisation.png | yes |
-| F6 | Propose a suspension | Suspend on a collected certificate | | 34-lifecycle-suspend-form.png | yes |
+| F6 | Propose a suspension | Suspend on a collected licence | | 34-lifecycle-suspend-form.png | yes |
 | F7 | Reason "other" needs a note | Reason → other | | 35-lifecycle-reason-other-note.png | yes |
 | F8 | Proposed | Propose | | 37-lifecycle-proposed.png | yes |
 | F9 | Second person's view | Sign in as another status manager | | 38-lifecycle-approver-view.png | yes |
@@ -89,12 +89,12 @@ Legend: **Prereq** is the state you need first. **How to reach it** is the path 
 | F11 | Rejected | Reject | | 40-lifecycle-rejected.png | yes |
 | F12 | Emergency suspension | Emergency suspend | | 36-lifecycle-emergency-form.png | yes |
 | F13 | Suspended at once | Suspend now | | 41-lifecycle-emergency-done.png | yes |
-| F14 | Suspended certificate | Lifecycle after suspension | | 42-lifecycle-emergency-suspended.png | yes |
+| F14 | Suspended licence | Lifecycle after suspension | | 42-lifecycle-emergency-suspended.png | yes |
 | F15 | Propose reinstatement | Reinstate | | 43-lifecycle-reinstate-form.png | yes |
 | F16 | Approved | Second person approves | | 44-lifecycle-approved.png | yes |
 | F17 | Valid again | After confirmation | | 45-lifecycle-reinstated.png | yes |
-| F18 | Revoked, expired and unreadable certificates | Such records exist | | 128m-lifecycle-revoked-expired.png | yes |
-| F19 | New offer | New offer on an uncollected certificate | | 46-lifecycle-new-offer.png | yes |
+| F18 | Revoked, expired and unreadable licences | Such records exist | | 128m-lifecycle-revoked-expired.png | yes |
+| F19 | New offer | New offer on an uncollected licence | | 46-lifecycle-new-offer.png | yes |
 | F20 | Supervisory authority: ask the TI | RootTAO account → Lifecycle → Ask the TI to suspend / revoke | | 151-lifecycle-ask-ti-form.png | yes |
 | F21 | Request sent | Ask the TI | | 152-lifecycle-ask-ti-sent.png | yes |
 | F22 | TI declines a request | TI status manager → Supervisory authority requests → Decline… | | 153-lifecycle-ti-decline.png | yes |
@@ -107,10 +107,10 @@ Legend: **Prereq** is the state you need first. **How to reach it** is the path 
 | --- | --- | --- | --- | --- | --- |
 | G1 | Start | Verification | | 47-verify-start.png | yes |
 | G2 | Waiting for the holder | Request a presentation | | 48-verify-waiting.png | yes |
-| G3 | VALID | Holder presents a valid certificate | | 49-verify-result-valid.png | yes |
-| G4 | SUSPENDED | Holder presents a suspended certificate | | 51-verify-result-suspended.png | yes |
-| G5 | INVALID_SIGNATURE | The certificate was altered | | 50-verify-result-invalid-signature.png | yes |
-| G6 | REVOKED | Holder presents a revoked certificate | | 121m-verify-result-revoked.png | yes |
+| G3 | VALID | Holder presents a valid licence | | 49-verify-result-valid.png | yes |
+| G4 | SUSPENDED | Holder presents a suspended licence | | 51-verify-result-suspended.png | yes |
+| G5 | INVALID_SIGNATURE | The licence was altered | | 50-verify-result-invalid-signature.png | yes |
+| G6 | REVOKED | Holder presents a revoked licence | | 121m-verify-result-revoked.png | yes |
 | G7 | EXPIRED | The validity date has passed | | 122m-verify-result-expired.png | yes |
 | G8 | NOT_YET_VALID | The validity has not started | | 123m-verify-result-not-yet-valid.png | yes |
 | G9 | UNTRUSTED_ISSUER | The issuer's accreditation chain is missing or invalid | | 124m-verify-result-untrusted-issuer.png | yes |
@@ -135,10 +135,6 @@ Legend: **Prereq** is the state you need first. **How to reach it** is the path 
 | H1 | Overview | Governance | | 80-governance-overview.png | yes |
 | H2 | No voting role | Sign in without signer A or B | | 92-governance-no-role.png | yes |
 | H3 | Newly registered organisation | Sign in as a new body without a voting role | | 50-governance-not-set-up.png | yes |
-| H4 | Connect a wallet | A browser wallet is installed | | 136m-governance-wallet-connect.png | yes |
-| H5 | Wrong network | The wallet is on another chain | | 137m-governance-wallet-wrong-network.png | yes |
-| H6 | Not a signer | The account has no signer key | | 138m-governance-wallet-not-signer.png | yes |
-| H7 | Vote with an external wallet | External signer wallet | | 81-governance-external-wallet.png | yes |
 | H8 | Veto a proposal | Veto | | 82-governance-veto-confirm.png | yes |
 | H9 | Change a decision rule | Contract rules → Change | | 83-governance-rule-change-a-decision-rule.png | yes |
 | H10 | Replace a key | Change → Replace a key | | 84-governance-rule-replace-a-key-rotation.png | yes |
@@ -156,7 +152,7 @@ Legend: **Prereq** is the state you need first. **How to reach it** is the path 
 
 | # | Screen / state | How to reach it | Prereq | Image | Covered |
 | --- | --- | --- | --- | --- | --- |
-| I1 | Certificate types | Schemas | | 58-schemas.png | yes |
+| I1 | Licence types | Schemas | | 58-schemas.png | yes |
 | I2 | Attributes | Attributes | | 59-schemas-attributes.png | yes |
 
 ### J. Accreditation
@@ -164,14 +160,14 @@ Legend: **Prereq** is the state you need first. **How to reach it** is the path 
 | # | Screen / state | How to reach it | Prereq | Image | Covered |
 | --- | --- | --- | --- | --- | --- |
 | J1 | RootTAO view | supervisor → Accreditation | | 74-accreditation-roottao.png | yes |
-| J2 | TAO view | mirri → Accreditation | | 60-accreditation-tao.png | yes |
+| J2 | TAO view | tao → Accreditation | | 60-accreditation-tao.png | yes |
 | J3 | DID not registered | Enter an unknown DID | | 61-accreditation-did-not-registered.png | yes |
 | J4 | Invalid e-mail | Enter a bad address | | 62-accreditation-bad-email.png | yes |
 | J5 | Invitation created | Select and create an invitation | | 63-accreditation-invitation.png | yes |
 | J6 | Awaiting registration | Before the organisation registers | | 64-accreditation-waiting-registration.png | yes |
 | J7 | New invitation | New invitation | | 65-accreditation-new-invitation.png | yes |
 | J8 | Registered | After registration | | 66-accreditation-registered.png | yes |
-| J9 | Allowed certificate types | Schemas on the row | | 67-accreditation-edit-schemas.png | yes |
+| J9 | Allowed licence types | Schemas on the row | | 67-accreditation-edit-schemas.png | yes |
 | J10 | EBSI status | EBSI on the row | | 68-accreditation-ebsi.png | yes |
 | J11 | End date | Accreditation on the row | | 69-accreditation-end-date.png | yes |
 | J12 | End now: confirmation | End now | | 70-accreditation-end-confirm.png | yes |
@@ -192,13 +188,13 @@ Legend: **Prereq** is the state you need first. **How to reach it** is the path 
 | --- | --- | --- | --- | --- | --- |
 | K1 | Audit log | Audit | | 102-audit-full.png | yes |
 | K2 | Top of the page | Audit | | 93-audit-log.png | yes |
-| K3 | Filter by certificate | Enter a certificate ID (`urn:uuid:…`) → Filter | | 94-audit-log-filtered.png | yes |
+| K3 | Filter by licence | Enter a licence ID (`urn:uuid:…`) → Filter | | 94-audit-log-filtered.png | yes |
 | K4 | Filtering by a name finds nothing | Enter a user name | | 94b-audit-filter-name-no-result.png | yes |
 | K5 | Tampering detected | An entry was altered or deleted | | 134m-audit-tampered.png | yes |
 | K6 | Anchored decisions | credential_id → Anchored decisions | | 95-audit-anchored-decisions.png | yes |
 | K7 | Disclose the licence identifier? | Get the licence identifier | | 96-audit-disclose-confirm.png | yes |
 | K8 | Record key | Disclose | | 97-audit-record-key.png | yes |
-| K9 | Proposal belongs to the certificate | Proposal number → Verify in the contract | | 98-audit-key-verified.png | yes |
+| K9 | Proposal belongs to the licence | Proposal number → Verify in the contract | | 98-audit-key-verified.png | yes |
 | K10 | Unknown proposal | A number that does not exist | | 99-audit-key-unknown-proposal.png | yes |
 | K11 | Disclose a reason? | Verify the reason | | 100-audit-reason-confirm.png | yes |
 | K12 | Reason confirmed | Disclose | | 101-audit-reason-result.png | yes |

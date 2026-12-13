@@ -12,14 +12,14 @@ import { operatorTokens } from '../identity/auth/tokens.ts';
 import { backOfficeServer } from '../http/app.ts';
 import { postgresLedgerSigning, purgeUnusedSigningIntents } from '../keys/ledger-signing.ts';
 import { inspectAudit } from '../audit/journal.ts';
-import { postgresCertificateList } from './certificates.ts';
+import { postgresLicenceList } from './licences.ts';
 import { postgresAudit } from '../audit/service.ts';
 
 // These are real domain/API/DB/contract checks. KMS is substituted with local EC keys.
 test('governance HTTP, actual contract and durable signature evidence', async (context) => {
   const f = await lifecycleFixture();
   context.after(() => f.close());
-  const { database, accounts, certificate, credential, registered, governance, contract } = f;
+  const { database, accounts, licence, credential, registered, governance, contract } = f;
   // Every decision on the contract is the TI's: its id names it.
   const tiId = await contract.computeTiId(f.did);
   const proposals = postgresStatusProposals(database);
@@ -30,7 +30,7 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
     governance,
     statusProposals: proposals,
     emergencySuspend: postgresEmergencySuspension(database),
-    listCertificates: postgresCertificateList(database, f.protection),
+    listLicences: postgresLicenceList(database, f.protection),
     audit: postgresAudit(database, f.protection),
   });
   server.listen(0, '127.0.0.1');
@@ -58,7 +58,7 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
   await context.test(
     'registry remains available during ledger outage; proposal reaches A before independent approval',
     async () => {
-      const row = (await call('certificates')).body.results[0];
+      const row = (await call('licences')).body.results[0];
       assert.equal(row.state, 'active');
       assert.equal(row.registered_id, registered);
       const proposal = await call('propose', 'proposer', {
@@ -108,7 +108,7 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
         reason_code: 'key_compromise',
       });
       assert.equal(emergency.status, 200);
-      assert.equal((await call('certificates')).body.results[0].state, 'suspended');
+      assert.equal((await call('licences')).body.results[0].state, 'suspended');
       assert.equal(
         (
           await call('governance/vote', 'outsider', {
@@ -126,7 +126,7 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
       });
       assert.equal(approved.status, 202);
       assert.equal(approved.body.approved, true);
-      assert.equal((await call('certificates', 'second')).status, 403);
+      assert.equal((await call('licences', 'second')).status, 403);
       await f.deliverEmergencies();
       await f.retry();
       await f.deliver();
@@ -152,24 +152,23 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
           ])
         ).rows[0].applied_at,
       );
-      assert.equal((await call('certificates')).body.results[0].state, 'revoked');
+      assert.equal((await call('licences')).body.results[0].state, 'revoked');
     },
   );
   await context.test(
-    'admin policy, same-person mixed-role refusal and external supervisory wallet',
+    'admin policy, same-person mixed-role refusal and an outside supervisory signer',
     async () => {
       const roles = await call('governance/roles', 'second');
       assert.deepEqual(roles.body.roles, ['B']);
       assert.equal(roles.body.addresses.C, undefined);
-      // A new key loosens the multisig. Only the TI's own keys open a rule change, so the body's
-      // key may open it; the supervisory authority signs before the body's second key.
+      // A new key loosens the multisig; the TI decides it with its own keys, as every rule change.
       const check = await call('governance/admin/check', 'outsider', {
         change: { action: 'add_signer', subject: Wallet.createRandom().address, signer_role: 'A' },
         role: 'A',
         ti: f.did,
       });
       assert.equal(check.body.allowed, true);
-      assert.equal(check.body.supervisor_first, true);
+      assert.deepEqual(check.body.loosens, ['NewSigner']);
       const proposed = await call('governance/admin', 'mixed', {
         vote: 'propose',
         role: 'A',
@@ -223,8 +222,9 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
         200,
       );
       assert.equal(Number((await contract.getTi(tiId)).proposalTtl), 31 * 86400);
-      // A signer is a key of the TI's DID. The body's key opens the change, the supervisory
-      // authority signs it from its own wallet, and only then may the body's second key join.
+      // A signer is a key of the TI's DID. The body's key opens the change and its second key may
+      // join at once: no cosigner's signature is asked first. An outside cosigner may still sign
+      // on the contract.
       const newAddress = (await f.network.newTiKey(f.ti)).address;
       const opened = await call('governance/admin', 'proposer', {
         vote: 'propose',
@@ -238,19 +238,13 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
         admin_proposal_id: externalId,
         role: 'B',
       });
-      assert.equal(early.body.allowed, false);
-      assert.equal(early.body.reason, 'SupervisorFirst');
+      assert.equal(early.body.allowed, true);
       // A cosigner's key only signs and vetoes; it opens nothing.
       await assert.rejects(
         contract.connect(f.supervisor).proposeAddSigner.staticCall(tiId, newAddress, 1),
         (error: { revert?: { name?: string } }) => error.revert?.name === 'NotAnOwnSigner',
       );
       await (await contract.connect(f.supervisor).signAdminProposal(externalId)).wait();
-      const permitted = await call('governance/admin/check', 'second', {
-        admin_proposal_id: externalId,
-        role: 'B',
-      });
-      assert.equal(permitted.body.supervisor_first, true);
       // A and C met the quorum: the change waits out its timelock, and the body executes it.
       assert.equal((await contract.getAdminProposal(externalId)).state, 2n);
       await f.network.increaseTime(86401);
@@ -265,21 +259,18 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
         200,
       );
       assert.equal(await contract.isSigner(tiId, newAddress), true);
-      // A proposal outside the back-office, for another certificate of the TI.
+      // A proposal outside the back-office, for another licence of the TI.
       const target = await contract
         .connect(f.keys[0])
-        .proposeAction(
-          tiId,
-          await f.network.recordCertificate(f.ti),
-          0,
-          ZeroHash.replace(/0$/, '2'),
-        );
+        .proposeAction(tiId, await f.network.recordLicence(f.ti), 0, ZeroHash.replace(/0$/, '2'));
       await target.wait();
       const externalStatus = String(await contract.proposalCount());
       await (await contract.connect(f.supervisor).cancelProposal(externalStatus, ZeroHash)).wait();
+      assert.equal((await contract.getProposal(externalStatus)).state, 4n);
+      // Votes go through the back-office: there is no endpoint for a wallet's vote to report back.
       assert.equal(
-        (await call('governance/sync', 'outsider', { proposal_id: externalStatus })).body.case_id,
-        null,
+        (await call('governance/sync', 'outsider', { proposal_id: externalStatus })).status,
+        404,
       );
     },
   );
@@ -399,7 +390,7 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
         chainId: Number((await key.provider!.getNetwork()).chainId),
         deployment: { governance: await contract.getAddress(), registry: f.network.registry },
       });
-      const id = await intents.create('test-' + certificate, 'signProposal', ['1']);
+      const id = await intents.create('test-' + licence, 'signProposal', ['1']);
       const stored = (
         await database.query('SELECT * FROM ledger_signing_intents WHERE id=$1', [id])
       ).rows[0];
@@ -429,7 +420,7 @@ test('governance HTTP, actual contract and durable signature evidence', async (c
       ).value;
       assert.equal(Transaction.from(raw).from, key.address);
       await assert.rejects(intents.sign(id, request));
-      const expired = await intents.create('expired-' + certificate, 'execute', ['1']);
+      const expired = await intents.create('expired-' + licence, 'execute', ['1']);
       await database.query(
         "UPDATE ledger_signing_intents SET expires_at=now()-interval '1 minute' WHERE id=$1",
         [expired],
@@ -494,7 +485,7 @@ test('rejection preserves an earlier independent approval and retries the exact 
   assert.equal(
     (
       await f.database.query('SELECT local_standing FROM registered_licences WHERE id=$1', [
-        f.certificate,
+        f.licence,
       ])
     ).rows[0].local_standing,
     'active',

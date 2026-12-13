@@ -3,7 +3,7 @@ web/dist/
 test-results/
 playwright-report/
 package-lock.json
-web/src/blockchain/certificateGovernanceContract.ts
+web/src/blockchain/licenceGovernanceContract.ts
 shared/governance-contract.json
 shared/governance-contract.ts
 web/public/

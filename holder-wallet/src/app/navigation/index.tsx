@@ -37,7 +37,7 @@ import { checkIfAppWasReinstalled } from '@infrastructure/persistence/keychain'
 // The organization's profile, independent of the holder's wallet (D18).
 import { hasOrganizationProfile, restoreOrganization } from '@infrastructure/organization/OrganizationService'
 // Restoring from the security phrase, and the encrypted backup that makes it
-// bring the certificates back (design decisions D31).
+// bring the licences back (design decisions D31).
 import RestoreConfig from '@features/recovery/screens/Restore/config'
 import { startBackups } from '@infrastructure/backup'
 // Presenting phone to phone, and verifying without the server (D33).
@@ -99,7 +99,7 @@ const navigationScreensConfig: navigationScreensConfigType[] = [
   OrganizationConfig,
   // Restoring a wallet, from the registration screen.
   RestoreConfig,
-  // Presenting from the Certificates tab; verifying from a scanned QR code.
+  // Presenting from the Licences tab; verifying from a scanned QR code.
   PresentConfig,
   VerifyOfflineConfig,
 ]

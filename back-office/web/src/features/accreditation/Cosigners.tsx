@@ -22,6 +22,9 @@ import ConfirmDialog from '../../shared/ui/ConfirmDialog.tsx';
 import Notice from '../../shared/ui/Notice.tsx';
 import TextInput from '../../shared/ui/TextInput.tsx';
 
+/** An EBSI DID, as the contract's DID Registry knows them. */
+const EBSI_DID = /^did:ebsi:z[0-9A-Za-z]{1,100}$/;
+
 const ROLE_LETTERS = 'ABCDEFGH'.split('');
 
 /**
@@ -93,6 +96,8 @@ export default function Cosigners(options) {
   // A key more than one cosigner's DID lists signs in the role of the first: the one whose signature
   // matters most comes first.
   const supervisorAt = list.findIndex((c) => c.did === supervisor);
+  // The contract asks EBSI's DID Registry, which lists keys only for an EBSI DID.
+  const malformed = list.filter((c) => c.did.trim() && !EBSI_DID.test(c.did.trim()));
   const withoutSupervisor = supervisor && (!cHolder || cHolder.did !== supervisor);
 
   /**
@@ -206,7 +211,13 @@ export default function Cosigners(options) {
         </Button>
         <Button
           size="sm"
-          disabled={!preview.accredited || same || busy || list.some((c) => !c.did.trim())}
+          disabled={
+            !preview.accredited ||
+            same ||
+            busy ||
+            malformed.length > 0 ||
+            list.some((c) => !c.did.trim())
+          }
           title={
             preview.accredited ? '' : t('TI nie je na kontrakte akreditovaná; najprv ju predĺžte.')
           }
@@ -218,6 +229,14 @@ export default function Cosigners(options) {
           {t('Zmeniť spolupodpisovateľov')}
         </Button>
       </div>
+      {malformed.map((c) => (
+        <Notice key={c.did} tone="err">
+          {t(
+            'DID {0} nemá tvar did:ebsi:z… — zadajte ho raz, bez zopakovanej predpony did:ebsi:.',
+            [c.did.trim()],
+          )}
+        </Notice>
+      ))}
       {!preview.accredited && (
         <Notice tone="warn">
           {preview.accreditation_loss === 'tao'

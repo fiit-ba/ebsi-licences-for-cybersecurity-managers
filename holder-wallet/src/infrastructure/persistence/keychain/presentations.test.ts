@@ -72,6 +72,32 @@ describe('presentation history', () => {
     })
   })
 
+  it('names a phone verifier by the name it gave, not by its exchange key', async () => {
+    const credential = jwt({
+      vc: {
+        id: 'credential-7',
+        issuer: 'did:ebsi:issuer',
+        type: ['VerifiableCredential', 'CybersecurityManagerLicence'],
+      },
+    })
+    const presented = jwt({
+      aud: 'urn:plr:verifier:5HTYAwxRvY0yk7Q',
+      iat: 1_791_447_600,
+      exp: 1_791_447_900,
+      vp: { id: 'urn:uuid:phone-presentation', type: ['VerifiablePresentation'], verifiableCredential: [credential] },
+    })
+
+    expect(await savePresentation(presented, undefined, 'Overovateľ na vrátnici')).toBe(true)
+
+    const [kept] = await getPresentationList()
+    expect(kept).toMatchObject({ id: 'urn:uuid:phone-presentation', verifier: 'Overovateľ na vrátnici', legacy: false })
+    expect(
+      (await getActionLogs()).some(
+        (log: any) => log.actionType === 'Presentation emitted' && log.issuer === 'Overovateľ na vrátnici',
+      ),
+    ).toBe(true)
+  })
+
   it('does not store the same signed VP event twice', async () => {
     const credential = jwt({
       vc: {

@@ -7,7 +7,7 @@ import {
   registrySchema,
   registrySchemas,
 } from './registry-schemas.ts';
-import { certificateSchemaDocument } from './fixtures/certificate-schema.ts';
+import { licenceSchemaDocument } from './fixtures/licence-schema.ts';
 import { postgresSchemaCatalog } from './catalog.ts';
 import { trustedSchemaRegistry } from './tsr.ts';
 import { developmentSchemaDocument } from '../../scripts/development-schema.ts';
@@ -41,13 +41,10 @@ const fields: SchemaField[] = [
 ];
 
 test('a registry schema gives the issuance form its type, title and attributes', () => {
-  const schema = registrySchema(
-    'zTest',
-    certificateSchemaDocument('TestCertificate', 'Test', fields),
-  );
+  const schema = registrySchema('zTest', licenceSchemaDocument('TestLicence', 'Test', fields));
   assert.deepEqual(schema, {
     id: 'zTest',
-    credential_type: 'TestCertificate',
+    credential_type: 'TestLicence',
     name: 'Test',
     fields,
   });
@@ -102,7 +99,7 @@ test('a registry schema gives the issuance form its type, title and attributes',
       { $ref: 'https://api-pilot.ebsi.eu/trusted-schemas-registry/v3/schemas/zAttestation' },
       {
         properties: {
-          type: { contains: { const: 'PlainCertificate' } },
+          type: { contains: { const: 'PlainLicence' } },
           credentialSubject: {
             properties: { id: {}, valid: { type: 'string', format: 'date' } },
             required: ['valid'],
@@ -111,7 +108,7 @@ test('a registry schema gives the issuance form its type, title and attributes',
       },
     ],
   });
-  assert.equal(plain.name, 'PlainCertificate');
+  assert.equal(plain.name, 'PlainLicence');
   assert.deepEqual(plain.fields, [
     {
       key: 'valid',
@@ -133,11 +130,11 @@ test('a registry schema gives the issuance form its type, title and attributes',
     },
     {
       properties: {
-        type: { contains: { const: 'ObjectCertificate' } },
+        type: { contains: { const: 'ObjectLicence' } },
         credentialSubject: { properties: { address: { type: 'object' } } },
       },
     },
-    { properties: { type: { contains: { const: 'EmptyCertificate' } } } },
+    { properties: { type: { contains: { const: 'EmptyLicence' } } } },
   ])
     assert.throws(() => registrySchema('zBad', document), RegistrySchemaError);
 
@@ -148,9 +145,9 @@ test('a registry schema gives the issuance form its type, title and attributes',
 test('the configured registry schemas become versions, and a type no id names any more is retired', async (context) => {
   assert.equal(process.env.PGDATABASE, 'atest_back_office_test');
   const database = new pg.Pool();
-  const type = 'RegistrySynchronizationTestCertificate';
+  const type = 'RegistrySynchronizationTestLicence';
   const documents = new Map<string, Record<string, unknown>>([
-    ['zSyncV1', certificateSchemaDocument(type, 'Synchronizácia', fields)],
+    ['zSyncV1', licenceSchemaDocument(type, 'Synchronizácia', fields)],
   ]);
   const registry = trustedSchemaRegistry('https://tsr.example/v1/schemas-registry', async (url) => {
     const document = documents.get(decodeURIComponent(String(url).split('/').pop()!));
@@ -201,14 +198,14 @@ test('the configured registry schemas become versions, and a type no id names an
   assert.equal(stored[0].name_en, 'Synchronizácia');
 
   // The registry's current revision replaces the attributes of a known id: no new version.
-  documents.set('zSyncV1', certificateSchemaDocument(type, 'Synchronizácia', fields.slice(0, 2)));
+  documents.set('zSyncV1', licenceSchemaDocument(type, 'Synchronizácia', fields.slice(0, 2)));
   assert.deepEqual((await sync(['zSyncV1'])).added, []);
   stored = await versions();
   assert.equal(stored.length, 1);
   assert.deepEqual(stored[0].fields, fields.slice(0, 2));
 
   // A new id of the same type is its next version.
-  documents.set('zSyncV2', certificateSchemaDocument(type, 'Synchronizácia 2', fields));
+  documents.set('zSyncV2', licenceSchemaDocument(type, 'Synchronizácia 2', fields));
   assert.deepEqual((await sync(['zSyncV1', 'zSyncV2'])).added, [type]);
   stored = await versions();
   assert.deepEqual(

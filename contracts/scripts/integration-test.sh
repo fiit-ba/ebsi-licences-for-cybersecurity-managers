@@ -8,9 +8,9 @@
 #   1. EBSI's contracts (DeployEBSI.s.sol)
 #   2. CertificateRegistry and CertificateGovernance through EBSI's Proxy
 #      Factory (Deploy.s.sol)
-#   3. the RootTAO, the TAO, the TI and NBÚ in the DID and Trusted Issuers
+#   3. the RootTAO, the TAO, the TI and the supervisory authority in the DID and Trusted Issuers
 #      Registries (SeedEbsi.s.sol)
-#   4. the TI on the governance contract, NBÚ as its cosigner (AddTi.s.sol)
+#   4. the TI on the governance contract, the supervisory authority as its cosigner (AddTi.s.sol)
 #   5. a suspension, a revocation held by its timelock and a veto, as signed
 #      transactions (VerifyOnchain.s.sol)
 #   6. the scenarios in test/integration/, on a fork of that chain

@@ -8,7 +8,7 @@ import { formatDate, getLang } from '../i18n/index.ts';
 type LocalizedText = Record<string, string | undefined>;
 
 /** Schema field identity and optional localized display text. */
-interface CertificateField {
+interface LicenceField {
   key: string;
   label?: LocalizedText;
   hint?: LocalizedText;
@@ -17,12 +17,12 @@ interface CertificateField {
 /** Schema or schema version containing labels learned by the console. */
 interface SchemaLabels {
   versions?: readonly SchemaLabels[] | null;
-  fields?: readonly CertificateField[] | null;
+  fields?: readonly LicenceField[] | null;
 }
 
-// How the console names a certificate's attributes: with the words of its schema in the Trusted
+// How the console names a licence's attributes: with the words of its schema in the Trusted
 // Schemas Registry (`title` as the label, `description` as the hint), as `registry/schemas` and
-// `registry/certificate-scheme` give them, in the schema's own language. The console keeps no
+// `registry/licence-scheme` give them, in the schema's own language. The console keeps no
 // names of its own for attributes: the registry gains schemas the console was never built with.
 // An attribute seen without its schema (in a verifier's result, say) takes the label learnt from
 // the schemas; one known to none shows its identifier with the words spaced out.
@@ -82,7 +82,7 @@ export function learnLabels(schemas?: readonly SchemaLabels[] | null) {
  * @returns The display label in the active language.
  * @throws TypeError if a JavaScript caller supplies a non-string fallback identifier.
  */
-export function fieldLabel(key: string, field?: CertificateField) {
+export function fieldLabel(key: string, field?: LicenceField) {
   return inLang(field?.label) || inLang(LEARNT[key]) || key.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 }
 
@@ -91,13 +91,13 @@ export function fieldLabel(key: string, field?: CertificateField) {
  * @param field - Optional schema field carrying its own hint.
  * @returns The selected hint, or an empty string when none exists.
  */
-export function fieldHint(field?: CertificateField) {
+export function fieldHint(field?: LicenceField) {
   return inLang(field?.hint);
 }
 
 /**
  * Format an attribute value using the console locale for date-only strings.
- * @param value - Attribute value from a certificate or presentation result.
+ * @param value - Attribute value from a licence or presentation result.
  * @returns Localized date text, JSON for objects or the original string conversion result.
  * Object serialization can return undefined through a custom toJSON hook.
  * @throws JSON serialization or conversion errors, including circular values and custom hooks.

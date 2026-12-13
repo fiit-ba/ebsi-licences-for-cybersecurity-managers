@@ -10,12 +10,11 @@ import {Networks} from "./Networks.sol";
 /**
  * Act on rule changes as the supervisory authority (component 10.4).
  *
- * Loosening the multisig - a lower threshold, a shorter timelock, revocation
- * without the supervisory authority, a different set of keys - is opened by
- * the supervisory authority; the certification body's keys co-sign only after
- * it (plr.services.governance.check_admin_change). The supervisory authority
- * signs from its own wallet, in the console's wallet mode. This script is the
- * pilot's stand-in for that wallet.
+ * A TI manages its rules and keys itself through the back-office, which asks
+ * no cosigner's signature first. The contract still lets a cosigner sign or
+ * veto a rule change while its policy gives the role a vote: a supervisory
+ * authority outside the installation does so with its own key, and this
+ * script is the pilot's stand-in for it.
  *
  * Usage (`npm run supervisor:besu` is the forge script with --rpc-url and --broadcast):
  *   GOVERNANCE=0x… TI_DID=did:ebsi:… ACTION=set_policy KIND=revoke THRESHOLD=2 REQUIRED=C VETO=A,B,C TIMELOCK=86400 npm run supervisor:besu

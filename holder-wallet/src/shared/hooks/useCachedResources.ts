@@ -8,7 +8,7 @@ import { FONT_FACES } from '@shared/constants/fontFamily'
 import { restoreLanguage } from '@app/localization/Language'
 // Whether this is an organization's wallet (design decisions D15).
 import { restoreOrganization } from '@infrastructure/organization/OrganizationService'
-// The certificate schemas' names (domain/credentials/schemaCatalog.ts).
+// The licence schemas' names (domain/credentials/schemaCatalog.ts).
 import { keepSchemaNamesFresh, restoreSchemaNames } from '@infrastructure/credentials/schemaCatalog.repository'
 
 export default function useCachedResources() {

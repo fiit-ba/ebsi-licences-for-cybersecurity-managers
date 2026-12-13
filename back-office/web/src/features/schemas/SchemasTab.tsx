@@ -11,7 +11,7 @@ import Notice from '../../shared/ui/Notice.tsx';
 import Panel from '../../shared/ui/Panel.tsx';
 import Table from '../../shared/ui/Table.tsx';
 import { formatDateTime as when, t } from '../../shared/i18n/index.ts';
-import { fieldLabel, inLang, learnLabels } from '../../shared/certificates/fields.ts';
+import { fieldLabel, inLang, learnLabels } from '../../shared/licences/fields.ts';
 
 /**
  * The localized field kinds.
@@ -56,7 +56,7 @@ function Fields(options) {
 }
 
 /**
- * Certificate schemas: the ones this installation takes from EBSI's Trusted Schemas Registry.
+ * Licence schemas: the ones this installation takes from EBSI's Trusted Schemas Registry.
  *
  * Nobody defines a schema here: on EBSI the Support Office registers it, and the installation
  * names the registry ids it uses. A TAO is accredited for some of them (Akreditácia) and hands
@@ -85,7 +85,7 @@ export default function SchemasTab() {
   return (
     <Panel
       hint={t(
-        'Druhy certifikátov z registra schém EBSI (TSR). Schémy v ňom registruje Support Office EBSI; táto inštalácia používa tie, ktoré má nastavené. TAO ich v Akreditácii prideľuje TI a TI vydáva len tie, ktoré dostala.',
+        'Druhy licencií z registra schém EBSI (TSR). Schémy v ňom registruje Support Office EBSI; táto inštalácia používa tie, ktoré má nastavené. TAO ich v Akreditácii prideľuje TI a TI vydáva len tie, ktoré dostala.',
       )}
       title={t('Certifikačné schémy')}
     >
@@ -159,7 +159,7 @@ export default function SchemasTab() {
       {data?.schemas.some((schema) => schema.retired_at) && (
         <div className="footnote">
           {t(
-            'Vyradená schéma už nie je nastavená: nové certifikáty podľa nej vydať nemožno, doteraz vydané zostávajú platné.',
+            'Vyradená schéma už nie je nastavená: nové licencie podľa nej vydať nemožno, doteraz vydané zostávajú platné.',
           )}
         </div>
       )}

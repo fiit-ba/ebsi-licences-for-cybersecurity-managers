@@ -4,65 +4,27 @@
 
 import { t } from '../../../shared/i18n/index.ts';
 import Panel from '../../../shared/ui/Panel.tsx';
-import SegmentedControl from '../../../shared/ui/SegmentedControl.tsx';
+import NewKeyCheck from './NewKeyCheck.tsx';
 import RoleVoter from './RoleVoter.tsx';
-import WalletVoter from './WalletVoter.tsx';
 
 /**
- * Render selection between KMS-backed organizational roles and an external browser wallet.
- * @param options - Existing component inputs: { mode, onMode, roles, role, onRole, wallet, wrongChain, isSigner, label, listedBy, tis, walletError, onConnect, onSwitch, }.
+ * Render the roles the operator votes in for the TI shown, each with a key KMS protects, and the
+ * check a cosigner makes before it adds a key to its DID document.
+ * @param options - Existing component inputs: {roles, available, role, onRole, ti, tis}.
  * @returns The rendered React content.
  */
 export default function VotingPanel(options) {
-  const {
-    mode,
-    onMode,
-    roles,
-    role,
-    onRole,
-    wallet,
-    wrongChain,
-    isSigner,
-    label,
-    listedBy = [],
-    tis = [],
-    walletError,
-    onConnect,
-    onSwitch,
-  } = options;
+  const { roles, available = [], role, onRole, ti, tis = [] } = options;
 
   return (
     <Panel
       hint={t(
-        'Návrh na chaine otvorí back-office, keď pracovník navrhne zmenu v Životnom cykle — a jeho rola ho zároveň podpíše. Tu sa pridávajú ďalšie podpisy, návrh sa vykonáva alebo vetuje. Externá peňaženka znamená blockchain peňaženku signatára v prehliadači, nie mobilný Atest Wallet držiteľa.',
+        'Návrh na chaine otvorí back-office, keď pracovník navrhne zmenu v Životnom cykle — a jeho rola ho zároveň podpíše. Tu sa pridávajú ďalšie podpisy, návrh sa vykonáva alebo vetuje.',
       )}
       title={t('Hlasovanie')}
     >
-      <SegmentedControl
-        ariaLabel={t('Spôsob hlasovania')}
-        value={mode}
-        onChange={onMode}
-        options={[
-          { value: 'backend', label: t('Rola cez back-office') },
-          { value: 'wallet', label: t('Externá peňaženka signatára') },
-        ]}
-      />
-
-      {mode === 'backend' ? (
-        <RoleVoter roles={roles} role={role} onRole={onRole} />
-      ) : (
-        <WalletVoter
-          wallet={wallet}
-          wrongChain={wrongChain}
-          isSigner={isSigner}
-          label={label}
-          listedBy={listedBy}
-          tis={tis}
-          error={walletError}
-          onConnect={onConnect}
-          onSwitch={onSwitch}
-        />
-      )}
+      <RoleVoter roles={roles} available={available} role={role} onRole={onRole} ti={ti} />
+      <NewKeyCheck tis={tis} />
     </Panel>
   );
 }

@@ -30,11 +30,11 @@ const localeSK = {
   STATUS_EXPIRED: 'Platnosť uplynula {{date}} — nemožno predložiť',
   STATUS_NOT_YET: 'Platná až od {{date}} — zatiaľ nemožno predložiť',
   STATUS_UNVERIFIED: 'Aktuálny stav sa nepodarilo overiť — rozhodne overovateľ',
-  // What of each certificate is shared (design decisions D36)
+  // What of each licence is shared (design decisions D36)
   FIELDS_DESCRIPTION:
     'Vyberte, ktoré údaje z licencie zdieľate. Overovateľ ponúka tieto možnosti a uvidí len údaje tej, ktorú zvolíte.',
   FIELDS_ALWAYS:
-    'Vždy sa zdieľa číslo licencie, vydavateľ, schéma, platnosť a odkaz na register certifikátov - podľa nich overovateľ licenciu overí.',
+    'Vždy sa zdieľa číslo licencie, vydavateľ, schéma, platnosť a odkaz na register licencií - podľa nich overovateľ licenciu overí.',
   OPTION_ALL: 'Všetky požadované údaje ({{count}})',
   OPTION_REQUIRED: 'Len nevyhnutné údaje ({{count}})',
   OPTION_OTHER: 'Možnosť {{number}} ({{count}} údajov)',

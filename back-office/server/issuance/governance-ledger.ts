@@ -1,11 +1,11 @@
 import { Contract, getAddress, ZeroAddress, type Provider, type Signer } from 'ethers';
-import type { LedgerRegistration, LedgerStatus, CertificateLedger } from './types.ts';
-import { certificateIdHash } from './protection.ts';
+import type { LedgerRegistration, LedgerStatus, LicenceLedger } from './types.ts';
+import { licenceIdHash } from './protection.ts';
 import { requireOwnKey } from '../lifecycle/own-signer.ts';
 
 const abi = [
   'function certificateStatus(bytes32 statusKey) view returns (tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid))',
-  'function registerCertificate(bytes32 certificateIdHash, string issuerDid, uint64 validFrom, uint64 validUntil, bytes32 credentialHash, uint8 standing) returns (bytes32)',
+  'function registerCertificate(bytes32 licenceIdHash, string issuerDid, uint64 validFrom, uint64 validUntil, bytes32 credentialHash, uint8 standing) returns (bytes32)',
   'function effectiveStatus(bytes32 statusKey) view returns (tuple(tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid) record, uint8 issuer, bool valid))',
 ];
 
@@ -61,7 +61,7 @@ function matches(existing: LedgerStatus, record: LedgerRegistration) {
 }
 
 /**
- * Create exact certificate registration and status access on the certificate registry.
+ * Create exact licence registration and status access on the licence registry.
  *
  * @param options - Chain ID, registry address, read provider, the issuing TI's signer,
  * confirmation count and receipt timeout.
@@ -77,7 +77,7 @@ export function governanceLedger(options: {
   signerFor(issuerDid: string): Promise<Signer>;
   confirmations?: number;
   timeoutMs?: number;
-}): CertificateLedger {
+}): LicenceLedger {
   const { chainId, provider, signerFor, confirmations = 1, timeoutMs = 30_000 } = options;
 
   const contract = getAddress(options.address);
@@ -90,12 +90,12 @@ export function governanceLedger(options: {
     !Number.isSafeInteger(timeoutMs) ||
     timeoutMs < 1
   ) {
-    throw new Error('A certificate registry and valid ledger configuration are required.');
+    throw new Error('A licence registry and valid ledger configuration are required.');
   }
   const reader = new Contract(contract, abi, provider);
 
   /**
-   * Check whether the exact intended certificate is already recorded.
+   * Check whether the exact intended licence is already recorded.
    *
    * @param record - Expected record.
    * @param blockTag - Block at which to inspect it.
@@ -109,7 +109,7 @@ export function governanceLedger(options: {
     const existing = await reader.certificateStatus(record.statusKey, { blockTag });
     if (existing.standing === 0n) return false;
     if (!matches(existing, record)) {
-      throw new Error('The certificate registry already has a different record under this key.');
+      throw new Error('The licence registry already has a different record under this key.');
     }
     return true;
   }
@@ -123,7 +123,7 @@ export function governanceLedger(options: {
   async function assertNetwork() {
     const network = await provider.getNetwork();
     if (network.chainId !== BigInt(chainId))
-      throw new Error('Certificate registry chain ID does not match.');
+      throw new Error('Licence registry chain ID does not match.');
   }
 
   return {
@@ -134,7 +134,7 @@ export function governanceLedger(options: {
      */
     contractFor: async () => contract,
     /**
-     * Read a certificate's record, as verifiers do (`effectiveStatus`).
+     * Read a licence's record, as verifiers do (`effectiveStatus`).
      *
      * @param statusKey - Hex record key.
      * @returns The record, the issuing TI's accreditation now and whether the licence is valid;
@@ -146,7 +146,7 @@ export function governanceLedger(options: {
       return effectiveRecord(await reader.effectiveStatus(statusKey));
     },
     /**
-     * Record a collected certificate, or reconcile its exact confirmed record.
+     * Record a collected licence, or reconcile its exact confirmed record.
      *
      * @param record - The collected credential's id, TI, key, hash and validity.
      * @returns Completion after a matching record reaches confirmation depth.
@@ -155,7 +155,7 @@ export function governanceLedger(options: {
      */
     async ensureRegistered(record: LedgerRegistration) {
       if (!Object.hasOwn(standingCodes, record.standing ?? 'active'))
-        throw new Error('The intended certificate standing is invalid.');
+        throw new Error('The intended licence standing is invalid.');
       await assertNetwork();
       // Require the same depth on retry as on first submission. With more
       // than one confirmation, an existing but still shallow record is pending.
@@ -165,7 +165,7 @@ export function governanceLedger(options: {
         if (await existingRegistration(record)) return;
       }
       if (await existingRegistration(record))
-        throw new Error('The certificate record is awaiting confirmations.');
+        throw new Error('The licence record is awaiting confirmations.');
 
       const signer = await signerFor(record.issuer);
       // Only one of the TI's own keys registers, while the TI is accredited (`NotAnOwnSigner`,
@@ -174,7 +174,7 @@ export function governanceLedger(options: {
       const writer = new Contract(contract, abi, signer);
       try {
         const tx = await writer.registerCertificate(
-          '0x' + certificateIdHash(record.id).toString('hex'),
+          '0x' + licenceIdHash(record.id).toString('hex'),
           record.issuer,
           record.validFrom,
           record.validUntil,
@@ -188,7 +188,7 @@ export function governanceLedger(options: {
           !(await existingRegistration(record, receipt.blockNumber)) ||
           !(await existingRegistration(record))
         ) {
-          throw new Error('The certificate registry did not confirm the record.');
+          throw new Error('The licence registry did not confirm the record.');
         }
       } catch (error) {
         // Another worker may have won the race, or RPC may have lost the

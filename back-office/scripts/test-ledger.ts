@@ -1,6 +1,6 @@
 import { startTestEbsi, startTestLedger } from '../server/lifecycle/fixtures/ledger.ts';
 
-// Start the development ledger (anvil with the EBSI registries, the certificate registry and its
+// Start the development ledger (anvil with the EBSI registries, the licence registry and its
 // governance deployed by contracts/) and the development EBSI service over it, for checks run
 // outside `npm test`: browser suites and checks/*.ts. Prints their environment as shell exports,
 // then keeps both running until interrupted.

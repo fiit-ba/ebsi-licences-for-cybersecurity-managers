@@ -17,7 +17,7 @@ export class IssuanceInputError extends Error {
 }
 
 /**
- * Validate the certificate request before authority, normalization or external effects.
+ * Validate the licence request before authority, normalization or external effects.
  * @param input - Untrusted JSON request from Back Office or the organization Wallet.
  * @returns Normalized holder reference and optional validity dates.
  * @throws IssuanceInputError with the existing serializer's field-oriented refusals.
@@ -70,7 +70,7 @@ export function issuanceInput(input: Record<string, unknown>) {
     ];
   else if (!Object.keys(claims).length)
     errors.claims = [
-      "Certificate attributes are required; an empty credential says nothing about the holder's competence.",
+      "Licence attributes are required; an empty credential says nothing about the holder's competence.",
     ];
   else if (Object.hasOwn(claims, 'id'))
     errors.claims = [

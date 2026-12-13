@@ -1,5 +1,5 @@
 // What a verifier asks for with OpenID4VP 1.0 (a DCQL query), matched against a
-// certificate the wallet holds: the combinations of claims it can present, and
+// licence the wallet holds: the combinations of claims it can present, and
 // the attributes each discloses.
 import { base64url } from 'jose'
 import { digestOf } from './sdJwt'
@@ -9,7 +9,7 @@ const disclosure = (name: string, value: unknown) => base64url.encode(JSON.strin
 const b64 = (value: object) => base64url.encode(JSON.stringify(value))
 const TYPE = 'CybersecurityManagerLicence'
 
-const certificate = (attributes: Record<string, unknown>, types = ['VerifiableCredential', TYPE]) => {
+const licence = (attributes: Record<string, unknown>, types = ['VerifiableCredential', TYPE]) => {
   const disclosures = Object.entries(attributes).map(([name, value]) => disclosure(name, value))
   const payload = {
     _sd_alg: 'sha-256',
@@ -26,7 +26,7 @@ const claim = (name: string) => ({ id: name, path: ['credentialSubject', name] }
 const MANDATORY = ['licenceTitle', 'holderName', 'licenceNumber', 'certificationBody']
 const ALL = [...MANDATORY, 'jobPosition', 'funding']
 const QUERY: DcqlCredentialQuery = {
-  id: 'certificate',
+  id: 'licence',
   format: 'jwt_vc_json',
   meta: { type_values: [[TYPE]] },
   claims: ALL.map(claim),
@@ -34,9 +34,9 @@ const QUERY: DcqlCredentialQuery = {
 }
 const FULL = { licenceTitle: 'Manažér KB', holderName: 'Ján Novák', certificationBody: 'STU FIIT' }
 
-describe('a DCQL query, against a certificate', () => {
-  it('offers every claim set the certificate satisfies, the verifier’s preferred first', () => {
-    const token = certificate({ ...FULL, jobPosition: 'CISO', funding: 'PO' })
+describe('a DCQL query, against a licence', () => {
+  it('offers every claim set the licence satisfies, the verifier’s preferred first', () => {
+    const token = licence({ ...FULL, jobPosition: 'CISO', funding: 'PO' })
     const options = claimOptions(QUERY, token)
     expect(options.map((option) => option.ids)).toEqual([ALL, MANDATORY])
     // The number is signed in clear: there is nothing to disclose for it.
@@ -44,21 +44,21 @@ describe('a DCQL query, against a certificate', () => {
     expect(options[1].names).toEqual(['licenceTitle', 'holderName', 'certificationBody'])
   })
 
-  it('offers only the sets whose every claim the certificate has', () => {
-    const token = certificate({ ...FULL, jobPosition: 'CISO' })
+  it('offers only the sets whose every claim the licence has', () => {
+    const token = licence({ ...FULL, jobPosition: 'CISO' })
     expect(claimOptions(QUERY, token).map((option) => option.ids)).toEqual([MANDATORY])
-    expect(claimOptions(QUERY, certificate({ holderName: 'Ján Novák' }))).toEqual([])
+    expect(claimOptions(QUERY, licence({ holderName: 'Ján Novák' }))).toEqual([])
   })
 
   it('does not answer a query for another type or format', () => {
-    const token = certificate(FULL)
-    expect(answers({ ...QUERY, meta: { type_values: [['OtherCertificate']] } }, token)).toBe(false)
+    const token = licence(FULL)
+    expect(answers({ ...QUERY, meta: { type_values: [['OtherLicence']] } }, token)).toBe(false)
     expect(answers({ ...QUERY, format: 'dc+sd-jwt' }, token)).toBe(false)
     expect(answers(QUERY, token)).toBe(true)
   })
 
   it('asks for every listed claim without claim sets, and for nothing to disclose without claims', () => {
-    const token = certificate({ ...FULL, jobPosition: 'CISO' })
+    const token = licence({ ...FULL, jobPosition: 'CISO' })
     const { claim_sets: _sets, ...withoutSets } = QUERY
     expect(claimOptions({ ...withoutSets, claims: MANDATORY.map(claim) }, token)).toEqual([
       { ids: MANDATORY, names: ['licenceTitle', 'holderName', 'certificationBody'] },
@@ -66,10 +66,10 @@ describe('a DCQL query, against a certificate', () => {
     expect(claimOptions({ id: 'q', format: 'jwt_vc_json' }, token)).toEqual([{ ids: [], names: [] }])
   })
 
-  it('assigns each chosen certificate to a query it answers, every query once', () => {
-    const token = certificate(FULL)
-    expect(assignQueries([QUERY], [{ id: 'a', token }])).toEqual({ certificate: 'a' })
+  it('assigns each chosen licence to a query it answers, every query once', () => {
+    const token = licence(FULL)
+    expect(assignQueries([QUERY], [{ id: 'a', token }])).toEqual({ licence: 'a' })
     expect(assignQueries([QUERY], [])).toBeUndefined()
-    expect(assignQueries([QUERY], [{ id: 'a', token: certificate(FULL, ['VerifiableCredential']) }])).toBeUndefined()
+    expect(assignQueries([QUERY], [{ id: 'a', token: licence(FULL, ['VerifiableCredential']) }])).toBeUndefined()
   })
 })

@@ -124,7 +124,7 @@ test('token expiry and revoked accreditation keep their existing sign-out behavi
   let revoked = false;
   await apiFixture(page, {
     override: async (path) =>
-      path === '/registry/certificates'
+      path === '/registry/licences'
         ? {
             status: 403,
             json: revoked
@@ -196,9 +196,9 @@ test('issuance preserves schema fields, schema defaults, validity and separate Q
   const state = await apiFixture(page);
   await page.goto('/issue');
   await page.getByLabel('Interná referencia držiteľa', { exact: true }).fill(' HOLDER-0142 ');
-  await page.getByLabel('Číslo osvedčenia', { exact: true }).fill('AT-2026-0142');
+  await page.getByLabel('Číslo licencie', { exact: true }).fill('AT-2026-0142');
   await page.getByLabel('Meno a priezvisko', { exact: true }).fill('Test Holder');
-  await expect(page.getByLabel('Vydavateľ osvedčenia', { exact: true })).toHaveValue(
+  await expect(page.getByLabel('Vydavateľ licencie', { exact: true })).toHaveValue(
     'Odborná akadémia',
   );
   // A value the schema fixes is shown, not edited.
@@ -206,12 +206,12 @@ test('issuance preserves schema fields, schema defaults, validity and separate Q
   await expect(role).toHaveValue('Cybersecurity Manager');
   await expect(role).toHaveAttribute('readonly', '');
   await page.getByLabel('Platnosť do (voliteľné)').fill('2030-10-03');
-  await page.getByRole('button', { name: 'Vydať certifikát', exact: true }).click();
+  await page.getByRole('button', { name: 'Vydať licenciu', exact: true }).click();
   await expect(page.getByText('928417', { exact: true })).toBeVisible();
   await expect(page.locator('img.offer-qr')).toHaveAttribute('src', /^data:image\/png;base64,/);
   expect(state.calls.find((call) => call.path === '/registry/issue')).toMatchObject({
     body: {
-      credential_type: 'TrainingCertificate',
+      credential_type: 'TrainingLicence',
       holder_reference: 'HOLDER-0142',
       claims: {
         licenceNumber: 'AT-2026-0142',
@@ -266,8 +266,8 @@ test('lifecycle automatically reconciles phone issuance and collection without a
   await page.goto('/lifecycle');
   await expect(page.getByText('AT-2026-0142', { exact: true })).toBeVisible();
 
-  await page.getByLabel('Vyhľadať certifikát', { exact: true }).fill('rozpísaný filter');
-  const phoneCertificate = {
+  await page.getByLabel('Vyhľadať licenciu', { exact: true }).fill('rozpísaný filter');
+  const phoneLicence = {
     credential_id: 'urn:uuid:33333333-3333-4333-8333-333333333333',
     holder_reference: 'PHONE-0171',
     reference: 'AT-2026-0171',
@@ -281,17 +281,17 @@ test('lifecycle automatically reconciles phone issuance and collection without a
     has_open_proposal: false,
     can_emergency_suspend: false,
   };
-  state.certificates.unshift(phoneCertificate);
+  state.licences.unshift(phoneLicence);
 
   const phoneRow = page.locator('tbody tr').filter({ hasText: 'AT-2026-0171' });
-  await expect(phoneRow).toContainText('nevyzdvihnutý', { timeout: 7000 });
-  await expect(page.getByLabel('Vyhľadať certifikát', { exact: true })).toHaveValue(
+  await expect(phoneRow).toContainText('nevyzdvihnutá', { timeout: 7000 });
+  await expect(page.getByLabel('Vyhľadať licenciu', { exact: true })).toHaveValue(
     'rozpísaný filter',
   );
 
-  phoneCertificate.collected = true;
-  await expect(phoneRow).toContainText('platný', { timeout: 7000 });
-  expect(state.reads.filter((path) => path === '/registry/certificates').length).toBeGreaterThan(2);
+  phoneLicence.collected = true;
+  await expect(phoneRow).toContainText('platná', { timeout: 7000 });
+  expect(state.reads.filter((path) => path === '/registry/licences').length).toBeGreaterThan(2);
 });
 
 test('proposal creation and emergency suspension retain their reason payloads', async ({
@@ -334,14 +334,14 @@ test('verification preserves request QR, evidence, disclosure deadline and reset
     verified: true,
     outcome: 'VALID',
     created_at: '2026-11-03T10:00:00Z',
-    credential_types: ['TrainingCertificate'],
+    credential_types: ['TrainingLicence'],
     checks: {},
     attributes_until: new Date(Date.now() + 6000).toISOString(),
     credentials: [
       {
         state: 'VALID',
         issuer: 'did:ebsi:test',
-        credential_type: 'TrainingCertificate',
+        credential_type: 'TrainingLicence',
         attributes: { holderName: 'Private Holder' },
         checks: {},
       },
@@ -384,6 +384,29 @@ test('holder-initiated exchange preserves the existing request endpoint', async 
   );
 });
 
+test("a verifier's request or a licence offer pasted for the holder's exchange is named, and nothing is sent", async ({
+  page,
+}) => {
+  const state = await apiFixture(page, { roles: ['plr_verifier'] });
+  await page.goto('/verify');
+  const panel = page.locator('.panel').filter({ has: page.locator('#holder-invitation') });
+  for (const [code, message] of [
+    [
+      'openid4vp://?client_id=decentralized_identifier%3Adid%3Aebsi%3Az1&request_uri=https%3A%2F%2Fregistry.example%2Fx',
+      'Toto je žiadosť overovateľa (openid4vp)',
+    ],
+    [
+      'openid-credential-offer://?credential_offer_uri=https%3A%2F%2Fregistry.example%2Fo',
+      'Toto je ponuka licencie',
+    ],
+  ]) {
+    await page.getByLabel('Obsah QR kódu', { exact: true }).fill(code);
+    await panel.getByRole('button', { name: 'Pripojiť sa k peňaženke', exact: true }).click();
+    await expect(panel.getByText(message, { exact: false })).toBeVisible();
+  }
+  expect(state.calls.some((call) => call.path === '/registry/presentation-exchange')).toBe(false);
+});
+
 test('organization, schema and audit routes keep their existing API consumers', async ({
   page,
 }) => {
@@ -391,7 +414,7 @@ test('organization, schema and audit routes keep their existing API consumers', 
   await page.goto('/accreditation');
   await expect(page.getByText('RootTAO', { exact: true }).first()).toBeVisible();
   await page.locator('a[data-tab="schemas"]').click();
-  await expect(page.getByText('TrainingCertificate', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('TrainingLicence', { exact: true }).first()).toBeVisible();
   await page.locator('a[data-tab="audit"]').click();
   await expect(page.getByRole('heading', { name: 'Auditný záznam', exact: true })).toBeVisible();
   expect(state.reads).toEqual(

@@ -30,7 +30,7 @@ function readSource(dir = SOURCES) {
 const ROLES = {
   A: 1, // the certification body's decision maker
   B: 2, // its independent second approver
-  C: 3, // the supervisory authority (NBÚ), external to the body
+  C: 3, // the supervisory authority, external to the body
 };
 
 /** Every `enum Name { A, B }` in the contract, as {Name: ['a', 'b']}. */

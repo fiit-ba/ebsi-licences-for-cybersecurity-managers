@@ -8,12 +8,13 @@ import SelectField from '../../../shared/ui/SelectField.tsx';
 import { roleName, short } from '../governanceFormat.ts';
 
 /**
- * Render the current operator permitted backend roles and their signer addresses.
- * @param options - Existing component inputs: {roles, role, onRole}.
+ * Render the roles the operator votes in for the TI shown and the addresses of their keys: the
+ * TI's body roles it was assigned, and a cosigner's role its own TAO's or root's DID holds.
+ * @param options - Existing component inputs: {roles, available, role, onRole, ti}.
  * @returns The rendered React content.
  */
 export default function RoleVoter(options) {
-  const { roles, role, onRole } = options;
+  const { roles, available = [], role, onRole, ti } = options;
 
   if (!roles) return <p className="hint">{t('Načítava sa…')}</p>;
   if (roles.error) return <Notice tone="err">{roles.error}</Notice>;
@@ -22,11 +23,12 @@ export default function RoleVoter(options) {
       <Notice>
         {t('Back-office nemá nakonfigurovaný kontrakt (')}
         <code>PLR_GOVERNANCE_CONTRACT</code>
-        {t('), takže cez back-office hlasovať nemožno. Externou peňaženkou signatára áno.')}
+        {t('), takže hlasovať nemožno.')}
       </Notice>
     );
   }
-  if (roles.roles.length === 0) {
+  const cosigning = ti?.cosigner_roles ?? [];
+  if (available.length === 0) {
     return (
       <Notice>
         {t(
@@ -38,7 +40,9 @@ export default function RoleVoter(options) {
             <code>plr_governance_{r.toLowerCase()}</code> ({r})
           </span>
         ))}
-        {t('. Byť prihlásený nestačí — ani ako administrátor.')}
+        {t(
+          '. TAO a koreňový orgán (RTAO) hlasujú v role spolupodpisovateľa, keď je ich DID spolupodpisovateľom tejto TI. Byť prihlásený nestačí — ani ako administrátor.',
+        )}
       </Notice>
     );
   }
@@ -51,19 +55,20 @@ export default function RoleVoter(options) {
           value={role}
           onChange={(e) => onRole(e.target.value)}
         >
-          {roles.roles.map((r) => (
+          {available.map((r) => (
             <option key={r} value={r}>
-              {r} · {roleName(r) ?? 'rola'}
+              {r} · {roleName(r) ?? t('rola')}
               {roles.addresses[r] ? ` (${short(roles.addresses[r])})` : ''}
             </option>
           ))}
         </SelectField>
       </div>
 
-      {roles.addresses[roles.supervisor_role] && (
-        <Notice tone="warn">
+      {cosigning.includes(role) && (
+        <Notice tone="info">
           {t(
-            'V tomto nasadení drží back-office aj kľúč orgánu dohľadu. Na demo to stačí, no nezávislosť tretieho podpisu je potom len simulovaná — v produkcii má tento kľúč výhradne orgán dohľadu.',
+            'Rolu {0} drží DID vašej organizácie ako spolupodpisovateľ tejto TI. Back-office podpíše ledgerovým kľúčom vašej organizácie v KMS. Spolupodpisovateľ vetuje rozhodnutia o licenciách a podpisuje ich tam, kde pravidlo jeho rolu vyžaduje, alebo keď schválenému rozhodnutiu treba obnoviť kvórum. Pravidlá kontraktu a kľúče A, B si TI spravuje sama.',
+            [role],
           )}
         </Notice>
       )}
@@ -74,7 +79,7 @@ export default function RoleVoter(options) {
         )}{' '}
         {roles.approver_role}{' '}
         {t(
-          'na návrhu, ktorý v back-office ešte nikto neschválil, je zároveň tým schválením — preto ho musí urobiť iný človek, než kto zmenu navrhol. Rola orgánu dohľadu tu zámerne nie je: jeho podpis má cenu len vtedy, keď ho urobí vlastným kľúčom mimo systémov certifikačného orgánu (komponent 10.2).',
+          'na návrhu, ktorý v back-office ešte nikto neschválil, je zároveň tým schválením — preto ho musí urobiť iný človek, než kto zmenu navrhol.',
         )}
       </p>
     </>

@@ -18,7 +18,7 @@ const DEV_PASSWORDS = import.meta.env.DEV
       alice: 'Atest-2026!Demo',
       bob: 'Atest-2026!Demo',
       supervisor: 'Atest-2026!Demo',
-      mirri: 'Atest-2026!Demo',
+      tao: 'Atest-2026!Demo',
     }
   : {};
 const DEV_PASSWORD_VALUES = new Set(Object.values(DEV_PASSWORDS));
@@ -141,7 +141,7 @@ export default function Login(options) {
           <ul>
             <li>
               <Icon name="check" />
-              {t('Vydávanie certifikátov do peňaženky EBSI')}
+              {t('Vydávanie licencií do peňaženky EBSI')}
             </li>
             <li>
               <Icon name="check" />
@@ -219,7 +219,7 @@ export default function Login(options) {
               <p className="footnote">
                 {t('Vývojové prostredie:')} <code>alice</code> {t('vydáva a spravuje statusy,')}{' '}
                 <code>bob</code> {t('spravuje statusy,')} <code>supervisor</code>{' '}
-                {t('je audítor a RootTAO,')} <code>mirri</code> {t('je TAO — vytvára ich')}{' '}
+                {t('je audítor a RootTAO,')} <code>tao</code> {t('je TAO — vytvára ich')}{' '}
                 <code>infra/bootstrap.sh</code>
                 {t(
                   '. Štvor-oký princíp vyžaduje, aby návrh a schválenie robili dvaja rôzni ľudia.',

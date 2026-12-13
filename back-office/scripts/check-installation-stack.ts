@@ -74,7 +74,7 @@ const stateFile = join(directory, 'state.json');
 const passwordFile = join(directory, 'password');
 const password = randomBytes(32).toString('base64url');
 await writeFile(passwordFile, password, { mode: 0o600 });
-// An owned anvil with EBSI's registries, the certificate registry and its governance (for the
+// An owned anvil with EBSI's registries, the licence registry and its governance (for the
 // development TAO) and the development trust chain, deployed by contracts/ with Foundry;
 // reachable from the containers.
 // Unseeded, as start-mvp.sh deploys: bootstrap publishes the installation's own authorities.
@@ -142,14 +142,13 @@ try {
     PLR_API_PORT: String(apiPort),
     PLR_REGISTRY_PORT: String(registryPort),
     PLR_GOVERNANCE_CONTRACT: record.governance,
-    PLR_CERTIFICATE_REGISTRY: record.registry,
+    PLR_LICENCE_REGISTRY: record.registry,
     PLR_PROXY_FACTORY: record.proxyFactory,
     PLR_GOVERNANCE_TAO_DID: record.taoDid,
     PLR_DEPLOYMENTS_DIR: deployments,
     PLR_LEDGER_CHAIN_ID: String(record.chainId),
     // The backend writes through the EBSI service's Ledger API, which sends to this ledger.
     PLR_BESU_RPC_URL: 'http://host.docker.internal:' + ledgerPort,
-    PLR_LEDGER_WALLET_RPC: 'http://' + publicHost + ':' + ledgerPort,
   };
   await writeFile(
     envFile,
@@ -312,20 +311,20 @@ try {
   });
   assert.equal(session.status, 200);
   const access = (await session.json()).access;
-  const readCertificates = () =>
+  const readLicences = () =>
     installationStatus(
-      origin + '/registry/certificates/',
+      origin + '/registry/licences/',
       { authorization: 'Bearer ' + access },
       protectedReadProbeTimeoutMs,
     );
-  assert.equal(await readCertificates(), 200);
+  assert.equal(await readLicences(), 200);
   const beforeOutage = run('docker', snapshotCommand);
   // A paused provider accepts connections but cannot respond, exercising the SDK's
   // actual deadline instead of depending on platform-specific connection refusal.
   run('docker', [...composeArgs, 'pause', 'kms']);
   kmsPaused = true;
   assert.equal(
-    await readCertificates(),
+    await readLicences(),
     200,
     'A warm process lost its already unwrapped key during KMS outage.',
   );
@@ -339,7 +338,7 @@ try {
   }
   const coldReadStarted = Date.now();
   assert.equal(
-    await readCertificates(),
+    await readLicences(),
     503,
     'A cold backend must refuse encrypted reads without KMS.',
   );
@@ -352,11 +351,7 @@ try {
   console.log(transition('unavailable').trim());
   assert.equal(run('docker', snapshotCommand), beforeOutage);
   run('docker', [...composeArgs, 'up', '-d', '--wait', '--wait-timeout', '90', 'kms']);
-  assert.equal(
-    await readCertificates(),
-    200,
-    'Cold key loading did not recover after KMS returned.',
-  );
+  assert.equal(await readLicences(), 200, 'Cold key loading did not recover after KMS returned.');
   console.log(transition('read').trim());
   console.log(
     'Warm-memory continuity, cold HTTP 503, unchanged durable keys and recovery after KMS outage passed.',

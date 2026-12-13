@@ -7,8 +7,14 @@ import { addActionLog } from './history.repository'
  * Keep a presentation the verifier took; false when it is kept already.
  * @param signedVpToken - The signed presentation, as sent.
  * @param withdrawalUri - Where the verifier takes its withdrawal, when it does.
+ * @param verifierName - The name a verifier gave itself, shown instead of its identifier: a phone
+ * verifier is named only by its exchange key (`urn:plr:verifier:…`).
  */
-export const savePresentation = async (signedVpToken: string, withdrawalUri?: string): Promise<boolean> => {
+export const savePresentation = async (
+  signedVpToken: string,
+  withdrawalUri?: string,
+  verifierName?: string,
+): Promise<boolean> => {
   const payload = decodeJwt(signedVpToken) as any
   const vp = payload?.vp
   const credentials = Array.isArray(vp?.verifiableCredential)
@@ -25,7 +31,8 @@ export const savePresentation = async (signedVpToken: string, withdrawalUri?: st
   const timestamp = new Date().toISOString()
   const audience = Array.isArray(payload.aud) ? payload.aud[0] : payload.aud
   // An OpenID4VP 1.0 verifier is its client identifier; a DID one is shown as the DID.
-  const verifier = String(audience || payload.iss || '').replace(/^decentralized_identifier:/, '')
+  const verifier =
+    verifierName?.trim() || String(audience || payload.iss || '').replace(/^decentralized_identifier:/, '')
   const credentialTypes = Array.from(
     new Set<string>(
       credentials.flatMap((credential: unknown) => {

@@ -12,7 +12,7 @@ See [installation](../../docs/GUIDE.md) for bootstrap, keys and network settings
 
 App startup/shell live in `src/app`, workflows in `src/features`, public clients
 and primitives in `src/shared`. Generated ledger ABI remains at
-`src/blockchain/certificateGovernanceContract.ts`, owned by the contract exporter.
+`src/blockchain/licenceGovernanceContract.ts`, owned by the contract exporter.
 Issuer, lifecycle, verification, governance, accreditation/schema, audit and account
 screens retain their existing routes. The governance screen shows one TI at a time:
 its signers, cosigners, rules, accreditation end and proposals, read from the

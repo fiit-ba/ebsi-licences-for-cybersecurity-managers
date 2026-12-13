@@ -1,7 +1,7 @@
-import { certificateFinalizer } from './finalizer.ts';
+import { licenceFinalizer } from './finalizer.ts';
 import { preAuthorizedGrant } from './protection.ts';
 import { postgresCredentialRedemption } from './redemption.ts';
-import { postgresCertificateRegistration } from './registration.ts';
+import { postgresLicenceRegistration } from './registration.ts';
 import { postgresCredentialTokenExchange } from './token-exchange.ts';
 import { postgresIssuanceLedgerDelivery } from './ledger-delivery.ts';
 import { postgresCredentialNonces } from './nonces.ts';
@@ -16,8 +16,8 @@ import { postgresCredentialNonces } from './nonces.ts';
  */
 export function createIssuer(database: Pool, options: IssuerOptions) {
   const origin = new URL(options.publicOrigin).origin;
-  const registration = postgresCertificateRegistration(database, options);
-  const finalize = certificateFinalizer(options);
+  const registration = postgresLicenceRegistration(database, options);
+  const finalize = licenceFinalizer(options);
   const nonces = postgresCredentialNonces(database);
   return {
     nonces,

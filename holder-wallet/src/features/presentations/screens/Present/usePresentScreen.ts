@@ -7,18 +7,12 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { SCREEN } from '@shared/constants/screens'
 import { ColorKeys, getThemeColor } from '@shared/constants/Colors'
 import { CredentialData } from '@infrastructure/openid/types'
-import {
-  addActionLog,
-  checkPin,
-  getCredentialsList,
-  getKeychainDataObject,
-  setKeychainDataObject,
-} from '@infrastructure/persistence/keychain'
+import { checkPin, getCredentialsList, savePresentation } from '@infrastructure/persistence/keychain'
 import { bindingOfCredentials } from '@infrastructure/identity/binding/binding.service'
-import { certificateTypeNames, certificateTypes, claimLabel, inClaimOrder } from '@shared/utils/labels'
+import { licenceTypeNames, licenceTypes, claimLabel, inClaimOrder } from '@shared/utils/labels'
 import { NoWifiAddress, OpenExchange, openExchange } from '@infrastructure/exchange/server'
 import { Query } from '@infrastructure/exchange/session'
-import { EXCHANGE_TTL_MS, encodeInvitation } from '@infrastructure/exchange/protocol'
+import { EXCHANGE_TTL_MS, encodeInvitation, presentedJwtOf } from '@infrastructure/exchange/protocol'
 import { signPresentation } from '@infrastructure/exchange/presentation'
 import { claimsOf, optionalAttributes, withDisclosed } from '@domain/credentials/sdJwt'
 import { ledgerEntryOf } from '@infrastructure/ledger'
@@ -62,7 +56,7 @@ const choosableOf = (credential?: CredentialData): string[] => {
 }
 
 const answering = (credentials: CredentialData[], types: string[]): CredentialData[] => {
-  const wanted = certificateTypes(types)
+  const wanted = licenceTypes(types)
   return credentials.filter((credential) => {
     const vc = vcOf(credential)
     if (!vc || credential.status !== 'Active') return false
@@ -83,6 +77,8 @@ const usePresentScreen = ({ navigation }: PresentScreenProps) => {
   const chooserHeight = Math.max(180, Math.round(useWindowDimensions().height * 0.32))
   const qrSide = useQrSide(308)
   const opened = useRef<OpenExchange | undefined>(undefined)
+  // The presentation given in this exchange, kept once the verifier has taken it.
+  const given = useRef<{ jwt: string; verifier?: string } | undefined>(undefined)
 
   useLayoutEffect(
     () => navigation.setOptions({ headerTitle: String(t(PresentI18nKeys.TITLE)) }),
@@ -94,6 +90,7 @@ const usePresentScreen = ({ navigation }: PresentScreenProps) => {
   }
   const start = useCallback(async () => {
     close()
+    given.current = undefined
     setPin('')
     setPinError(false)
     setPhase({ kind: 'starting' })
@@ -107,6 +104,11 @@ const usePresentScreen = ({ navigation }: PresentScreenProps) => {
         },
         onFinished: (state) => {
           opened.current = undefined
+          // The verifier took it: it goes into the presentations, as an OpenID4VP one does.
+          const presented = given.current
+          given.current = undefined
+          if (state === 'answered' && presented)
+            savePresentation(presented.jwt, undefined, presented.verifier).catch(() => {})
           setPhase((current) =>
             current.kind === 'done'
               ? current
@@ -150,8 +152,8 @@ const usePresentScreen = ({ navigation }: PresentScreenProps) => {
     }
   }, [phase.kind])
 
-  const certificate = candidates[chosen]
-  const vc = useMemo(() => (certificate ? vcOf(certificate) : undefined), [certificate])
+  const licence = candidates[chosen]
+  const vc = useMemo(() => (licence ? vcOf(licence) : undefined), [licence])
   const candidateLabels = useMemo(
     () =>
       candidates.map((candidate) => {
@@ -161,7 +163,7 @@ const usePresentScreen = ({ navigation }: PresentScreenProps) => {
     [candidates],
   )
   const { id: _binding, ...claims } = (vc?.credentialSubject ?? {}) as Record<string, unknown>
-  const choosable = useMemo(() => choosableOf(certificate), [certificate])
+  const choosable = useMemo(() => choosableOf(licence), [licence])
   const whole = choosable.length === 0
   const query = phase.kind === 'request' ? phase.query : undefined
   const required = (query?.mandatory ?? []).filter((name) => choosable.includes(name))
@@ -187,7 +189,7 @@ const usePresentScreen = ({ navigation }: PresentScreenProps) => {
         },
         {
           label: translated(PresentI18nKeys.ALWAYS_TYPE),
-          value: certificateTypeNames(([] as string[]).concat(vc.type ?? [])),
+          value: licenceTypeNames(([] as string[]).concat(vc.type ?? [])),
         },
         {
           label: translated(PresentI18nKeys.ALWAYS_VALID_UNTIL),
@@ -218,34 +220,23 @@ const usePresentScreen = ({ navigation }: PresentScreenProps) => {
     setPhase({ kind: 'done', message: PresentI18nKeys.DECLINED })
   }
   const share = async (request: Query) => {
-    if (!certificate || !opened.current) return
+    if (!licence || !opened.current) return
     if (!(await checkPin(pin))) {
       setPinError(true)
       return
     }
     setPhase({ kind: 'sharing' })
     try {
-      const { did, privateKey } = await bindingOfCredentials([certificate.credential as unknown as string])
+      const { did, privateKey } = await bindingOfCredentials([licence.credential as unknown as string])
       const presentation = await signPresentation({
         did,
         privateKey,
-        credential: withDisclosed(certificate.credential as unknown as string, disclosedNames),
+        credential: withDisclosed(licence.credential as unknown as string, disclosedNames),
         challenge: request.challenge,
         domain: request.domain,
       })
+      given.current = { jwt: presentedJwtOf(presentation), verifier: request.verifierName }
       opened.current.exchange.answer(presentation)
-      const wallet = await getKeychainDataObject()
-      if (wallet) {
-        addActionLog(
-          wallet,
-          'Presentation emitted',
-          certificate.id,
-          request.verifierName ?? request.domain,
-          new Date(),
-          new Date(),
-        )
-        await setKeychainDataObject(wallet)
-      }
     } catch (error) {
       setPhase({ kind: 'error', message: PresentI18nKeys.ERROR_SHARE, cause: error })
     }
@@ -267,7 +258,7 @@ const usePresentScreen = ({ navigation }: PresentScreenProps) => {
     pinError,
     chooserHeight,
     qrSide,
-    certificate,
+    licence,
     vc,
     claims,
     choosable,

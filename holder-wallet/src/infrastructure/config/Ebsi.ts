@@ -1,10 +1,10 @@
 // Where EBSI's APIs are, for what the wallet checks without the back-office
-// (design decisions D33), and which certificate registry records the
-// certificates' standing (D30). Read at build time from .env, like BACKOFFICE_URL.
+// (design decisions D33), and which licence registry records the
+// licences' standing (D30). Read at build time from .env, like BACKOFFICE_URL.
 // EBSI_API says which shape of EBSI's APIs is below that URL: `pilot` (the default), as EBSI's
 // pilot network serves them (DID Registry v5, Trusted Issuers Registry v5, Trusted Schemas
 // Registry v3, Ledger API v4), or `core-v1`, every API under /v1.
-// The verifier trusts these, not what a certificate names: the certificate is
+// The verifier trusts these, not what a licence names: the licence is
 // shown by its holder, and a ledger or a contract it pointed at could say
 // anything.
 
@@ -26,13 +26,13 @@ export const issuersRegistryMarkers = ['/trusted-issuers-registry/v5/', '/v1/iss
 export const supportOfficeDid = (): string => String(process.env.EBSI_SUPPORT_OFFICE_DID ?? '')
 
 /**
- * Where certificates' records are. Each TAO has its own certificate registry; the wallet
+ * Where licences' records are. Each TAO has its own licence registry; the wallet
  * recognises one by EBSI's Proxy Factory (EBSI_PROXY_FACTORY) and the templates it was deployed
  * from (CONTRACT_TEMPLATES), and checks that it is the TAO's that accredited the issuer.
- * CERTIFICATE_REGISTRY is the one registry trusted when no factory is configured.
+ * LICENCE_REGISTRY is the one registry trusted when no factory is configured.
  */
-export const certificates = {
-  registry: (): string => String(process.env.CERTIFICATE_REGISTRY ?? '').toLowerCase(),
+export const licences = {
+  registry: (): string => String(process.env.LICENCE_REGISTRY ?? '').toLowerCase(),
   factory: (): string => String(process.env.EBSI_PROXY_FACTORY ?? '').toLowerCase(),
   templates: (): { registry: { name: string; version: string }; governance: { name: string; version: string } } => {
     const [registry, governance] = String(

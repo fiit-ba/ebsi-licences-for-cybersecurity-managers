@@ -16,7 +16,7 @@ const localeSK = {
     'Z tohto zariadenia sa odstráni profil organizácie: jeho PIN a história. Účet organizácie v back-office zostáva a peňaženka držiteľa licencií tiež.',
   // The language switch (app/localization/Language.ts)
   SWITCH_LANGUAGE: 'Prepnúť na angličtinu',
-  // Between certificate holder and organization (features/organization/screens/Organization)
+  // Between licence holder and organization (features/organization/screens/Organization)
   SWITCH_TO_ORG: 'Prepnúť na organizáciu',
   SWITCH_TO_HOLDER: 'Prepnúť na držiteľa licencií',
   // What a screen reader says for the area that closes the menu.

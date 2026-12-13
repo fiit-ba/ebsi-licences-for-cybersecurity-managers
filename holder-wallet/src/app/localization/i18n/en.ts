@@ -35,7 +35,7 @@ const localeEN: typeof localeSK = {
   ERROR: 'The QR code could not be read',
   ERROR_NO_DID: 'No valid DID was found for this operation',
   ERROR_NO_PRIVATE_KEY: 'No wallet has been created yet. Create one first.',
-  // Certificates are bound to the wallet's binding key with their issuer (design decisions D34).
+  // Licenses are bound to the wallet's binding key with their issuer (design decisions D34).
   ERROR_SEVERAL_HOLDERS:
     'The chosen licenses are from different issuers, so they cannot be presented together. Present them one at a time.',
   ERROR_NOT_ISSUER_DID:

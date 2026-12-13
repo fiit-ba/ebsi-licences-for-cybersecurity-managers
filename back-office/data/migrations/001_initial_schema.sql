@@ -121,7 +121,7 @@ COMMENT ON TABLE operator_login_limits IS
 -- the registry with its own wallet. The back-office keeps the credential it issued, to hand over
 -- and to recognise in the registry; tir_attribute_id is set once the registry holds it.
 --
--- Each TAO has its own CertificateRegistry and governance contract (one pair serves every TI of
+-- Each TAO has its own licence registry and governance contract (one pair serves every TI of
 -- a TAO), deployed through EBSI's Proxy Factory from the registered templates. The back-office
 -- records the pair on the TAO, with the block it was deployed in, where reading its events starts.
 -- governance_configured_at says when a TI was set up on its TAO's governance contract (addTi,
@@ -152,7 +152,7 @@ CREATE TABLE accredited_organizations (
     accreditation_credential text,
     accreditation_issued_at timestamptz,
     governance_contract text CHECK (governance_contract ~ '^0x[0-9a-fA-F]{40}$'),
-    certificate_registry text CHECK (certificate_registry ~ '^0x[0-9a-fA-F]{40}$'),
+    licence_registry text CHECK (licence_registry ~ '^0x[0-9a-fA-F]{40}$'),
     contracts_block bigint CHECK (contracts_block >= 0),
     contracts_recorded_at timestamptz,
     UNIQUE (id, kind),
@@ -162,8 +162,8 @@ CREATE TABLE accredited_organizations (
     CHECK ((invitation_digest IS NULL) = (invitation_expires_at IS NULL)),
     CHECK (account_id IS NULL OR invitation_digest IS NULL),
     CONSTRAINT accredited_organizations_tao_contracts CHECK (
-        (governance_contract IS NULL AND certificate_registry IS NULL AND contracts_block IS NULL)
-        OR (kind = 'tao' AND governance_contract IS NOT NULL AND certificate_registry IS NOT NULL
+        (governance_contract IS NULL AND licence_registry IS NULL AND contracts_block IS NULL)
+        OR (kind = 'tao' AND governance_contract IS NOT NULL AND licence_registry IS NOT NULL
             AND contracts_block IS NOT NULL)
     )
 );
@@ -175,9 +175,9 @@ CREATE UNIQUE INDEX accredited_organizations_live_did
 CREATE UNIQUE INDEX accredited_organizations_governance_contract
     ON accredited_organizations (lower(governance_contract))
     WHERE governance_contract IS NOT NULL;
-CREATE UNIQUE INDEX accredited_organizations_certificate_registry
-    ON accredited_organizations (lower(certificate_registry))
-    WHERE certificate_registry IS NOT NULL;
+CREATE UNIQUE INDEX accredited_organizations_licence_registry
+    ON accredited_organizations (lower(licence_registry))
+    WHERE licence_registry IS NOT NULL;
 COMMENT ON COLUMN accredited_organizations.ebsi_invoke_credential IS
     'VerifiableAuthorisationToInvoke the organization presents for ledger:invoke tokens. Public; no private material.';
 
@@ -381,7 +381,7 @@ CREATE TABLE schema_events (
 -- Issuance -------------------------------------------------------------------------------------
 
 -- A licence keeps its provisional registration identifier after collection binds it to the UUID
--- minted for the signed credential. Its record on the TAO's CertificateRegistry contract is kept under
+-- minted for the signed credential. Its record on the TAO's licence registry contract is kept under
 -- SHA-256(abi.encode("PLR-CERTIFICATE-V4", TI DID, SHA-256(abi.encode("PLR-CERTIFICATE-ID-V1",
 -- vc.id)))), known once the holder collected the credential, together with the hash of the
 -- signed JWT. Ledger registration runs after collection commits.
@@ -421,7 +421,7 @@ CREATE UNIQUE INDEX registered_licences_registration_id
 COMMENT ON COLUMN registered_licences.schema_version IS
     'Version used to normalize the registration request. Collection resolves the current published flow version.';
 COMMENT ON COLUMN registered_licences.status_key IS
-    'V4 record key on the CertificateRegistry contract, from the TI DID and the collected credential id.';
+    'V4 record key on the licence registry contract, from the TI DID and the collected credential id.';
 COMMENT ON COLUMN registered_licences.local_standing IS
     'Committed local lifecycle state; authoritative before collection or in explicit local mode. Collected ledger-mode records still require a fresh chain observation.';
 COMMENT ON COLUMN registered_licences.registered_id IS
@@ -520,7 +520,7 @@ COMMENT ON COLUMN licence_status_proposals.reason_salt IS 'private reason salt; 
 COMMENT ON COLUMN licence_status_proposals.requires_governance IS
     'Execution policy captured when the request is proposed; a later runtime change cannot bypass its required governance decision.';
 COMMENT ON COLUMN licence_status_proposals.blocked_by_proposal IS
-    'Another proposal open on the same certificate when the case was last delivered: the contract takes one at a time, so the case waits until it is gone.';
+    'Another proposal open on the same licence when the case was last delivered: the contract takes one at a time, so the case waits until it is gone.';
 COMMENT ON COLUMN licence_status_proposals.delivery_uncertain IS
     'Durable reconciliation guard set before a delivery attempt; an exactly observed result clears it. Uncertain delivery prevents finalization from using a stale local standing.';
 COMMENT ON COLUMN licence_status_proposals.rejected_at IS

@@ -58,13 +58,50 @@ function decode(source, width, height) {
 }
 
 /**
+ * What a QR code is, told apart before anything is asked of it: the holder's exchange (the wallet's
+ * "Present to a verifier" screen), or a code meant for the holder's wallet to scan instead.
+ * @param value - The QR code's content.
+ * @returns `exchange`, `request` (a verifier's OpenID4VP request), `offer` (a licence offer) or
+ * `other`.
+ */
+function qrKind(value) {
+  const content = String(value ?? '').trim();
+  if (/^openid4vp:/i.test(content)) return 'request';
+  if (/^openid-credential-offer:/i.test(content)) return 'offer';
+  try {
+    if (JSON.parse(content)?.type === 'PlrPresentationExchange') return 'exchange';
+  } catch {
+    // Not JSON: no exchange.
+  }
+  return 'other';
+}
+
+/**
+ * Why a QR code is not the holder's exchange, for a code meant for the holder's wallet.
+ * @param kind - The code's kind (`qrKind`).
+ * @returns The sentence, or '' for one the console cannot place.
+ */
+function misplacedText(kind) {
+  if (kind === 'request')
+    return t(
+      'Toto je žiadosť overovateľa (openid4vp) – tú skenuje peňaženka držiteľa, nie konzola. Na overenie z telefónu nech držiteľ v peňaženke stlačí „Preukázať sa overovateľovi“ a ukáže ten QR kód.',
+    );
+  if (kind === 'offer')
+    return t(
+      'Toto je ponuka licencie na vyzdvihnutie – tú skenuje peňaženka držiteľa. Na overenie nech držiteľ v peňaženke stlačí „Preukázať sa overovateľovi“ a ukáže ten QR kód.',
+    );
+  return '';
+}
+
+/**
  * The holder shows a QR code, and the console connects to the wallet behind it.
  *
  * The other way round from the request above: the holder's wallet runs the
  * exchange on its phone, after the W3C VC-API, and the Verifier Service asks
- * it for the certificate (D33, D35). The code is scanned with the camera,
- * read from a photo of it, or pasted. The service must reach the phone, so it
- * is on the holder's Wi-Fi. The outcome is the same as for any presentation.
+ * it for the licence. The code is scanned with the camera, read from a photo
+ * of it, or pasted; a code meant for the holder's wallet instead is named. The
+ * service reaches the phone on its Wi-Fi, or through the back-office relay. The
+ * outcome is the same as for any presentation.
  * @param options - Existing component inputs: {children, onStart, onResult}.
  * @returns The rendered React content.
  */
@@ -75,6 +112,8 @@ export default function ScanHolder(options) {
   const [phase, setPhase] = useState('idle');
   const [error, setError] = useState('');
   const [camera, setCamera] = useState(false);
+  // Another QR code than the holder's exchange in front of the camera: said, while it reads on.
+  const [seen, setSeen] = useState('');
   const video = useRef(null);
   const picker = useRef(null);
   const stream = useRef(null);
@@ -85,6 +124,7 @@ export default function ScanHolder(options) {
     stream.current?.getTracks().forEach((track) => track.stop());
     stream.current = null;
     setCamera(false);
+    setSeen('');
   };
 
   useEffect(
@@ -102,6 +142,12 @@ export default function ScanHolder(options) {
    * @returns No return value; the existing operation updates its owned state or storage.
    */
   async function connect(invitation) {
+    // A code meant for the holder's wallet is named, not sent to the service.
+    const misplaced = misplacedText(qrKind(invitation));
+    if (misplaced) {
+      setError(misplaced);
+      return;
+    }
     clearTimeout(timer.current);
     const current = run.current + 1;
     run.current = current;
@@ -181,11 +227,21 @@ export default function ScanHolder(options) {
     const look = () => {
       if (element.videoWidth) {
         const value = decode(element, element.videoWidth, element.videoHeight);
-        if (value) {
+        // Only the holder's exchange ends the scan; any other code in view is named, and the
+        // camera reads on.
+        const kind = value ? qrKind(value) : '';
+        if (kind === 'exchange') {
           stopCamera();
           found(value);
           return;
         }
+        if (kind)
+          setSeen(
+            misplacedText(kind) ||
+              t(
+                'Kamera vidí iný QR kód – namierte ju na QR kód z obrazovky „Preukázať sa overovateľovi“ v peňaženke držiteľa.',
+              ),
+          );
       }
       frame = requestAnimationFrame(look);
     };
@@ -225,7 +281,7 @@ export default function ScanHolder(options) {
     <Panel
       title={t('Overiť z telefónu držiteľa')}
       hint={t(
-        'Držiteľ v peňaženke stlačí „Preukázať sa overovateľovi“ a ukáže QR kód. Overovacia služba sa spojí priamo s peňaženkou na jeho telefóne, požiada o certifikát a overí ho v registroch EBSI a v kontrakte riadenia. Telefón musí byť v sieti, na ktorú služba dosiahne – v rovnakej Wi-Fi.',
+        'Držiteľ v peňaženke stlačí „Preukázať sa overovateľovi“ a ukáže QR kód. Overovacia služba sa spojí s peňaženkou na jeho telefóne – priamo v rovnakej Wi-Fi, inak cez relay back-office, ktorý prenáša len šifrované správy – požiada o licenciu a overí ju v registroch EBSI a v kontrakte riadenia.',
       )}
     >
       <FormActions>
@@ -246,6 +302,7 @@ export default function ScanHolder(options) {
       </FormActions>
 
       {camera && <video ref={video} className="qr-camera" muted playsInline />}
+      {camera && seen && <Notice tone="warn">{seen}</Notice>}
 
       <Field className="holder-invitation-field" id="holder-invitation" label={t('Obsah QR kódu')}>
         <textarea

@@ -46,7 +46,7 @@ try {
     ).rows[0].id;
     const schema = (
       await database.query(
-        "INSERT INTO licence_schemas(credential_type,name_sk) VALUES ('TransitionCertificate','Transition') RETURNING id",
+        "INSERT INTO licence_schemas(credential_type,name_sk) VALUES ('TransitionLicence','Transition') RETURNING id",
       )
     ).rows[0].id;
     await database.query(
@@ -116,7 +116,7 @@ try {
       JSON.stringify(
         (
           await database.query(`SELECT jsonb_build_object(
-      'certificates',(SELECT jsonb_agg(c) FROM registered_licences c),
+      'licences',(SELECT jsonb_agg(c) FROM registered_licences c),
       'offers',(SELECT jsonb_agg(o) FROM credential_offers o),
       'reasons',(SELECT jsonb_agg(p) FROM licence_status_proposals p),
       'presentations',(SELECT jsonb_agg(p) FROM presentation_results p),

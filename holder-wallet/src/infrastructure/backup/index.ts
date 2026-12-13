@@ -1,5 +1,5 @@
 // The wallet's encrypted backup in the back-office (design decisions D31).
-// After every change the wallet seals its certificates, its sharing history
+// After every change the wallet seals its licences, its sharing history
 // and its log (envelope.ts) and uploads them under an address derived from
 // the identity key (keys.ts). Restoring the recovery phrase on a new phone
 // derives the same keys, downloads the backup and opens it there. The
@@ -26,7 +26,7 @@ const FORMAT = 'plr-wallet-backup'
 
 /**
  * How long an upload or a download of the backup may take. The backup grows
- * with the wallet - a holder with a thousand certificates has megabytes of
+ * with the wallet - a holder with a thousand licences has megabytes of
  * it - and on a slow connection that takes minutes, not the half-minute an
  * ordinary request to the back-office is given.
  */
@@ -148,8 +148,8 @@ export type RestoreResult = { found: boolean; credentials: number }
 
 /**
  * Bring a downloaded backup into this wallet. What the wallet holds already
- * stays: a certificate collected while the backup could not be reached is not
- * lost. Returns how many certificates the wallet holds then.
+ * stays: a licence collected while the backup could not be reached is not
+ * lost. Returns how many licences the wallet holds then.
  */
 export const mergeBackup = async ({ content, version }: DownloadedBackup): Promise<number> => {
   const wallet = await getKeychainDataObject()

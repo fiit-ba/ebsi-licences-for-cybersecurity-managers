@@ -37,10 +37,10 @@ test('ordinary built console uses real authentication/API prefixes, direct route
   expect(
     (await request.post('/api-backend/registry/schemas/', { headers, data: {} })).status(),
   ).toBe(404);
-  expect(
-    (await request.get('/api-backend/registry/certificate-scheme/', { headers })).status(),
-  ).toBe(200);
-  const direct = await request.get(state.origin + '/registry/certificate-scheme/', { headers });
+  expect((await request.get('/api-backend/registry/licence-scheme/', { headers })).status()).toBe(
+    200,
+  );
+  const direct = await request.get(state.origin + '/registry/licence-scheme/', { headers });
   expect(direct.status()).toBe(200);
   expect((await direct.json()).schemas[0].credential_type).toBe(state.type);
   const rpc = await request.post('/api-ledger', {

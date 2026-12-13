@@ -22,10 +22,10 @@ try {
   if ((await provider.getNetwork()).chainId !== BigInt(process.env.PLR_LEDGER_CHAIN_ID!))
     throw new Error('The governance ledger chain does not match configuration.');
   const governance = new Contract(process.env.PLR_GOVERNANCE_CONTRACT!, GOVERNANCE_ABI, provider);
-  const registry = new Contract(process.env.PLR_CERTIFICATE_REGISTRY!, REGISTRY_ABI, provider);
+  const registry = new Contract(process.env.PLR_LICENCE_REGISTRY!, REGISTRY_ABI, provider);
   if ((await registry.governance()) !== (await governance.getAddress()))
     throw new Error(
-      'The certificate registry does not take its decisions from this governance contract.',
+      'The licence registry does not take its decisions from this governance contract.',
     );
   const keys = (await database.query('SELECT kms_key_id FROM issuer_signing_keys WHERE active'))
     .rows;
@@ -50,7 +50,7 @@ try {
       throw new Error(`A ${row.purpose} key of ${row.did} does not hold its role on the contract.`);
   const status = await registry.certificateStatus('0x' + '00'.repeat(32));
   if (Number(status.standing ?? status[0]) !== 0)
-    throw new Error('Unexpected standing for the unknown certificate.');
+    throw new Error('Unexpected standing for the unknown licence.');
   console.log(
     JSON.stringify({
       standing: 'none',

@@ -1,6 +1,7 @@
 import { configuredDomains } from '../runtime.ts';
 import { consoleLedgerProxy } from './ledger-proxy.ts';
 import { walletBackupHttp } from '../backup/http.ts';
+import { exchangeRelayHttp } from '../relay/http.ts';
 import { postgresWalletBackups } from '../backup/service.ts';
 import { postgresBackupThrottle } from '../backup/throttle.ts';
 import { clientAddress } from './client-address.ts';
@@ -29,7 +30,7 @@ const database = new pg.Pool({ connectionTimeoutMillis: 3000 });
 const domains = await configuredDomains(database);
 const { registry, passwordRecovery, localLifecycle, organizations, issuer, timestamp } = domains;
 database.on('error', (error) => console.error('Idle database connection failed', error));
-// The certificate schemas are EBSI's: read from the Trusted Schemas Registry by the ids configured.
+// The licence schemas are EBSI's: read from the Trusted Schemas Registry by the ids configured.
 const schemas = registrySchemas(database, registry, {
   ids: configuredSchemaIds(process.env.PLR_TSR_SCHEMAS),
   registered: organizations.schemaOptions.registered,
@@ -104,6 +105,13 @@ const server = backOfficeServer({
     ),
     address: (request) => clientAddress(request, Number(process.env.PLR_NUM_PROXIES ?? 0)),
   }),
+  exchangeRelay:
+    process.env.BACK_OFFICE_PUBLIC_ORIGIN && process.env.PLR_EXCHANGE_RELAY_ENABLED !== 'false'
+      ? exchangeRelayHttp({
+          publicOrigin: process.env.BACK_OFFICE_PUBLIC_ORIGIN,
+          address: (request) => clientAddress(request, Number(process.env.PLR_NUM_PROXIES ?? 0)),
+        })
+      : undefined,
   accounts: postgresAccounts(database),
   tokens,
   passwordRecovery,
@@ -166,7 +174,7 @@ const server = backOfficeServer({
   ),
   verification: issuer?.verification,
   consoleVerifierName: process.env.PLR_CONSOLE_VERIFIER_NAME,
-  listCertificates: issuer?.listCertificates ?? localLifecycle?.listCertificates,
+  listLicences: issuer?.listLicences ?? localLifecycle?.listLicences,
   statusProposals: issuer?.statusProposals ?? localLifecycle?.statusProposals,
   emergencySuspend: issuer?.emergencySuspend ?? localLifecycle?.emergencySuspend,
   issuanceSchemes: postgresIssuanceSchemes(database),
@@ -202,20 +210,18 @@ server.listen(Number(process.env.PORT ?? 8088), process.env.HOST ?? '127.0.0.1')
  */
 async function synchronizeSchemas() {
   if (!schemas.ids.length) {
-    console.error(
-      'PLR_TSR_SCHEMAS names no schema: the stored certificate schemas stay as they are.',
-    );
+    console.error('PLR_TSR_SCHEMAS names no schema: the stored licence schemas stay as they are.');
     return;
   }
   try {
     const { added, retired } = await schemas.synchronize();
     if (added.length || retired.length)
       console.log(
-        `Certificate schemas from the TSR: added ${added.join(', ') || 'none'}, retired ${retired.join(', ') || 'none'}.`,
+        `Licence schemas from the TSR: added ${added.join(', ') || 'none'}, retired ${retired.join(', ') || 'none'}.`,
       );
   } catch (error) {
     console.error(
-      'The certificate schemas could not be read from the TSR; retrying in a minute.',
+      'The licence schemas could not be read from the TSR; retrying in a minute.',
       (error as Error).message,
     );
     setTimeout(() => void synchronizeSchemas(), 60_000).unref();

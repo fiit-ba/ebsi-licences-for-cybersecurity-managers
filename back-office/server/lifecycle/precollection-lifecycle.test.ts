@@ -23,20 +23,20 @@ test('pre-collection decisions apply locally and reach the record at collection,
   const prefix = 'precollection-' + randomUUID();
   const organizations = [randomUUID(), randomUUID(), randomUUID()];
   const schema = randomUUID();
-  const certificates: string[] = [];
+  const licences: string[] = [];
   const actors: number[] = [];
   context.after(async () => {
     try {
       await database.query(
         'DELETE FROM licence_status_proposals WHERE licence_id = ANY($1::uuid[])',
-        [certificates],
+        [licences],
       );
       await database.query(
         'DELETE FROM licence_emergency_suspensions WHERE licence_id = ANY($1::uuid[])',
-        [certificates],
+        [licences],
       );
       await database.query('DELETE FROM registered_licences WHERE id = ANY($1::uuid[])', [
-        certificates,
+        licences,
       ]);
       await database.query('DELETE FROM accredited_organizations WHERE id = ANY($1::uuid[])', [
         organizations,
@@ -170,7 +170,7 @@ test('pre-collection decisions apply locally and reach the record at collection,
   );
 
   /** Register encrypted claims using the production registration operation.
-   * @param number - Unique certificate number for this scenario.
+   * @param number - Unique licence number for this scenario.
    * @returns One-time holder handoff details.
    * @throws Database, validation or fixture-trust errors.
    */
@@ -180,12 +180,12 @@ test('pre-collection decisions apply locally and reach the record at collection,
       credential_type: prefix,
       claims: { licenceNumber: number },
     });
-    certificates.push(offer.licence_id);
+    licences.push(offer.licence_id);
     return offer;
   }
   /** Exchange the real PIN (tx_code) and prove the holder key for a fresh c_nonce.
    * @param offer - Holder offer returned by registration.
-   * @returns A bearer token and proof bound to that certificate.
+   * @returns A bearer token and proof bound to that licence.
    * @throws Assertion, JWT signing, database or token-exchange errors.
    */
   async function handoff(offer) {
@@ -232,7 +232,7 @@ test('pre-collection decisions apply locally and reach the record at collection,
       contractFor: async () => '0x' + 'ab'.repeat(20),
       async advance(record) {
         deliveryCalls++;
-        assert.ok(records.has(record.credentialId), 'Only a collected certificate has a case.');
+        assert.ok(records.has(record.credentialId), 'Only a collected licence has a case.');
         if (loseResponse) throw new Error('Execution response lost');
         const existing = records.get(record.credentialId);
         if (existing)
@@ -265,8 +265,8 @@ test('pre-collection decisions apply locally and reach the record at collection,
     true,
   );
   await deliver();
-  assert.equal(deliveryCalls, 0, 'An uncollected certificate has no record to propose for.');
-  assert.equal(records.size, 0, 'A decision must not publish an uncollected certificate record.');
+  assert.equal(deliveryCalls, 0, 'An uncollected licence has no record to propose for.');
+  assert.equal(records.size, 0, 'A decision must not publish an uncollected licence record.');
   const issued = await handoff(pending);
   const collected = await issuer.redemption.redeem(issued.token, issued.input);
   assert.equal(collected.status, 200);
@@ -387,7 +387,7 @@ test('pre-collection decisions apply locally and reach the record at collection,
   const applied = await approvals.find((response) => response.ok)!.json();
   assert.deepEqual([applied.applied, applied.awaiting, applied.state], [true, null, 'suspended']);
   const page = await (
-    await fetch(api + '/registry/certificates/?q=LOCAL-DECISION', {
+    await fetch(api + '/registry/licences/?q=LOCAL-DECISION', {
       headers: { authorization: 'Bearer ' + bearer },
     })
   ).json();

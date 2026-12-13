@@ -11,7 +11,7 @@ import { developmentWalletDid } from '../server/accreditation/development-wallet
 import { registrySchema } from '../server/schemas/registry-schemas.ts';
 import { developmentSchemaDocument } from '../scripts/development-schema.ts';
 
-/** Every attribute of the certificate schema the development Support Office registers. */
+/** Every attribute of the licence schema the development Support Office registers. */
 const schemaAttributes = registrySchema('development', developmentSchemaDocument).fields.length;
 
 if (process.env.ATEST_INSTALLATION_TEST !== 'isolated')
@@ -100,8 +100,8 @@ try {
       required: true,
       default: '',
       organization: false,
-      section: 'certificate',
-      label: { sk: 'Číslo osvedčenia', en: 'Licence number' },
+      section: 'licence',
+      label: { sk: 'Číslo licencie', en: 'Licence number' },
       hint: { sk: '', en: '' },
     },
   ];
@@ -125,14 +125,14 @@ try {
     assert.equal(
       schema.versions[0].fields.length,
       schemaAttributes,
-      'Ordinary bootstrap must restore the complete certificate form.',
+      'Ordinary bootstrap must restore the complete licence form.',
     );
   if (seeded) {
     for (const [username, role, governance] of [
       ['alice', 'plr_issuer', 'A'],
       ['bob', 'plr_status_manager', 'B'],
       ['supervisor', 'plr_rtao', ''],
-      ['mirri', 'plr_tao', ''],
+      ['tao', 'plr_tao', ''],
     ]) {
       const session = await wallet.authenticateOrganization(username, password);
       const profile = await wallet.fetchOrganizationAccount(session.access);
@@ -140,7 +140,7 @@ try {
       if (governance) assert.ok(profile.governance_roles.includes(governance));
       if (username === 'alice')
         assert.equal(
-          (await wallet.fetchCertificateScheme(session.access)).schemas[0].fields.length,
+          (await wallet.fetchLicenceScheme(session.access)).schemas[0].fields.length,
           schemaAttributes,
         );
     }
@@ -174,8 +174,8 @@ try {
   const tao = await wallet.authenticateOrganization(taoName, password);
   // A licence gets its record once its TI is set up on the governance contract, which belongs to
   // the TAO it was deployed for: the seeded TAO. A new TAO's TIs issue, but get no record.
-  const accreditor = seeded ? await wallet.authenticateOrganization('mirri', password) : tao;
-  organizationWallet('register', tiWallet, seeded ? 'mirri' : taoName);
+  const accreditor = seeded ? await wallet.authenticateOrganization('tao', password) : tao;
+  organizationWallet('register', tiWallet, seeded ? 'tao' : taoName);
   const tiSelection = await api(
     '/registry/trust-chain/select/',
     accreditor.access,
@@ -197,7 +197,7 @@ try {
   const ti = await wallet.authenticateOrganization(tiName, password);
   const profile = await wallet.fetchOrganizationAccount(ti.access);
   assert.ok(profile.roles.includes('plr_issuer'));
-  const schemes = await wallet.fetchCertificateScheme(ti.access);
+  const schemes = await wallet.fetchLicenceScheme(ti.access);
   assert.equal(schemes.schemas[0].credential_type, type);
   const catalog = await api('/registry/schema-names/');
   assert.ok(JSON.stringify(catalog).includes(type));
@@ -206,7 +206,7 @@ try {
   // Issuance waits until the TI is an issuer; its wallet stored its accreditation above. A
   // refused offer creates nothing, so asking again is safe.
   const createOffer = () =>
-    wallet.createCertificateOffer(
+    wallet.createLicenceOffer(
       ti.access,
       'Installation holder',
       {

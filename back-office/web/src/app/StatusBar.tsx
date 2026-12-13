@@ -3,7 +3,7 @@
 // the MIT License (see LICENSE).
 
 import { useEffect, useRef, useState } from 'react';
-import { LEDGER_NAME, ledgerInfo } from '../blockchain/governance.ts';
+import { LEDGER_NAME, explorerUrl, ledgerInfo, registryOf } from '../blockchain/governance.ts';
 import { t } from '../shared/i18n/index.ts';
 import Icon from '../shared/ui/Icon.tsx';
 import TextInput from '../shared/ui/TextInput.tsx';
@@ -41,7 +41,9 @@ async function copyText(value: string) {
 }
 
 /**
- * Poll ledger availability and display the configured or operator-selected contract.
+ * Poll ledger availability and display the configured or operator-selected governance contract
+ * and the licence registry it decides in: links to the ledger's explorer where there is one,
+ * otherwise their addresses to copy.
  * @param options - Existing component inputs: {contract, onContract}.
  * @returns The rendered React content.
  */
@@ -49,6 +51,7 @@ export default function StatusBar(options) {
   const { contract, onContract } = options;
 
   const [ledger, setLedger] = useState(null);
+  const [registry, setRegistry] = useState('');
   const [editing, setEditing] = useState(false);
   const [copyState, setCopyState] = useState('');
   const copyTimer = useRef(0);
@@ -78,15 +81,29 @@ export default function StatusBar(options) {
     [],
   );
 
+  // The licence registry the contract executes its decisions in, as the contract names it.
+  useEffect(() => {
+    let alive = true;
+    setRegistry('');
+    if (contract)
+      registryOf(contract)
+        .then((address) => alive && setRegistry(address))
+        .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [contract]);
+
   /**
-   * Copy the configured contract and expose a short accessible confirmation.
+   * Copy a contract address and expose a short accessible confirmation.
+   * @param address - The address to copy.
    * @returns No value; copy completion updates the local confirmation state.
    */
-  async function copyContract() {
-    if (!contract) return;
+  async function copyContract(address: string) {
+    if (!address) return;
     window.clearTimeout(copyTimer.current);
     try {
-      await copyText(contract);
+      await copyText(address);
       setCopyState('copied');
     } catch {
       setCopyState('failed');
@@ -146,16 +163,46 @@ export default function StatusBar(options) {
         </div>
       ) : contract ? (
         <div className="contract-actions">
-          <button
-            className="contract-copy"
-            type="button"
-            title={`${t('Kopírovať adresu kontraktu')}: ${contract}`}
-            aria-label={t('Kopírovať adresu kontraktu')}
-            onClick={copyContract}
-          >
-            <span className="mono trunc">{contract}</span>
-            <Icon name={copyState === 'copied' ? 'check' : 'copy'} size={16} />
-          </button>
+          {[
+            {
+              address: contract,
+              label: t('Kontrakt riadenia'),
+              copy: t('Kopírovať adresu kontraktu'),
+            },
+            {
+              address: registry,
+              label: t('Register licencií'),
+              copy: t('Kopírovať adresu registra licencií'),
+            },
+          ]
+            .filter((item) => item.address)
+            .map((item) =>
+              explorerUrl(item.address) ? (
+                <a
+                  key={item.address}
+                  className="contract-copy contract-link"
+                  href={explorerUrl(item.address)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`${t('Otvoriť v prieskumníkovi blokov')}: ${item.address}`}
+                >
+                  <span className="trunc">{item.label}</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <button
+                  key={item.address}
+                  className="contract-copy"
+                  type="button"
+                  title={`${item.copy}: ${item.address}`}
+                  aria-label={item.copy}
+                  onClick={() => copyContract(item.address)}
+                >
+                  <span className="mono trunc">{item.address}</span>
+                  <Icon name={copyState === 'copied' ? 'check' : 'copy'} size={16} />
+                </button>
+              ),
+            )}
         </div>
       ) : onContract ? (
         <button className="contract-empty" type="button" onClick={() => setEditing(true)}>

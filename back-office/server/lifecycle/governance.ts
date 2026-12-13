@@ -19,32 +19,32 @@ export class GovernanceUnavailable extends Error {
 
 /**
  * A case that cannot go to the ledger yet and is not failing: a reinstatement waits until the
- * suspension it lifts is confirmed on the certificate registry. Decisions on one certificate
+ * suspension it lifts is confirmed on the licence registry. Decisions on one licence
  * reach the ledger in order, since the contract refuses an action that would not change the
  * standing.
  */
 export class GovernanceWaiting extends Error {}
 
 /**
- * A case the certificate's standing has moved past before it was proposed: a suspension of a
- * certificate already suspended (by an emergency suspension), or any action on a revoked one. It
+ * A case the licence's standing has moved past before it was proposed: a suspension of a
+ * licence already suspended (by an emergency suspension), or any action on a revoked one. It
  * is done, not failed, and is not retried.
  */
 export class GovernanceOvertaken extends Error {
   readonly standing: bigint;
   /**
    * Describe the standing that overtook the case.
-   * @param standing - The certificate's standing on the registry.
+   * @param standing - The licence's standing on the registry.
    */
   constructor(standing: bigint) {
-    super('The certificate standing already moved past this decision.');
+    super('The licence standing already moved past this decision.');
     this.standing = standing;
   }
 }
 
 /**
- * A case whose certificate has another proposal open on the contract, which takes one per
- * certificate: opened outside the back-office, or by a key that should not have. The case waits
+ * A case whose licence has another proposal open on the contract, which takes one per
+ * licence: opened outside the back-office, or by a key that should not have. The case waits
  * until that one is executed, vetoed, closed or expires.
  */
 export class GovernanceBlocked extends GovernanceWaiting {
@@ -58,7 +58,7 @@ export class GovernanceBlocked extends GovernanceWaiting {
    * @param action - What it would do.
    */
   constructor(proposalId: string, proposer: string, action: string) {
-    super('A different proposal is already open for this certificate.');
+    super('A different proposal is already open for this licence.');
     this.proposalId = proposalId;
     this.proposer = proposer;
     this.action = action;
@@ -70,11 +70,11 @@ const VALID = 1n;
 const SUSPENDED = 2n;
 
 /**
- * Whether an action changes a certificate of a standing, as the contract's `PolicyRules.changes`
+ * Whether an action changes a licence of a standing, as the contract's `PolicyRules.changes`
  * asks: a suspension only of a valid one, a reinstatement only of a suspended one, a revocation of
  * either.
  * @param action - The case's action.
- * @param standing - The certificate's standing on the registry.
+ * @param standing - The licence's standing on the registry.
  * @returns Whether the contract accepts the action now.
  */
 export function actionFits(action: keyof typeof actions, standing: bigint) {
@@ -91,16 +91,16 @@ const [, proposed, approved, executed, cancelled, expired] = states.map((_, inde
 );
 /** Observed lifecycle state of a governance contract proposal. */
 export type GovernanceState = (typeof states)[number];
-/** Certificate/reason bindings for one approved governance decision. */
+/** Licence/reason bindings for one approved governance decision. */
 export interface GovernanceCase {
   action: keyof typeof actions;
   reasonHash: string;
   onchainId: string | null;
-  /** The certificate's record key on the certificate registry. */
+  /** The licence's record key on the licence registry. */
   statusKey: string;
   credentialId: string;
   issuerDid: string;
-  /** The issuing organization: the pair of its TAO recorded the certificate. */
+  /** The issuing organization: the pair of its TAO recorded the licence. */
   organizationId?: string;
   /** SHA-256 of the collected credential's JWT, as its record holds it. */
   credentialHash: string;
@@ -116,7 +116,7 @@ export interface GovernanceProgress {
   /** The end of its lifetime (0: none); `state` is authoritative, it may end sooner. */
   expiresAt?: number;
   approverSigned?: boolean;
-  /** An EXPIRED proposal the certificate's standing moved past, rather than one that lapsed. */
+  /** An EXPIRED proposal the licence's standing moved past, rather than one that lapsed. */
   overtaken?: boolean;
 }
 
@@ -126,7 +126,7 @@ export interface GovernanceActions {
   /**
    * The governance contract a TI's cases go to: its TAO's.
    * @param issuerDid - The TI.
-   * @param organizationId - The organization the certificate was issued by, which tells the TAO
+   * @param organizationId - The organization the licence was issued by, which tells the TAO
    * it was issued under when another TAO has taken the TI over since.
    * @returns The contract's address.
    */
@@ -154,12 +154,12 @@ const registryAbi = [
 /**
  * Create governance delivery with exact proposal reconciliation after lost responses.
  *
- * @param options - Chain, governance and certificate registry addresses, read provider, the
+ * @param options - Chain, governance and licence registry addresses, read provider, the
  * issuing TI's A (proposer) and B (approver) signers, deployment block and confirmation depth.
  * @returns The deployment identity and advance/withdraw operations.
  * @throws Error for invalid chain, block or confirmation configuration.
- * @remarks Each TI decides its own certificates with its own keys (one contract for every TI of
- * a TAO), so the signers are resolved per case from the certificate's issuer.
+ * @remarks Each TI decides its own licences with its own keys (one contract for every TI of
+ * a TAO), so the signers are resolved per case from the licence's issuer.
  */
 export function governanceActions(options: {
   chainId: number;
@@ -190,7 +190,7 @@ export function governanceActions(options: {
    * Compare a proposal tuple with its immutable approved bindings.
    *
    * @param view - Contract proposal tuple.
-   * @param proposal - Expected action, TI, certificate key and reason hash.
+   * @param proposal - Expected action, TI, licence key and reason hash.
    * @returns Whether all approved bindings match.
    */
   function matches(view: Result, proposal: GovernanceCase) {
@@ -224,7 +224,7 @@ export function governanceActions(options: {
    * @param proposal - Expected immutable governance case.
    * @param rejectOtherOpen - Whether another open proposal should cause refusal.
    * @returns The matching ID, or undefined when no matching creation is observed.
-   * @throws GovernanceBlocked for another proposal open on the certificate; Error for ambiguous
+   * @throws GovernanceBlocked for another proposal open on the licence; Error for ambiguous
    * matches; RPC errors.
    */
   async function locate(proposal: GovernanceCase, rejectOtherOpen = true) {
@@ -380,28 +380,27 @@ export function governanceActions(options: {
     /**
      * Propose, independently sign and execute a case as contract rules permit.
      *
-     * @param proposal - Approved case with immutable certificate and reason bindings.
+     * @param proposal - Approved case with immutable licence and reason bindings.
      * @returns The reconciled confirmed proposal state; a running timelock leaves it approved.
      * @throws GovernanceWaiting for a reinstatement whose suspension is not on the registry yet;
-     * GovernanceBlocked while another proposal is open on the certificate; GovernanceOvertaken for
+     * GovernanceBlocked while another proposal is open on the licence; GovernanceOvertaken for
      * a case the standing moved past before it was proposed; Error for wrong chain/signers, a
      * missing or mismatched record or insufficient confirmations; signer/RPC errors.
-     * @remarks A proposal names a recorded certificate: until the collected certificate's record
-     * is confirmed on the certificate registry, the case waits. The contract accepts only an
-     * action that changes the standing, so decisions on one certificate reach it in order.
+     * @remarks A proposal names a recorded licence: until the collected licence's record
+     * is confirmed on the licence registry, the case waits. The contract accepts only an
+     * action that changes the standing, so decisions on one licence reach it in order.
      */
     async advance(proposal) {
       if ((await provider.getNetwork()).chainId !== BigInt(chainId))
         throw new Error('Governance chain does not match.');
 
-      const certificate = await registry.certificateStatus(proposal.statusKey);
-      if (certificate.standing === 0n)
-        throw new Error('The certificate record is awaiting registration.');
+      const licence = await registry.certificateStatus(proposal.statusKey);
+      if (licence.standing === 0n) throw new Error('The licence record is awaiting registration.');
       if (
-        certificate.issuerDid !== proposal.issuerDid ||
-        certificate.credentialHash.toLowerCase() !== proposal.credentialHash.toLowerCase()
+        licence.issuerDid !== proposal.issuerDid ||
+        licence.credentialHash.toLowerCase() !== proposal.credentialHash.toLowerCase()
       ) {
-        throw new Error('The certificate record does not match the approved case.');
+        throw new Error('The licence record does not match the approved case.');
       }
       const { proposer, approver } = await signersFor(proposal.issuerDid);
       const primary = new Contract(contract, governanceAbi, proposer);
@@ -409,13 +408,13 @@ export function governanceActions(options: {
       let id = await locate(proposal);
       if (!id && proposal.phase && proposal.phase !== 'propose')
         throw new Error('The proposing transaction is awaiting reconciliation.');
-      if (!id && !actionFits(proposal.action, certificate.standing)) {
+      if (!id && !actionFits(proposal.action, licence.standing)) {
         // A reinstatement that reached the ledger before its suspension waits for it.
-        if (proposal.action === 'reinstate' && certificate.standing === VALID)
+        if (proposal.action === 'reinstate' && licence.standing === VALID)
           throw new GovernanceWaiting(
-            'The reinstatement waits until its suspension is confirmed on the certificate registry.',
+            'The reinstatement waits until its suspension is confirmed on the licence registry.',
           );
-        throw new GovernanceOvertaken(certificate.standing);
+        throw new GovernanceOvertaken(licence.standing);
       }
       if (!id) {
         try {

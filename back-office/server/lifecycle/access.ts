@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg';
 import { IssuanceError } from '../issuance/claims.ts';
 
 // Aliases are shared by the registry and proposal queries. $1 is the operator.
-export const certificateOrganizations = `
+export const licenceOrganizations = `
   JOIN accredited_organizations ti ON ti.id = c.issuer_id
   JOIN accredited_organizations tao ON tao.id = ti.parent_id
   JOIN accredited_organizations root ON root.id = tao.parent_id
@@ -27,7 +27,7 @@ const currentStatusManager = `
 
 export const statusManagerAccess = `EXISTS (SELECT 1 ${currentStatusManager})`;
 
-export const certificateReaderAccess = `
+export const licenceReaderAccess = `
   EXISTS (
     SELECT 1 ${operatorContext}
     WHERE ${activeOperator} AND (
@@ -64,7 +64,7 @@ export const observedStanding = `
 /**
  * Select the authoritative decision standing for the configured lifecycle mode.
  * @param governanceEnabled - Captured execution mode; admission is independent of this mode.
- * @returns The committed local state using certificate alias c.
+ * @returns The committed local state using licence alias c.
  * @remarks lifecycle decisions remain available during ledger outages. Contract
  * execution and verification independently read the ledger; this is not proof of execution.
  */
@@ -131,9 +131,9 @@ export async function lockIssuerChain(client: PoolClient, issuerId: string) {
  *
  * @param client - Connection participating in the caller's transaction.
  * @param actor - Current operator account ID.
- * @param issuerId - Certificate issuer whose hierarchy is locked before authorization.
- * @returns Completion when a TI acts on its own certificate, a TAO on a selected TI,
- * or a RootTAO on any certificate, with the matching current role.
+ * @param issuerId - Licence issuer whose hierarchy is locked before authorization.
+ * @returns Completion when a TI acts on its own licence, a TAO on a selected TI,
+ * or a RootTAO on any licence, with the matching current role.
  * @throws IssuanceError for missing hierarchy or organization authority; database errors.
  * @remarks An ordinary status-manager role without an organization grants no emergency power.
  */
@@ -152,16 +152,16 @@ export async function lockEmergencyAuthority(client: PoolClient, actor: number, 
     throw new IssuanceError(
       403,
       'NotYours',
-      'Only the TI that issued this certificate, the TAO that selected that TI, or the RootTAO suspends it at once.',
+      'Only the TI that issued this licence, the TAO that selected that TI, or the RootTAO suspends it at once.',
     );
 }
 
 /**
- * Lock the certificate hierarchy and its operator's registry-wide lifecycle authority.
+ * Lock the licence hierarchy and its operator's registry-wide lifecycle authority.
  *
  * @param client - Connection participating in the caller's transaction.
  * @param actor - Current operator account ID.
- * @param issuerId - Certificate issuer whose hierarchy is locked before the operation.
+ * @param issuerId - Licence issuer whose hierarchy is locked before the operation.
  * @returns Completion when the active, nonrevoked operator holds the status-manager role.
  * @throws IssuanceError for missing hierarchy, inactive/revoked actor or missing role;
  * database errors.

@@ -2,10 +2,13 @@
 // server on a TCP socket of the phone's, for the one verifier the QR code is
 // shown to. One request per connection, a body of at most 256 KiB, and the
 // server goes away with the exchange - answered, declined or out of time.
+// The same exchange is opened at the back-office's relay too (relay.ts), for a
+// verifier that cannot reach the phone on the Wi-Fi.
 import TcpSocket from 'react-native-tcp-socket'
 import * as Network from 'expo-network'
 import { ExchangeState, HolderExchange, HttpAnswer, Query } from './session'
 import { DECISION_TTL_MS, EXCHANGE_TTL_MS } from './protocol'
+import { RelayChannel, openRelay } from './relay'
 
 const MAX_REQUEST_BYTES = 256 * 1024
 const REASONS: Record<number, string> = {
@@ -58,56 +61,33 @@ export type OpenExchange = {
 
 /**
  * Open an exchange: a server on an unused port of the phone's Wi-Fi address,
- * and the invitation for the QR code. `onRequest` is called with the
- * verifier's request, `onFinished` when the exchange is over.
+ * and the same exchange at the back-office's relay, at once; the invitation
+ * for the QR code names both. `onRequest` is called with the verifier's
+ * request, `onFinished` when the exchange is over. Throws NoWifiAddress when
+ * the phone is on no Wi-Fi and the relay cannot be reached either.
  */
 export const openExchange = async (listeners: {
   onRequest: (query: Query) => void
   onFinished: (state: ExchangeState) => void
 }): Promise<OpenExchange> => {
   const address = await Network.getIpAddressAsync().catch(() => '')
-  if (!address || address === '0.0.0.0' || address.startsWith('127.')) throw new NoWifiAddress('No Wi-Fi address')
+  const onWifi = Boolean(address) && address !== '0.0.0.0' && !address.startsWith('127.')
 
   let server: ReturnType<typeof TcpSocket.createServer> | undefined
+  let relay: RelayChannel | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
-  // Made once the port is known; nobody can connect before the QR code shows it.
-  let session: HolderExchange | undefined
   const close = () => {
     if (timer) clearTimeout(timer)
     timer = undefined
+    relay?.close()
     const closing = server
     server = undefined
     // A moment, so the last answer reaches the verifier before the socket goes.
     if (closing) setTimeout(() => closing.close(), 500)
   }
 
-  const port = await new Promise<number>((resolve, reject) => {
-    server = TcpSocket.createServer((socket) => {
-      let raw = Buffer.alloc(0)
-      socket.on('data', (chunk) => {
-        raw = Buffer.concat([raw, Buffer.from(chunk as any)] as any)
-        if (raw.length > MAX_REQUEST_BYTES) {
-          socket.end(formatResponse({ status: 413, body: { error: 'too_large' } }))
-          return
-        }
-        const request = parseRequest(raw)
-        if (!request) return
-        const answer = session
-          ? session.handle(request.method, request.path, request.headers, request.body)
-          : { status: 410, body: { error: 'closed' } }
-        socket.end(formatResponse(answer))
-      })
-      socket.on('error', () => socket.destroy())
-    })
-    server.on('error', reject)
-    server.listen({ port: 0, host: '0.0.0.0' }, () => {
-      const bound = server?.address()
-      if (bound && typeof bound === 'object' && bound.port) resolve(bound.port)
-      else reject(new Error('The exchange could not listen'))
-    })
-  })
-
-  const opened = new HolderExchange(`http://${address}:${port}`, {
+  // Nobody can connect before the QR code shows where.
+  const opened: HolderExchange = new HolderExchange(undefined, {
     // The holder's decision window starts with the request.
     onRequest: (query) => {
       if (timer) clearTimeout(timer)
@@ -119,7 +99,46 @@ export const openExchange = async (listeners: {
       listeners.onFinished(state)
     },
   })
-  session = opened
+
+  const listening = !onWifi
+    ? Promise.resolve(undefined)
+    : new Promise<number>((resolve, reject) => {
+        server = TcpSocket.createServer((socket) => {
+          let raw = Buffer.alloc(0)
+          socket.on('data', (chunk) => {
+            raw = Buffer.concat([raw, Buffer.from(chunk as any)] as any)
+            if (raw.length > MAX_REQUEST_BYTES) {
+              socket.end(formatResponse({ status: 413, body: { error: 'too_large' } }))
+              return
+            }
+            const request = parseRequest(raw)
+            if (!request) return
+            socket.end(formatResponse(opened.handle(request.method, request.path, request.headers, request.body)))
+          })
+          socket.on('error', () => socket.destroy())
+        })
+        server.on('error', reject)
+        server.listen({ port: 0, host: '0.0.0.0' }, () => {
+          const bound = server?.address()
+          if (bound && typeof bound === 'object' && bound.port) resolve(bound.port)
+          else reject(new Error('The exchange could not listen'))
+        })
+      })
+  const [listened, relayed] = await Promise.all([
+    listening.then(
+      (port) => ({ port, error: undefined as unknown }),
+      (error) => ({ port: undefined, error }),
+    ),
+    openRelay(opened).catch(() => undefined),
+  ])
+  if (listened.port) opened.origin = `http://${address}:${listened.port}`
+  relay = relayed
+  if (relayed) opened.relayUrl = relayed.url
+  if (!opened.origin && !opened.relayUrl) {
+    close()
+    throw listened.error ?? new NoWifiAddress('No Wi-Fi address, and the relay cannot be reached')
+  }
+
   timer = setTimeout(() => opened.close(), EXCHANGE_TTL_MS + 1000)
   return {
     exchange: opened,

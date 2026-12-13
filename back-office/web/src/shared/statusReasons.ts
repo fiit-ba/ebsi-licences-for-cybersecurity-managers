@@ -53,7 +53,7 @@ export function reasonLabel(code) {
       key_compromise: t('kompromitácia kľúča alebo peňaženky držiteľa'),
       holder_request: t('na žiadosť držiteľa'),
       issued_in_error: t('chyba pri vydaní'),
-      superseded: t('nahradený novým certifikátom'),
+      superseded: t('nahradená novou licenciou'),
       conditions_not_met: t('držiteľ prestal spĺňať podmienky'),
       supervisory_decision: t('rozhodnutie orgánu dohľadu'),
       under_investigation: t('prebieha prešetrovanie'),

@@ -78,7 +78,7 @@ describe('uploading the backup', () => {
 })
 
 describe('restoring the backup', () => {
-  it('brings the certificates back and keeps what the wallet holds', async () => {
+  it('brings the licences back and keeps what the wallet holds', async () => {
     await markRestoring()
     ;(axios.get as jest.Mock).mockResolvedValue(
       remote({ credentials: [{ id: 'urn:uuid:backed-up' }], presentations: [{ id: 'vp-1' }], actionLogs: [] }),

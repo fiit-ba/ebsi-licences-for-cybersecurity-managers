@@ -75,7 +75,7 @@ export interface CredentialVerifierOptions {
     type: string,
     options: { reference: string; schemaId: string },
   ): Promise<unknown>;
-  /** One certificate registry, the only one this verifier reads. */
+  /** One licence registry, the only one this verifier reads. */
   ledger: {
     chainId: number;
     contract: string;
@@ -83,7 +83,7 @@ export interface CredentialVerifierOptions {
   };
   ledgerStatusSchema?: string;
   isIssuerRevoked?: (issuer: string) => Promise<boolean>;
-  isCertificateSuspended?: (issuer: string, credentialId: string) => Promise<boolean>;
+  isLicenceSuspended?: (issuer: string, credentialId: string) => Promise<boolean>;
   validateSchemas?: (
     credential: CredentialDocument,
     references: CredentialReference[],
@@ -111,10 +111,10 @@ export type VerifyPresentation = (
 ) => Promise<Omit<VerifiedCredential, 'subject'>[]>;
 
 /**
- * The certificate registries a verifier reads: one per TAO, each trusted only once the chain
+ * The licence registries a verifier reads: one per TAO, each trusted only once the chain
  * shows it is a genuine registry of the TAO that accredited the issuing TI.
  */
-export interface CertificateRegistries {
+export interface LicenceRegistries {
   chainId: number;
   /**
    * Check a registry a credential names.
@@ -126,7 +126,7 @@ export interface CertificateRegistries {
   trust(contract: string, taoDid: string): Promise<void>;
   /**
    * Read a record.
-   * @param contract - A registry {@link CertificateRegistries.trust} accepted.
+   * @param contract - A registry {@link LicenceRegistries.trust} accepted.
    * @param statusKey - The record's key.
    * @returns The record; standing 0 when there is none.
    */

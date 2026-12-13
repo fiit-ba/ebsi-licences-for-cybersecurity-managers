@@ -34,7 +34,7 @@ const localeEN: typeof localeSK = {
   FIELDS_DESCRIPTION:
     'Choose what of the license you share. The verifier offers these options and sees only the attributes of the one you choose.',
   FIELDS_ALWAYS:
-    'Always shared: the license number, the issuer, the schema, the validity and a reference to the certificate registry - what the verifier checks the license by.',
+    'Always shared: the license number, the issuer, the schema, the validity and a reference to the license registry - what the verifier checks the license by.',
   OPTION_ALL: 'All the requested attributes ({{count}})',
   OPTION_REQUIRED: 'Only the required attributes ({{count}})',
   OPTION_OTHER: 'Option {{number}} ({{count}} attributes)',

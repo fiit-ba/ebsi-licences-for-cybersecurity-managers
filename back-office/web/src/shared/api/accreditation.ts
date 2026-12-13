@@ -65,7 +65,7 @@ export function setOrganizationLifespan(organizationId, change) {
  * @param organizationId - Selected organization identifier.
  * @param reason - Recorded revocation reason code.
  * @param note - Existing optional reason note.
- * @returns The existing revocation result and affected-certificate counts.
+ * @returns The existing revocation result and affected-licence counts.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
 export function revokeOrganization(organizationId, reason, note = '') {

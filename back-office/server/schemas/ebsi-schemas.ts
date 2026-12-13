@@ -20,7 +20,7 @@ export const ebsiSchemaIds = {
    * EBSI's type extension for a `termsOfUse` of type IssuanceCertificate, by its Core API v1 id:
    * the licence schema includes it by this id, and the legacy registry serves it under it too.
    */
-  issuanceCertificate: 'zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8',
+  issuanceTerms: 'zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8',
 } as const;
 
 /** The registry's JSON Schemas, copied from `/schemas` (scripts/sync-schemas.ts). */
@@ -49,7 +49,7 @@ export function ebsiSchemaCopies() {
       ebsiSchemaIds.attestation,
       ebsiSchemaIds.accreditation,
       ebsiSchemaIds.authorisation,
-      ebsiSchemaIds.issuanceCertificate,
+      ebsiSchemaIds.issuanceTerms,
     ].map((id) => ({ id, document: read(id) })),
     { id: ebsiSchemaIds.attestationHex, document: read(ebsiSchemaIds.attestation) },
   ];

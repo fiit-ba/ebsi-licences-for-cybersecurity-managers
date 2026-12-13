@@ -31,7 +31,7 @@ const localeSK = {
   // Verifying without the server: the holder's QR code (design decisions D33)
   OFFLINE_SCAN: 'Naskenovať QR kód držiteľa',
   OFFLINE_HINT:
-    'Bez servera: držiteľ ťukne na karte Licencie na Preukázať sa a ukáže QR kód. Telefóny sa spoja priamo cez Wi-Fi a licencia sa overí v registroch EBSI a v kontrakte.',
+    'Bez servera: držiteľ ťukne na karte Licencie na Preukázať sa a ukáže QR kód. Telefóny sa spoja priamo cez Wi-Fi, a ak sa nevidia, cez back-office, ktorý prenesie len šifrované správy. Licencia sa overí v registroch EBSI a v kontrakte.',
   OFFLINE_TITLE: 'Overenie bez servera',
   OFFLINE_VERIFIER_NAME: 'Overovateľ s aplikáciou {{brand}}',
   OFFLINE_ASKING: 'Žiada sa o licenciu…',
@@ -40,7 +40,7 @@ const localeSK = {
   OFFLINE_DECLINED: 'Držiteľ zdieľanie odmietol.',
   OFFLINE_EXPIRED: 'Výmena skončila bez odpovede. Požiadajte držiteľa o nový QR kód.',
   OFFLINE_FAILED:
-    'Telefón držiteľa sa nepodarilo kontaktovať. Oba telefóny musia byť v tej istej sieti Wi-Fi a QR kód držiteľa platí len 2 minúty.',
+    'Telefón držiteľa sa nepodarilo kontaktovať ani priamo, ani cez back-office. Skontrolujte, či sú oba telefóny online, a požiadajte držiteľa o nový QR kód – platí len 2 minúty.',
   OFFLINE_NOT_CONFIGURED:
     'Overenie bez servera nie je v tejto verzii nastavené: chýba adresa registrov EBSI alebo kontraktu.',
   OFFLINE_INVALID_QR: 'Tento QR kód nie je pozvánka na preukázanie licencie.',
@@ -48,12 +48,12 @@ const localeSK = {
   OFFLINE_SCAN_AGAIN: 'Naskenovať ďalší QR kód',
 
   // The answer
-  CERTIFICATE_N: 'Licencia {{n}} z {{count}}',
+  LICENCE_N: 'Licencia {{n}} z {{count}}',
   PRESENTED_DATA: 'Predložené údaje',
-  ATTRIBUTES_UNTIL: 'Údaje sa zobrazujú do {{time}}, potom sa zmažú (komponent 1.2).',
+  ATTRIBUTES_UNTIL: 'Údaje sa zobrazujú do {{time}}, potom sa zmažú.',
   ATTRIBUTES_BAD_SIGNATURE: 'Nezobrazujú sa — podpis neplatí, údaje nemožno pripísať vydavateľovi.',
   ATTRIBUTES_NOT_HOLDER: 'Nezobrazujú sa — licenciu nepredložil jej držiteľ.',
-  ATTRIBUTES_GONE: 'Už sa nezobrazujú — uchovávajú sa len krátko po overení (komponent 1.2).',
+  ATTRIBUTES_GONE: 'Už sa nezobrazujú — uchovávajú sa len krátko po overení.',
   ATTRIBUTES_WITHDRAWN:
     'Držiteľ {{date}} odvolal sprístupnenie údajov a tie sa vymazali. Výsledok a dôkazy k nemu zostávajú.',
   ATTRIBUTES_NOT_REACHED: 'Nezobrazujú sa — overenie sa k nim nedostalo.',
@@ -68,7 +68,7 @@ const localeSK = {
   ACCREDITED_AT_ISSUANCE_UNKNOWN: 'nezistený (licencia vydaná pred evidenciou TI)',
   ACCREDITATION_ENDED_SINCE:
     'Akreditácia TI odvtedy skončila ({{date}}); licencie vydané počas nej platia do konca svojej platnosti.',
-  // Revoked since (D24): the certificate is withdrawn
+  // Revoked since (D24): the licence is withdrawn
   ACCREDITATION_REVOKED: 'Akreditácia tohto TI bola odňatá {{date}} — licencie, ktoré vydal, sú stiahnuté.',
   ACCREDITATION_REVOKED_TAO:
     'Akreditácia TAO {{organization}}, ktorý tento TI vybral, bola odňatá {{date}} — licencie, ktoré TI vydal, sú stiahnuté.',

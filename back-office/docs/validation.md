@@ -26,7 +26,7 @@ named `atest_back_office_test`. Supply its `PGHOST`, `PGPORT`, `PGUSER`,
 audit to reuse a test database.
 
 The checks run on a development ledger: anvil with EBSI's registries, the
-certificate registry and its governance deployed by the contracts' own Foundry
+licence registry and its governance deployed by the contracts' own Foundry
 scripts, and the development EBSI service (`infra/ebsi-mock`) serving EBSI's Core
 API v1 over it. Install [Foundry](https://getfoundry.sh), run
 `forge soldeer install && forge build` in `contracts/` and `npm ci` in
@@ -81,14 +81,15 @@ npm run test:identity:web
 npm run test:organizations:web
 npm run test:issuance:web
 npm run test:verification:web
-VITE_LEDGER_CHAIN_ID=31337 npm run build:web
+npm run build:web
 npm run test:lifecycle:web
 npm run test:web
 ```
 
 `test:web` exercises console interactions with HTTP fixtures and real voting on the
 contracts, for a TI set up on the test ledger: its A and B keys, and the supervisory
-authority's development key as an external wallet signing as role C. It is separate from acceptance against an ordinary installation.
+authority's development key signing as role C through the back office, for the operator whose
+organization's DID is the cosigner. It is separate from acceptance against an ordinary installation.
 No command starts the user's browser or native Wallet application.
 
 ## Contract checks

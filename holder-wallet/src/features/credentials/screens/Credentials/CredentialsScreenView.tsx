@@ -6,7 +6,7 @@ import CredentialList from '@features/credentials/screens/Credentials/components
 import ButtonScanner from '@features/credentials/screens/Credentials/components/ButtonScanner'
 import StateWrapper from '@shared/components/wrappers/StateWrapper'
 import ButtonMailbox from '@features/credentials/components/ButtonMailbox'
-// Presenting a certificate phone to phone, without the server (D33).
+// Presenting a licence phone to phone, without the server (D33).
 import { Button } from 'react-native-paper'
 import { CredentialsScreenViewProps } from './screen.types'
 
@@ -29,7 +29,7 @@ const CredentialsScreenView = ({
       <StatusBar backgroundColor="transparent" barStyle="light-content" />
       {/*
           Primary actions live above the scrollable content: no absolute FAB,
-          no full-width footer, and no certificate content hidden underneath.
+          no full-width footer, and no licence content hidden underneath.
           Compact devices stack the actions instead of squeezing their labels. */}
       <CredentialStyled.ActionsContainer $stacked={stackActions}>
         <ButtonMailbox actionWidth={refreshActionWidth} onUpdated={reloadCredentials} />

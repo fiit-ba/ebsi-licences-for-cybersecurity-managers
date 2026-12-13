@@ -56,20 +56,14 @@ async function login(page: Page, suffix = 'ti') {
 }
 
 /**
- * Create a certificate with the organization Wallet's QR request.
+ * Create a licence with the organization Wallet's QR request.
  * @param page - Browser page.
  * @param token - TI access bearer.
- * @param number - Unique certificate number.
+ * @param number - Unique licence number.
  * @returns The actual credential handoff and server-generated QR.
  */
 async function walletIssue(page: Page, token: string, number: string): Promise<Offer> {
-  const scheme = await json(
-    page,
-    '/api-backend/registry/certificate-scheme/',
-    'GET',
-    undefined,
-    token,
-  );
+  const scheme = await json(page, '/api-backend/registry/licence-scheme/', 'GET', undefined, token);
   expect(scheme.status).toBe(200);
   const issued = await json(
     page,
@@ -92,7 +86,7 @@ async function walletIssue(page: Page, token: string, number: string): Promise<O
  * Follow offer and discovery URLs, then exchange the PIN as the transaction code, as the holder
  * Wallet does (OpenID4VCI 1.0).
  * @param page - Browser page.
- * @param handoff - Registered certificate's offer and separate PIN.
+ * @param handoff - Registered licence's offer and separate PIN.
  * @param pin - Candidate PIN, defaulting to the correct handoff secret.
  * @returns Discovery, offered credential and actual token response.
  */
@@ -243,7 +237,7 @@ test('Back Office form creates an offer; holder collects with metadata, PIN and 
   await page.getByRole('button', { name: 'Prihlásiť', exact: true }).click();
   await expect(page.locator('.sidebar')).toBeVisible();
   await page.getByLabel('Interná referencia držiteľa', { exact: true }).fill('browser-file');
-  await page.getByLabel('Číslo osvedčenia', { exact: true }).fill('BROWSER-FORM-1');
+  await page.getByLabel('Číslo licencie', { exact: true }).fill('BROWSER-FORM-1');
   await page.getByLabel('Meno držiteľa', { exact: true }).fill('Browser Holder');
   const response = page.waitForResponse(
     (response) =>
@@ -320,7 +314,7 @@ test('lost signing and ledger responses recover for the same holder without dupl
       .poll(async () => {
         const list = await json(
           page,
-          '/api-backend/registry/certificates/?q=' + encodeURIComponent('BROWSER-' + fault),
+          '/api-backend/registry/licences/?q=' + encodeURIComponent('BROWSER-' + fault),
           'GET',
           undefined,
           token,

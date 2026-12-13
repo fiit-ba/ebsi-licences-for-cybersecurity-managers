@@ -167,7 +167,7 @@ test('after a key rotation the watcher closes what the old key opened and propos
   const reopened = (
     await f.database.query(
       'SELECT * FROM licence_status_proposals WHERE licence_id=$1 AND closed_at IS NULL',
-      [f.certificate],
+      [f.licence],
     )
   ).rows[0];
   assert.equal(orphan.detail.reopened_case, reopened.id);
@@ -249,7 +249,7 @@ test('a follow-up revocation that is vetoed is told and can be opened again; one
   // A licence revoked before its record existed: revoked here, recorded suspended... and the
   // revocation that brings the record there, approved by two people.
   await f.database.query("UPDATE registered_licences SET local_standing='revoked' WHERE id=$1", [
-    f.certificate,
+    f.licence,
   ]);
   const reason = await storeReason(
     'other',
@@ -264,7 +264,7 @@ test('a follow-up revocation that is vetoed is told and can be opened again; one
        reason_salt, reason_hash, proposed_by, requires_governance, decision, decided_by, decided_at)
      VALUES ($1,'revoke','suspended',$2,$3,$4,$5,$6,true,'approved',$7,now()) RETURNING id`,
     [
-      f.certificate,
+      f.licence,
       reason.reason_code,
       reason.reason_note,
       reason.reason_salt,
@@ -403,7 +403,7 @@ test("a case the contract's quorum executes is in force without the second appro
   const standing = async () =>
     (
       await f.database.query('SELECT local_standing FROM registered_licences WHERE id=$1', [
-        f.certificate,
+        f.licence,
       ])
     ).rows[0].local_standing;
   const caseOf = async (id: string) =>

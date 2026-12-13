@@ -1,4 +1,4 @@
-import type { CertificateRegistries } from '../types.ts';
+import type { LicenceRegistries } from '../types.ts';
 import { UntrustedRegistry } from '../registry-trust.ts';
 import assert from 'node:assert/strict';
 import { randomUUID, createHash } from 'node:crypto';
@@ -6,11 +6,7 @@ import pg from 'pg';
 import { encodeBase58 } from 'ethers';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { mockFixture } from '../../issuance/fixtures/issuance.ts';
-import {
-  credentialHash,
-  issuanceProtection,
-  certificateStatusKey,
-} from '../../issuance/protection.ts';
+import { credentialHash, issuanceProtection, licenceStatusKey } from '../../issuance/protection.ts';
 import { postgresAccounts } from '../../identity/auth/accounts.ts';
 import { hashPassword } from '../../identity/auth/passwords.ts';
 import { operatorTokens } from '../../identity/auth/tokens.ts';
@@ -137,7 +133,7 @@ export async function verificationFixture(origin: string, prefix = 'stage4-' + r
     `CREATE TABLE ${table}(key text PRIMARY KEY, record jsonb, mode text NOT NULL DEFAULT '')`,
   );
   const contract = '0x' + 'ab'.repeat(20);
-  const ledger: CertificateRegistries = {
+  const ledger: LicenceRegistries = {
     chainId: 1337,
     /**
      * Accept only the fixture's one registry, as the TAO's.
@@ -322,8 +318,8 @@ export async function verificationFixture(origin: string, prefix = 'stage4-' + r
       .setProtectedHeader({ alg: 'ES256', typ: 'JWT', kid: oldKid })
       .sign(old.privateKey);
     const token = disclosures.length ? jwt + '~' + disclosures.join('~') + '~' : jwt;
-    const key = '0x' + certificateStatusKey(String(vc.issuer), String(vc.id)).toString('hex');
-    // What the certificate registry records at collection.
+    const key = '0x' + licenceStatusKey(String(vc.issuer), String(vc.id)).toString('hex');
+    // What the licence registry records at collection.
     const record = {
       standing: '1',
       issuerDid: did,

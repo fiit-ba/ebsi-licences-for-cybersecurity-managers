@@ -25,20 +25,6 @@ export function roleName(role) {
 export const tiKey = (item) => `${item.contract ?? ''}|${item.did}`;
 
 /**
- * Warn a cosigner whose key another cosigner's DID lists too: it signs in the role of the first.
- * @param listedBy - The cosigners whose DIDs list the voter's key, in the contract's order.
- * @param signedAs - The role the contract counted the signature in, once given.
- * @returns The warning with a leading space, or ''.
- */
-export function cosignerRoleWarning(listedBy, signedAs) {
-  if (listedBy.length < 2 || !signedAs) return '';
-  return t(
-    ' Pozor: podpis sa počíta v role {0}. Váš kľúč uvádzajú DID viacerých spolupodpisovateľov ({1}); podpisujte kľúčom, ktorý uvádza len vaše DID.',
-    [signedAs, listedBy.map((c) => `${c.role}: ${c.did}`).join(', ')],
-  );
-}
-
-/**
  * Resolve an existing status action to its localized label.
  * @param action - Existing lifecycle or rule-change action.
  * @returns The localized action label or its original unknown code.
@@ -73,9 +59,9 @@ export const OPEN = new Set(['PROPOSED', 'APPROVED']);
 export function doneMessage(kind) {
   return {
     sign: t('Podpis je na chaine.'),
-    execute: t('Návrh je vykonaný. Back-office teraz zmení stav certifikátu.'),
-    cancel: t('Návrh je vetovaný a uzavretý. Certifikát ostáva bez zmeny.'),
-    expire: t('Návrh je uvoľnený; certifikát je možné navrhnúť znova.'),
+    execute: t('Návrh je vykonaný. Back-office teraz zmení stav licencie.'),
+    cancel: t('Návrh je vetovaný a uzavretý. Licencia ostáva bez zmeny.'),
+    expire: t('Návrh je uvoľnený; licenciu je možné navrhnúť znova.'),
   }[kind];
 }
 
@@ -101,21 +87,6 @@ export function adminDoneMessage(kind, quorum = null) {
     cancel: t('Zmena pravidiel je vetovaná a uzavretá.'),
     expire: t('Skončená zmena pravidiel je na kontrakte uzavretá.'),
   }[kind];
-}
-
-/**
- * Where a wallet vote is, so a slow step does not look like a hang.
- * @param stage - Current simulation, confirmation or mining stage.
- * @returns The localized wallet stage or original unknown stage.
- */
-export function stageLabel(stage) {
-  return (
-    {
-      simulating: t('overuje sa, či kontrakt hlas prijme…'),
-      confirm: t('potvrďte transakciu v peňaženke…'),
-      mining: t('transakcia je odoslaná, čaká sa na zápis do bloku…'),
-    }[stage] ?? stage
-  );
 }
 
 /**
@@ -176,7 +147,7 @@ export const quorumHolds = (p, policy) =>
  */
 export function accreditationLossText(loss) {
   const left = t(
-    'Certifikáty TI sa tu už len pozastavujú a odnímajú, cez kvórum, časový zámok a veto ako doteraz. Zapísať či obnoviť certifikát, zmeniť pravidlá, kľúče ani spolupodpisovateľov nemožno.',
+    'Licencie TI sa tu už len pozastavujú a odnímajú, cez kvórum, časový zámok a veto ako doteraz. Zapísať či obnoviť licenciu, zmeniť pravidlá, kľúče ani spolupodpisovateľov nemožno.',
   );
   if (loss === 'tao')
     return (
@@ -266,7 +237,7 @@ export function loosensRule(change, info) {
 
 /**
  * Whether a proposal that reads EXPIRED ended before its lifetime did: overtaken by the
- * certificate's standing, by a later change of the same rule, by a change of the TI's cosigners or
+ * licence's standing, by a later change of the same rule, by a change of the TI's cosigners or
  * by its accreditation restored, rather than timed out.
  * @param p - Ledger proposal with its state and `expiresAt`.
  * @param now - Unix seconds now.
@@ -289,7 +260,7 @@ export function lifetimeNote(p, ttl, now = Date.now() / 1000) {
     return {
       text: t('ukončený pred lehotou'),
       title: t(
-        'Návrh skončil skôr, než mu uplynula lehota: certifikát už má iný stav, to isté pravidlo neskôr zmenila iná zmena, TAO zmenil spolupodpisovateľov alebo TI znova získala akreditáciu. Rozhodnúť treba znova, novým návrhom.',
+        'Návrh skončil skôr, než mu uplynula lehota: licencia už má iný stav, to isté pravidlo neskôr zmenila iná zmena, TAO zmenil spolupodpisovateľov alebo TI znova získala akreditáciu. Rozhodnúť treba znova, novým návrhom.',
       ),
     };
   if (!OPEN.has(p.state) || !p.expiresAt) return null;

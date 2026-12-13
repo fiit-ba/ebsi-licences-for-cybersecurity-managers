@@ -6,7 +6,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import {
   approveProposal,
   emergencySuspend,
-  listCertificates,
+  listLicences,
   listProposals,
   proposeChange,
   rejectProposal,
@@ -48,15 +48,15 @@ const PENDING_PREVIEW = 8;
 /** How many open cases the panel asks for; the back-office gives at most this many. */
 const CASES_LIMIT = 1000;
 
-/** How many certificates one page of the list holds, and the most one request may ask for. */
+/** How many licences one page of the list holds, and the most one request may ask for. */
 const PAGE = 100;
 const MAX_PAGE = 500;
 
-/** Visible lifecycle pages reconcile with phone-issued certificates at this cadence. */
+/** Visible lifecycle pages reconcile with phone-issued licences at this cadence. */
 const AUTO_REFRESH_MS = 3000;
 
-/** The columns of the certificate table, which a decision row spans. */
-const CERTIFICATE_COLUMNS = 6;
+/** The columns of the licence table, which a decision row spans. */
+const LICENCE_COLUMNS = 6;
 
 /**
  * Classify the existing service-unavailable refusals for the lifecycle fallback.
@@ -66,30 +66,30 @@ const CERTIFICATE_COLUMNS = 6;
 function isUnavailable(error) {
   return (
     error.status === 404 ||
-    /NotFoundException at \/registry\/certificates\/?/.test(error.message) ||
-    /\/registry\/certificates\/?/.test(error.message)
+    /NotFoundException at \/registry\/licences\/?/.test(error.message) ||
+    /\/registry\/licences\/?/.test(error.message)
   );
 }
 
 /**
- * Resolve the certificate lifecycle state to its existing localized display label.
- * @param state - Existing proposal, certificate or presentation state identifier.
+ * Resolve the licence lifecycle state to its existing localized display label.
+ * @param state - Existing proposal, licence or presentation state identifier.
  * @returns The localized state label or its original unknown value.
  */
 function stateLabel(state) {
   const labels = {
-    active: t('platný'),
-    suspended: t('pozastavený'),
-    revoked: t('odňatý'),
-    expired: t('exspirovaný'),
-    uncollected: t('nevyzdvihnutý'),
+    active: t('platná'),
+    suspended: t('pozastavená'),
+    revoked: t('odňatá'),
+    expired: t('exspirovaná'),
+    uncollected: t('nevyzdvihnutá'),
   };
   return labels[state] ?? state;
 }
 
 /**
  * Whom the operator may suspend at once (D25), as the back-office said it in
- * `registry/me`: a TI its own certificates, a TAO those of the TIs it
+ * `registry/me`: a TI its own licences, a TAO those of the TIs it
  * selected, the RootTAO any.
  * @param scope - Existing presentation or emergency-authorization scope.
  * @param managesStatus - Whether the operator holds ordinary status-management authority.
@@ -97,19 +97,18 @@ function stateLabel(state) {
  */
 function emergencyScopeHint(scope, managesStatus) {
   if (scope === 'own')
-    return t('Núdzovo pozastaviť môžete len certifikáty, ktoré vydala vaša organizácia.');
-  if (scope === 'selected')
-    return t('Núdzovo pozastaviť môžete certifikáty TI, ktoré ste vybrali.');
-  if (scope === 'all') return t('Núdzovo pozastaviť môžete ktorýkoľvek certifikát v registri.');
+    return t('Núdzovo pozastaviť môžete len licencie, ktoré vydala vaša organizácia.');
+  if (scope === 'selected') return t('Núdzovo pozastaviť môžete licencie TI, ktoré ste vybrali.');
+  if (scope === 'all') return t('Núdzovo pozastaviť môžete ktorúkoľvek licenciu v registri.');
   return managesStatus
     ? t(
-        'Núdzovo pozastavuje len TI, ktorá certifikát vydala, TAO, ktorý túto TI vybral, alebo RootTAO.',
+        'Núdzovo pozastavuje len TI, ktorá licenciu vydala, TAO, ktorý túto TI vybral, alebo RootTAO.',
       )
     : '';
 }
 
 /**
- * Render the existing per-certificate status, emergency and replacement-offer actions, the
+ * Render the existing per-licence status, emergency and replacement-offer actions, the
  * supervisory authority's requests to the TI, and the reopening of a vetoed ledger revocation.
  * @param options - Existing component inputs: {actions, busy, issues, managesStatus, supervises, onEmergency, onNewOffer, onPropose, onRequest, onReopenRevocation, row}.
  * @returns The rendered React content.
@@ -131,7 +130,7 @@ function RowActions(options) {
 
   const canChangeStatus = row.collected && !row.has_open_proposal;
   const transitionActions = managesStatus && canChangeStatus ? row.allowed_actions : [];
-  // The back-office says per certificate whether this account may (D25).
+  // The back-office says per licence whether this account may (D25).
   const canEmergency = row.can_emergency_suspend && canChangeStatus && row.state === 'active';
   const canReoffer = issues && !row.collected && row.effective_state === 'active';
 
@@ -140,7 +139,7 @@ function RowActions(options) {
       <span
         className="muted"
         title={t(
-          'Licencia bola odňatá pred vyzdvihnutím. Záznam v registri certifikátov začína ako pozastavený a odňatie prechádza kvórom a časovým zámkom kontraktu.',
+          'Licencia bola odňatá pred vyzdvihnutím. Záznam v registri licencií začína ako pozastavený a odňatie prechádza kvórom a časovým zámkom kontraktu.',
         )}
       >
         {t('odňatie čaká na ledger')}
@@ -153,7 +152,7 @@ function RowActions(options) {
         <span
           className="muted"
           title={t(
-            'Odňatie, ktoré na ledgeri nasleduje po odňatí pred vyzdvihnutím, bolo vetované. Záznam v registri certifikátov ostáva pozastavený, kým odňatie neprejde.',
+            'Odňatie, ktoré na ledgeri nasleduje po odňatí pred vyzdvihnutím, bolo vetované. Záznam v registri licencií ostáva pozastavený, kým odňatie neprejde.',
           )}
         >
           {t('odňatie na ledgeri zastavené')}
@@ -243,19 +242,11 @@ function RowActions(options) {
  * action may give - a suspension and a revocation must give one - and a note,
  * which "other" needs. Both stay in the back-office; the chain gets only their
  * salted commitment.
- * @param options - Existing component inputs: {action, actionLabel, busy, certificate, onCancel, onSubmit}.
+ * @param options - Existing component inputs: {action, actionLabel, busy, licence, onCancel, onSubmit}.
  * @returns The rendered React content.
  */
 function DecisionRow(options) {
-  const {
-    action,
-    actionLabel,
-    busy,
-    certificate,
-    onCancel,
-    onSubmit,
-    requesting = false,
-  } = options;
+  const { action, actionLabel, busy, licence, onCancel, onSubmit, requesting = false } = options;
 
   const reasons = REASONS_FOR[action];
   const [reason, setReason] = useState(action === 'emergency' ? 'key_compromise' : reasons[0]);
@@ -275,10 +266,10 @@ function DecisionRow(options) {
 
   return (
     <tr className="decision-row">
-      <td colSpan={CERTIFICATE_COLUMNS}>
+      <td colSpan={LICENCE_COLUMNS}>
         <form className="decision" onSubmit={submit}>
           <b>
-            {actionLabel} — {certificate}
+            {actionLabel} — {licence}
           </b>
           {requesting && (
             <p className="muted mt-1">
@@ -290,7 +281,7 @@ function DecisionRow(options) {
           {emergency && (
             <p className="muted mt-1">
               {t(
-                'Pozastavenie nastane hneď, na rozhodnutie jedného človeka (komponent 10.6) — pre nahlásené kompromitovanie kľúča. Je vratné; trvalé odňatie potom potrebuje riadne schválenie.',
+                'Pozastavenie nastane hneď, na rozhodnutie jedného človeka — pre nahlásené kompromitovanie kľúča. Je vratné; trvalé odňatie potom potrebuje riadne schválenie.',
               )}
             </p>
           )}
@@ -334,7 +325,7 @@ function DecisionRow(options) {
           </FormActions>
           <p className="footnote">
             {t(
-              'Dôvod a poznámka ostávajú v back-office. Na chain ide s návrhom len ich solený commitment — dôvod je tak pevne daný už pri otvorení návrhu a audítor ho vie overiť, no z ledgeru sa nedá vyčítať (komponent 10.3).',
+              'Dôvod a poznámka ostávajú v back-office. Na chain ide s návrhom len ich solený commitment — dôvod je tak pevne daný už pri otvorení návrhu a audítor ho vie overiť, no z ledgeru sa nedá vyčítať.',
             )}
           </p>
         </form>
@@ -344,17 +335,17 @@ function DecisionRow(options) {
 }
 
 /**
- * The certificate lifecycle (component 1.1), for whoever holds the role.
+ * The licence lifecycle (component 1.1), for whoever holds the role.
  *
  * A status manager proposes a change, and a *different* status manager
  * approves it (four-eyes, component 1) - the second panel lists what waits.
  * With the governance contract configured, an on-chain quorum comes on top
  * before any bit moves (component 10.5). Emergency suspension is the one
  * exception: one person, at once, for a compromised key (component 10.6) -
- * the TI that issued the certificate, the TAO that selected that TI, or the
+ * the TI that issued the licence, the TAO that selected that TI, or the
  * RootTAO (D25), which is why those two see this tab too.
  *
- * The rows offer only what the certificate's state and the operator's roles
+ * The rows offer only what the licence's state and the operator's roles
  * allow. The back-office decides either way; a button that cannot be pressed
  * is a better answer than an error after the fact.
  * @param options - Existing component inputs: {roles = [], emergencyScope = ''}.
@@ -373,7 +364,7 @@ export default function LifecycleTab(options) {
   const seesCases = managesStatus || roles.includes('plr_auditor');
   const scopeHint = emergencyScopeHint(emergencyScope, managesStatus);
 
-  // A page of the certificates at a time: the back-office searches and
+  // A page of the licences at a time: the back-office searches and
   // filters all of them, says how many match (`total`) and where the next
   // page starts, and counts the operator's whole scope by state (`summary`).
   const [rows, setRows] = useState(null);
@@ -391,14 +382,14 @@ export default function LifecycleTab(options) {
   const [searchDraft, setSearchDraft] = useState('');
   const [search, setSearch] = useState('');
   // The change being decided: {row, action}, the action one of the row's or
-  // 'emergency'. Its reason is chosen in a row under the certificate.
+  // 'emergency'. Its reason is chosen in a row under the licence.
   const [deciding, setDeciding] = useState(null);
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState(null);
   const [unavailable, setUnavailable] = useState(false);
   const [offer, setOffer] = useState(null);
   const [showAll, setShowAll] = useState(false);
-  // Certificates the back-office could not decrypt (KMS unreachable, or its
+  // Licences the back-office could not decrypt (KMS unreachable, or its
   // key lost): left out of the list, and said so rather than hidden.
   const [unreadable, setUnreadable] = useState(0);
   const mountedRef = useRef(false);
@@ -421,14 +412,14 @@ export default function LifecycleTab(options) {
   );
 
   /**
-   * Read the current certificate page and open lifecycle cases.
+   * Read the current licence page and open lifecycle cases.
    *
    * `keep` reloads as many rows as are on screen, so an automatic refresh or
    * action does not return the operator to the first page. Background failures
    * retain the last usable view and a monotonically increasing request number
    * prevents an older response from replacing a newer filter result.
    *
-   * @param keep - Number of currently visible certificate rows to retain.
+   * @param keep - Number of currently visible licence rows to retain.
    * @param options - Whether this is a non-disruptive automatic refresh.
    * @returns No value; fresh responses replace the visible lifecycle data.
    */
@@ -447,8 +438,8 @@ export default function LifecycleTab(options) {
         setUnavailable(false);
       }
       try {
-        const [certificates, open] = await Promise.all([
-          listCertificates({ ...filters(), limit: Math.min(Math.max(keep, PAGE), MAX_PAGE) }),
+        const [licences, open] = await Promise.all([
+          listLicences({ ...filters(), limit: Math.min(Math.max(keep, PAGE), MAX_PAGE) }),
           seesCases
             ? listProposals({ limit: CASES_LIMIT }).catch(() => ({ results: [] }))
             : { results: [] },
@@ -460,12 +451,12 @@ export default function LifecycleTab(options) {
           setError('');
         }
         setUnavailable(false);
-        visibleRowsRef.current = certificates.results.length;
-        setRows(certificates.results);
-        setTotal(certificates.total ?? certificates.results.length);
-        setNext(certificates.next ?? null);
-        setSummary(certificates.summary ?? null);
-        setUnreadable(certificates.unreadable || 0);
+        visibleRowsRef.current = licences.results.length;
+        setRows(licences.results);
+        setTotal(licences.total ?? licences.results.length);
+        setNext(licences.next ?? null);
+        setSummary(licences.summary ?? null);
+        setUnreadable(licences.unreadable || 0);
         setCases(open.results);
         setCasesTotal(open.total ?? open.results.length);
       } catch (e) {
@@ -517,7 +508,7 @@ export default function LifecycleTab(options) {
   }, [busy, load, loadingMore]);
 
   /**
-   * Append the next server-provided certificate page to the current filtered registry.
+   * Append the next server-provided licence page to the current filtered registry.
    * @returns No return value; the existing operation updates its owned state or storage.
    */
   async function loadMore() {
@@ -530,10 +521,10 @@ export default function LifecycleTab(options) {
     loadErrorRef.current = false;
     setError('');
     try {
-      const page = await listCertificates({ ...filters(), limit: PAGE, offset: next });
+      const page = await listLicences({ ...filters(), limit: PAGE, offset: next });
       if (!fresh()) return;
 
-      // A certificate issued meanwhile moves the rest down by one; it is
+      // A licence issued meanwhile moves the rest down by one; it is
       // already on screen, and shown once.
       setRows((current) => {
         const shown = new Set(current.map((row) => row.credential_id));
@@ -543,7 +534,7 @@ export default function LifecycleTab(options) {
       });
       setTotal(page.total ?? total);
       setNext(page.next ?? null);
-      // A search reads every certificate each time, a plain page only its own.
+      // A search reads every licence each time, a plain page only its own.
       setUnreadable((count) => (search ? 0 : count) + (page.unreadable || 0));
     } catch (e) {
       if (fresh()) {
@@ -612,15 +603,15 @@ export default function LifecycleTab(options) {
       () => approveProposal(item.proposal_id),
       (result) =>
         result.applied
-          ? t('Schválené a vykonané — certifikát je {0}.', [stateLabel(result.state)])
-          : t('Schválené. Zmena nastane, keď ju potvrdí kontrakt riadenia (komponent 10.5).'),
+          ? t('Schválené a vykonané — licencia je {0}.', [stateLabel(result.state)])
+          : t('Schválené. Zmena nastane, keď ju potvrdí kontrakt riadenia.'),
     );
 
   const reject = (item) =>
     run(
       `case:${item.proposal_id}`,
       () => rejectProposal(item.proposal_id),
-      () => t('Návrh je zamietnutý; certifikát ostáva bez zmeny.'),
+      () => t('Návrh je zamietnutý; licencia ostáva bez zmeny.'),
     );
 
   const askTi = (row, action, reasonCode, reasonNote) =>
@@ -655,12 +646,12 @@ export default function LifecycleTab(options) {
         setDeciding(null);
         return result;
       },
-      () => t('{0} je pozastavený.', [label(row)]),
+      () => t('Licencia {0} je pozastavená.', [label(row)]),
     );
 
   /**
-   * Request a replacement handoff for the selected uncollected certificate.
-   * @param row - Selected organization or certificate row returned by the existing API.
+   * Request a replacement handoff for the selected uncollected licence.
+   * @param row - Selected organization or licence row returned by the existing API.
    * @returns No return value; the existing operation updates its owned state or storage.
    */
   async function newOffer(row) {
@@ -697,7 +688,7 @@ export default function LifecycleTab(options) {
     setSearch('');
   }
 
-  // Counted by the back-office over every certificate the operator sees,
+  // Counted by the back-office over every licence the operator sees,
   // whatever the page and the filters.
   const stat = (key) => (summary ? summary[key] : '…');
   const shownCases = showAll ? cases : cases.slice(0, PENDING_PREVIEW);
@@ -706,7 +697,7 @@ export default function LifecycleTab(options) {
   return (
     <>
       <div className="stats">
-        <StatCard label={t('Certifikáty')} value={stat('all')} />
+        <StatCard label={t('Licencie')} value={stat('all')} />
         <StatCard label={t('Platné')} value={stat('valid')} tone="ok" />
         <StatCard label={t('Pozastavené')} value={stat('suspended')} tone="warn" />
         <StatCard label={t('Odňaté')} value={stat('revoked')} tone="danger" />
@@ -716,14 +707,14 @@ export default function LifecycleTab(options) {
       {cases.length > 0 && (
         <Panel
           hint={t(
-            'Schváliť môže len iný správca statusov než ten, kto zmenu navrhol (štvor-oký princíp, komponent 1).',
+            'Schváliť môže len iný správca statusov než ten, kto zmenu navrhol (štvor-oký princíp).',
           )}
           title={t('Čakajúce návrhy')}
         >
           <Table>
             <thead>
               <tr>
-                <th>{t('Certifikát')}</th>
+                <th>{t('Licencia')}</th>
                 <th>{t('Úkon')}</th>
                 <th>{t('Navrhol')}</th>
                 <th>{t('Dôvod')}</th>
@@ -755,7 +746,7 @@ export default function LifecycleTab(options) {
                       <div
                         className="muted"
                         title={t(
-                          'Kontrakt drží pre certifikát vždy len jeden návrh a tento otvoril niekto mimo back-office. Rozhodnutie sa na chain dostane, keď sa tamten vykoná, vetuje alebo vyprší; ak ho otvoril kompromitovaný kľúč, požiadajte rolu s právom veta, aby ho zrušila.',
+                          'Kontrakt drží pre licenciu vždy len jeden návrh a tento otvoril niekto mimo back-office. Rozhodnutie sa na chain dostane, keď sa tamten vykoná, vetuje alebo vyprší; ak ho otvoril kompromitovaný kľúč, požiadajte rolu s právom veta, aby ho zrušila.',
                         )}
                       >
                         ⚠ {t('blokuje ho iný návrh na chaine #{0}', [item.blocked_by_proposal])}
@@ -820,7 +811,7 @@ export default function LifecycleTab(options) {
         ]
           .filter(Boolean)
           .join(' ')}
-        title={t('Vydané certifikáty')}
+        title={t('Vydané licencie')}
       >
         <form className="lifecycle-filters" onSubmit={applyFilters}>
           <SelectField
@@ -834,9 +825,9 @@ export default function LifecycleTab(options) {
             <option value="suspended">{t('pozastavené')}</option>
             <option value="revoked">{t('odňaté')}</option>
           </SelectField>
-          <Field id="certificate-search" label={t('Vyhľadať certifikát')}>
+          <Field id="licence-search" label={t('Vyhľadať licenciu')}>
             <TextInput
-              id="certificate-search"
+              id="licence-search"
               value={searchDraft}
               onChange={(e) => setSearchDraft(e.target.value)}
               placeholder={t('napr. 121 alebo spis-2026-0001')}
@@ -860,17 +851,17 @@ export default function LifecycleTab(options) {
         {unreadable > 0 && (
           <Notice tone="err">
             {t(
-              'Niektoré certifikáty sa nedajú zobraziť, lebo ich údaje sa nepodarilo dešifrovať (počet: {0}). KMS je nedostupný alebo stratil kľúč, ktorým boli zašifrované. Kým sa to nevyrieši, tieto certifikáty sa tu nedajú spravovať.',
+              'Niektoré licencie sa nedajú zobraziť, lebo ich údaje sa nepodarilo dešifrovať (počet: {0}). KMS je nedostupný alebo stratil kľúč, ktorým boli zašifrované. Kým sa to nevyrieši, tieto licencie sa tu nedajú spravovať.',
               [unreadable],
             )}
           </Notice>
         )}
         {rows !== null && rows.length === 0 && !filtered && !unavailable && !unreadable && (
-          <Notice>{t('Žiadne certifikáty.')}</Notice>
+          <Notice>{t('Žiadne licencie.')}</Notice>
         )}
         {rows !== null && rows.length === 0 && filtered && !unavailable && (
           <Notice>
-            {t('Pre tento filter sa nenašiel žiadny certifikát.')}{' '}
+            {t('Pre tento filter sa nenašla žiadna licencia.')}{' '}
             <button className="link-button" type="button" onClick={clearFilters}>
               {t('Vyčistiť')}
             </button>
@@ -881,7 +872,7 @@ export default function LifecycleTab(options) {
           <Table spaced>
             <thead>
               <tr>
-                <th className="cell-cert-number">{t('Číslo osvedčenia')}</th>
+                <th className="cell-cert-number">{t('Číslo licencie')}</th>
                 <th className="cell-reference">{t('Referencia')}</th>
                 <th>{t('Certifikačný orgán')}</th>
                 <th>{t('Stav')}</th>
@@ -943,7 +934,7 @@ export default function LifecycleTab(options) {
                             : actions[deciding.action]?.label
                       }
                       busy={Boolean(busy)}
-                      certificate={label(row)}
+                      licence={label(row)}
                       onCancel={() => setDeciding(null)}
                       onSubmit={(reasonCode, reasonNote) =>
                         deciding.action === 'emergency'
@@ -977,9 +968,9 @@ export default function LifecycleTab(options) {
         )}
 
         <p className="footnote">
-          {t('Stav')} <code>{t('exspirovaný')}</code> {t('sa odvodzuje z')} <code>validUntil</code>{' '}
+          {t('Stav')} <code>{t('exspirovaná')}</code> {t('sa odvodzuje z')} <code>validUntil</code>{' '}
           {t(
-            'a záznam v registri certifikátov ho uvádza (komponent 1.1). Záznam vzniká, keď si držiteľ licenciu vyzdvihne. Identifikátor vyzdvihnutej licencie sa tu nezobrazuje — spája návrhy na chaine s certifikátom (komponent 1.2). Nová ponuka zruší predchádzajúcu a má vlastný PIN.',
+            'a záznam v registri licencií ho uvádza. Záznam vzniká, keď si držiteľ licenciu vyzdvihne. Identifikátor vyzdvihnutej licencie sa tu nezobrazuje — spája návrhy na chaine s licenciou. Nová ponuka zruší predchádzajúcu a má vlastný PIN.',
           )}
         </p>
       </Panel>
@@ -998,7 +989,7 @@ function LifecycleUnavailable() {
     <Notice>
       <b>{t('Životný cyklus zatiaľ nie je dostupný.')}</b>{' '}
       {t(
-        'Zoznam certifikátov sa zobrazí po tom, ako bude back-office pripravený alebo keď vznikne prvý certifikát.',
+        'Zoznam licencií sa zobrazí po tom, ako bude back-office pripravený alebo keď vznikne prvá licencia.',
       )}
     </Notice>
   );

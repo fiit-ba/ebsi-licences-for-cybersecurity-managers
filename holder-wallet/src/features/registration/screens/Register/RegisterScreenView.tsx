@@ -45,7 +45,7 @@ const RegisterScreenView = ({
         {hasWallet && <RegisterStyles.RecoveryButton onPress={goLogin}>{labels.login}</RegisterStyles.RecoveryButton>}
       </SetupTopBar>
       {/*
-			    Says whose registration this is: a certificate holder's. An
+			    Says whose registration this is: a licence holder's. An
 			    organization's profile is created on the Organization screen (D18). */}
       <RegisterStyles.Title>{labels.title}</RegisterStyles.Title>
       <RegisterStyles.Subtitle>{labels.subtitle}</RegisterStyles.Subtitle>
@@ -103,7 +103,7 @@ const RegisterScreenView = ({
           {labels.restore}
         </PaperButton>
         {/*
-				    Someone who only wants to check a certificate needs no wallet: the
+				    Someone who only wants to check a licence needs no wallet: the
 				    verifier works without registration (component 6), and it is offered
 				    as a button of its own, not a link. */}
         <RegisterStyles.Or>

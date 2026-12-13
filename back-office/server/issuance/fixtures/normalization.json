@@ -185,7 +185,7 @@
       "errors": {
         "holder_reference": ["This field may not be blank."],
         "claims": [
-          "Certificate attributes are required; an empty credential says nothing about the holder's competence."
+          "Licence attributes are required; an empty credential says nothing about the holder's competence."
         ]
       }
     },
@@ -248,7 +248,7 @@
     {
       "errors": {
         "claims": [
-          "Certificate attributes are required; an empty credential says nothing about the holder's competence."
+          "Licence attributes are required; an empty credential says nothing about the holder's competence."
         ]
       }
     },

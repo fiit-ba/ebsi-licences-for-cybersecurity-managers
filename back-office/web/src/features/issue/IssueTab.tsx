@@ -3,7 +3,7 @@
 // the MIT License (see LICENSE).
 
 import { useEffect, useState } from 'react';
-import { certificateScheme, issueCertificate } from '../../shared/api/certificates.ts';
+import { licenceScheme, issueLicence } from '../../shared/api/licences.ts';
 import Button from '../../shared/ui/Button.tsx';
 import Field from '../../shared/ui/Field.tsx';
 import FormActions from '../../shared/ui/FormActions.tsx';
@@ -15,7 +15,7 @@ import SelectField from '../../shared/ui/SelectField.tsx';
 import Table from '../../shared/ui/Table.tsx';
 import TextInput from '../../shared/ui/TextInput.tsx';
 import { formatDate, t } from '../../shared/i18n/index.ts';
-import { fieldHint, fieldLabel, inLang } from '../../shared/certificates/fields.ts';
+import { fieldHint, fieldLabel, inLang } from '../../shared/licences/fields.ts';
 import EbsiAccreditation from '../accreditation/EbsiAccreditation.tsx';
 
 /** How soon a TI is told its accreditation is about to end, in days (D23). */
@@ -35,7 +35,7 @@ function AccreditationNotice(options) {
     return (
       <Notice tone="err">
         {t(
-          'Akreditácia vašej organizácie skončila {0}. Nové certifikáty vydávať nemôžete; certifikáty, ktoré ste vydali počas akreditácie, ostávajú platné do konca svojej platnosti. Obnovenie udeľuje váš TAO.',
+          'Akreditácia vašej organizácie skončila {0}. Nové licencie vydávať nemôžete; licencie, ktoré ste vydali počas akreditácie, ostávajú platné do konca svojej platnosti. Obnovenie udeľuje váš TAO.',
           [formatDate(until)],
         )}
       </Notice>
@@ -58,21 +58,21 @@ function AccreditationNotice(options) {
 }
 
 /**
- * Issue a certificate.
+ * Issue a licence.
  *
- * One request does the whole thing: the certificate is registered with the
+ * One request does the whole thing: the licence is registered with the
  * attributes the certification body supplies, under the number it gives it -
  * once per TI - and an OpenID4VCI 1.0 offer comes back whose pre-authorized code
- * redeems this certificate and no other. Its record on the certificate registry is
+ * redeems this licence and no other. Its record on the licence registry is
  * written when the holder collects it, under a key from the TI's DID and the
  * collected credential's id.
  *
  * The attributes matter. A credential with an empty `credentialSubject` says
  * nothing about the holder's competence, and two of them are indistinguishable
  * in a wallet — which is exactly what happened before the registry became the
- * Authentic for its own certificates.
+ * Authentic for its own licences.
  *
- * Which attributes, and which of them are required, is the certificate schema
+ * Which attributes, and which of them are required, is the licence schema
  * (design decisions D16, D17): the RootTAO defines schemas, the TI's TAO decides
  * which of them it may issue, and the form is built from the one chosen. The
  * certification body is the signed-in TI's own name, not typed in.
@@ -88,7 +88,7 @@ function today() {
 
 /**
  * A schema's starting values: the defaults its registry document gives.
- * @param schema - Selected certificate schema and its current version.
+ * @param schema - Selected licence schema and its current version.
  * @returns Claim defaults keyed by field identifier.
  */
 function initial(schema) {
@@ -117,7 +117,7 @@ export default function IssueTab() {
 
   useEffect(() => {
     let alive = true;
-    certificateScheme()
+    licenceScheme()
       .then((data) => {
         if (!alive) return;
         setAvailable(data);
@@ -132,7 +132,7 @@ export default function IssueTab() {
 
   /**
    * Select the issuance schema and start from its defaults.
-   * @param schema - Selected certificate schema and its current version.
+   * @param schema - Selected licence schema and its current version.
    * @returns No return value; the existing operation updates its owned state or storage.
    */
   function choose(schema) {
@@ -182,23 +182,23 @@ export default function IssueTab() {
         ),
       };
       if (validUntil) {
-        // A certificate valid "until" a day is valid through that day. The
+        // A licence valid "until" a day is valid through that day. The
         // bare date parsed as midnight UTC, so choosing today produced a
-        // certificate that had already expired.
+        // licence that had already expired.
         if (validUntil < today()) {
           throw new Error(
-            t('Platnosť do nemôže byť v minulosti — certifikát by sa nedal vyzdvihnúť.'),
+            t('Platnosť do nemôže byť v minulosti — licencia by sa nedala vyzdvihnúť.'),
           );
         }
         payload.valid_until = new Date(`${validUntil}T23:59:59`).toISOString();
       }
-      const data = await issueCertificate(payload);
+      const data = await issueLicence(payload);
       setResult(data);
       blank();
     } catch (e) {
       if (e.reason === 'InvalidClaims') {
         setProblems({ missing: e.payload?.missing ?? [], invalid: e.payload?.invalid ?? [] });
-        setError(t('Certifikát nezodpovedá schéme. Skontrolujte vyznačené polia.'));
+        setError(t('Licencia nezodpovedá schéme. Skontrolujte vyznačené polia.'));
       } else if (e.reason === 'NotOnboarded') {
         setError(
           t(
@@ -214,20 +214,15 @@ export default function IssueTab() {
         setError(
           t('Vaša TI nie je akreditovaná na vydávanie tejto schémy. Pridelí vám ju váš TAO.'),
         );
-      } else if (
-        e.reason === 'CertificateNumberTaken' ||
-        e.reason === 'CertificateNumberRequired'
-      ) {
+      } else if (e.reason === 'LicenceNumberTaken' || e.reason === 'LicenceNumberRequired') {
         setProblems({ missing: e.payload?.missing ?? [], invalid: e.payload?.invalid ?? [] });
         setError(
-          e.reason === 'CertificateNumberTaken'
-            ? t('Certifikát s týmto číslom ste už vydali. Každý certifikát TI má vlastné číslo.')
-            : t('Certifikát potrebuje číslo.'),
+          e.reason === 'LicenceNumberTaken'
+            ? t('Licenciu s týmto číslom ste už vydali. Každá licencia TI má vlastné číslo.')
+            : t('Licencia potrebuje číslo.'),
         );
       } else if (e.reason === 'IssuerChanged') {
-        setError(
-          t('Vaša TI alebo jej schéma sa počas vydávania zmenila. Vydajte certifikát znova.'),
-        );
+        setError(t('Vaša TI alebo jej schéma sa počas vydávania zmenila. Vydajte licenciu znova.'));
       } else if (e.reason === 'AccreditationExpired') {
         setEnded(true);
         setAvailable(
@@ -252,9 +247,9 @@ export default function IssueTab() {
         as="form"
         className="issue-panel"
         hint={t(
-          'Zaregistruje certifikát s jeho atribútmi pod číslom, ktoré mu TI dáva — každé číslo raz — a vráti ponuku OpenID4VCI pre peňaženku držiteľa (komponent 5). Keď si ho držiteľ vyzdvihne, zapíše sa do registra certifikátov.',
+          'Zaregistruje licenciu s jej atribútmi pod číslom, ktoré jej TI dáva — každé číslo raz — a vráti ponuku OpenID4VCI pre peňaženku držiteľa. Keď si ju držiteľ vyzdvihne, zapíše sa do registra licencií.',
         )}
-        title={t('Vydať certifikát')}
+        title={t('Vydať licenciu')}
         onSubmit={submit}
       >
         {!available && !error && (
@@ -277,7 +272,7 @@ export default function IssueTab() {
               <span />
               <span />
             </div>
-            <h3>{t('Osvedčenie')}</h3>
+            <h3>{t('Licencia')}</h3>
             <div className="grid">
               <span />
               <span />
@@ -294,7 +289,7 @@ export default function IssueTab() {
         {available && available.schemas.length === 0 && (
           <Notice>
             {t(
-              'Vaša organizácia zatiaľ nesmie vydávať žiadnu schému certifikátu. Pridelí vám ju váš TAO v back-office.',
+              'Vaša organizácia zatiaľ nesmie vydávať žiadnu schému licencie. Pridelí vám ju váš TAO v back-office.',
             )}
           </Notice>
         )}
@@ -302,7 +297,7 @@ export default function IssueTab() {
           <SelectField
             fieldClassName="mb-3"
             id="schema"
-            label={t('Druh certifikátu')}
+            label={t('Druh licencie')}
             value={scheme?.credential_type ?? ''}
             onChange={(e) =>
               choose(available.schemas.find((s) => s.credential_type === e.target.value))
@@ -375,17 +370,17 @@ export default function IssueTab() {
 
         <p className="footnote">
           {t(
-            'Referencia držiteľa je pseudonymný kľúč do internej evidencie — nikdy nie meno a nikdy nie DID držiteľa (komponent 1.2). Atribúty sa uložia šifrovane a stanú sa z nich',
+            'Referencia držiteľa je pseudonymný kľúč do internej evidencie — nikdy nie meno a nikdy nie DID držiteľa. Atribúty sa uložia šifrovane a stanú sa z nich',
           )}{' '}
           <code>credentialSubject</code>
           {t('; DID držiteľa doplní Issuer Service až pri uplatnení ponuky. Stav')}{' '}
           <code>EXPIRED</code> {t('sa odvodzuje z')} <code>validUntil</code>{' '}
-          {t('a záznam v registri certifikátov ho uvádza (komponent 1.1).')}
+          {t('a záznam v registri licencií ho uvádza.')}
         </p>
 
         <FormActions>
           <Button disabled={!scheme || busy || accreditationEnded} type="submit">
-            {busy ? t('Vydáva sa…') : t('Vydať certifikát')}
+            {busy ? t('Vydáva sa…') : t('Vydať licenciu')}
           </Button>
           <Button variant="ghost" aria-expanded={ebsi} onClick={() => setEbsi(!ebsi)}>
             {t('Akreditácia v EBSI')}
@@ -401,14 +396,14 @@ export default function IssueTab() {
       {result && (
         <Panel
           hint={t(
-            'Jediný zdroj pravdy o certifikáte: jeho záznam v registri certifikátov — TI, platnosť, odtlačok licencie a stav. Overovateľ ho nájde z licencie, ktorú mu držiteľ ukáže, bez back-office.',
+            'Jediný zdroj pravdy o licencii: jej záznam v registri licencií — TI, platnosť, odtlačok licencie a stav. Overovateľ ho nájde z licencie, ktorú mu držiteľ ukáže, bez back-office.',
           )}
-          title={t('Záznam v registri certifikátov')}
+          title={t('Záznam v registri licencií')}
         >
           <KeyValue>
             <dt>{t('DID TI')}</dt>
             <dd className="mono">{result.issuer_did}</dd>
-            <dt>{t('Číslo certifikátu')}</dt>
+            <dt>{t('Číslo licencie')}</dt>
             <dd>{result.licence_number}</dd>
           </KeyValue>
           <Notice>

@@ -6,7 +6,7 @@
  * Reads need no token. A write is a transaction the client encoded from the
  * registry's ABI and signed itself, sent as `eth_sendRawTransaction` with a
  * bearer token from /v1/auth/token; the token's scope must cover the target
- * registry and function, or, for a Trusted Contract (the certificate registry
+ * registry and function, or, for a Trusted Contract (the licence registry
  * and its governance), `ledger:invoke`. Errors follow the migration guide:
  * a missing or insufficient token is JSON-RPC -32600 at HTTP 200.
  */
@@ -74,7 +74,7 @@ export function ledgerRouter(config, chain, verifyToken) {
   const invoke = new Set(config.invoke.map((address) => getAddress(address)));
   /**
    * Whether a ledger:invoke token may call a contract: a named Trusted Contract, EBSI's Proxy
-   * Factory, or a contract it deployed (each TAO's certificate registry and governance).
+   * Factory, or a contract it deployed (each TAO's licence registry and governance).
    * @param {string} target The contract.
    * @returns {Promise<boolean>} Whether it is a Trusted Contract.
    */

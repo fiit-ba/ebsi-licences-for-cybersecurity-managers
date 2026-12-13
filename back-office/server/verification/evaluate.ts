@@ -11,14 +11,14 @@ import {
   VerificationStop,
 } from './outcomes.ts';
 import type { CredentialOutcome } from './outcomes.ts';
-import type { CertificateRegistries } from './types.ts';
+import type { LicenceRegistries } from './types.ts';
 import { UntrustedRegistry } from './registry-trust.ts';
-import { certificateStatusKey, credentialHash } from '../issuance/protection.ts';
+import { licenceStatusKey, credentialHash } from '../issuance/protection.ts';
 
 /** Existing dependencies of the credential evaluator, with no signing authority. */
 export interface EvaluationOptions {
   registry: ReturnType<typeof verificationRegistry>;
-  ledger?: CertificateRegistries;
+  ledger?: LicenceRegistries;
   certificationBody?: (
     vc: Record<string, any>,
     issuer: string,
@@ -136,7 +136,7 @@ export function credentialEvaluator(options: EvaluationOptions) {
         if (body?.accredited_at_issuance === false)
           throw new VerificationStop(
             'UNTRUSTED_ISSUER',
-            `The certification body ${body.name} was not accredited when it issued the certificate`,
+            `The certification body ${body.name} was not accredited when it issued the licence`,
             'issuer_accredited',
           );
       }
@@ -195,7 +195,7 @@ export function credentialEvaluator(options: EvaluationOptions) {
       if (dates)
         throw new VerificationStop(
           'INDETERMINATE',
-          `The certificate's dates do not agree: ${dates}`,
+          `The licence's dates do not agree: ${dates}`,
           'schemas_valid',
         );
       checks.schemas_valid = true;
@@ -203,7 +203,7 @@ export function credentialEvaluator(options: EvaluationOptions) {
       const statuses = Array.isArray(vc.credentialStatus)
         ? vc.credentialStatus
         : [vc.credentialStatus];
-      // The entry names the certificate registry; the record's key is computed here from the
+      // The entry names the licence registry; the record's key is computed here from the
       // issuer and the credential's id, never taken from the credential.
       const status = statuses.find(
         (entry: any) =>
@@ -213,7 +213,7 @@ export function credentialEvaluator(options: EvaluationOptions) {
       if (!status || typeof vc.id !== 'string' || !vc.id)
         throw new VerificationStop(
           'INDETERMINATE',
-          'The credential names no record on the certificate registry',
+          'The credential names no record on the licence registry',
           'status_available',
         );
       // What the status entry's schema leaves to the verifier: its id is the CAIP-10 account of
@@ -231,13 +231,13 @@ export function credentialEvaluator(options: EvaluationOptions) {
       if (!ledger)
         throw new VerificationStop(
           'STATUS_UNAVAILABLE',
-          'No certificate registry is configured here',
+          'No licence registry is configured here',
           'status_available',
         );
       if (status.chainId !== ledger.chainId)
         throw new VerificationStop(
           'STATUS_UNAVAILABLE',
-          `The credential names a certificate registry on chain ${status.chainId}, not on the EBSI ledger (${ledger.chainId})`,
+          `The credential names a licence registry on chain ${status.chainId}, not on the EBSI ledger (${ledger.chainId})`,
           'status_available',
         );
       // The registry is trusted only as the TAO's that accredited the issuer: EBSI's Proxy
@@ -250,16 +250,16 @@ export function credentialEvaluator(options: EvaluationOptions) {
         if (error instanceof UntrustedRegistry)
           throw new VerificationStop(
             'STATUS_UNAVAILABLE',
-            `The credential names a certificate registry that is not its TAO's: ${error.message}`,
+            `The credential names a licence registry that is not its TAO's: ${error.message}`,
             'status_available',
           );
         throw new VerificationStop(
           'STATUS_UNAVAILABLE',
-          'The certificate registry could not be read',
+          'The licence registry could not be read',
           'status_available',
         );
       }
-      const statusKey = '0x' + certificateStatusKey(signed.issuer, vc.id).toString('hex');
+      const statusKey = '0x' + licenceStatusKey(signed.issuer, vc.id).toString('hex');
       let record;
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -272,7 +272,7 @@ export function credentialEvaluator(options: EvaluationOptions) {
       } catch {
         throw new VerificationStop(
           'STATUS_UNAVAILABLE',
-          'The certificate registry could not be read',
+          'The licence registry could not be read',
           'status_available',
         );
       } finally {
@@ -297,7 +297,7 @@ export function credentialEvaluator(options: EvaluationOptions) {
       if (standing === 'none')
         throw new VerificationStop(
           'STATUS_UNAVAILABLE',
-          'The certificate registry has no record of the certificate yet',
+          'The licence registry has no record of the licence yet',
           'status_available',
         );
       checks.status_available = true;
@@ -321,7 +321,7 @@ export function credentialEvaluator(options: EvaluationOptions) {
       if (differs.length)
         throw new VerificationStop(
           'INDETERMINATE',
-          `The certificate does not match its record on the certificate registry (${differs.join(', ')})`,
+          `The licence does not match its record on the licence registry (${differs.join(', ')})`,
           'record_matches',
         );
       checks.record_matches = true;
@@ -329,7 +329,7 @@ export function credentialEvaluator(options: EvaluationOptions) {
         outcome.statusPurpose = standing === 'revoked' ? 'revocation' : 'suspension';
         throw new VerificationStop(
           standing === 'revoked' ? 'REVOKED' : 'SUSPENDED',
-          `The certificate registry records the certificate as ${standing}`,
+          `The licence registry records the licence as ${standing}`,
           'standing_valid',
         );
       }
@@ -339,19 +339,19 @@ export function credentialEvaluator(options: EvaluationOptions) {
       if (record.accreditation === 'not_accredited')
         throw new VerificationStop(
           'UNTRUSTED_ISSUER',
-          "The certificate registry's governance no longer counts the issuing TI as accredited",
+          "The licence registry's governance no longer counts the issuing TI as accredited",
           'issuer_accredited',
         );
       if (record.accreditation !== 'accredited')
         throw new VerificationStop(
           'STATUS_UNAVAILABLE',
-          'The certificate registry could not tell whether the issuing TI is accredited',
+          'The licence registry could not tell whether the issuing TI is accredited',
           'status_available',
         );
       if (!record.valid)
         throw new VerificationStop(
           'INDETERMINATE',
-          'The certificate registry does not count the certificate as valid now',
+          'The licence registry does not count the licence as valid now',
           'standing_valid',
         );
       checks.standing_valid = true;

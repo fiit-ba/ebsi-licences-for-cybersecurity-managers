@@ -1,14 +1,28 @@
 // The verifier's side of an exchange (design decisions D33): send the request the
-// holder's QR code invites, encrypted to its key, and wait for the answer.
+// holder's QR code invites, encrypted to its key, and wait for the answer -
+// straight from the holder's phone on the Wi-Fi, or, when it cannot be
+// reached, through the back-office's relay the QR code names too.
 import { fetchWithin } from '@infrastructure/network/http'
 import { newEphemeralKey, open, publicJwk, randomToken, seal } from './crypto'
 import { thumbprint } from '@infrastructure/backup/keys'
-import { DECISION_TTL_MS, FieldSelection, Invitation, Presentation, buildRequest, exchangeIdOf } from './protocol'
+import {
+  DECISION_TTL_MS,
+  FieldSelection,
+  Invitation,
+  Presentation,
+  buildRequest,
+  exchangeIdOf,
+  exchangeUrls,
+} from './protocol'
 
 const POLL_MS = 1000
 const TOLERATED_FAILURES = 5
 // Each request to the holder's phone; generous, for a slow Wi-Fi.
 const TIMEOUT_MS = 30000
+// Trying the phone itself first, when the relay is there to fall back on.
+const DIRECT_TIMEOUT_MS = 5000
+// The relay's word that the holder's wallet did not pick the request up in time.
+const HOLDER_UNREACHABLE = 504
 
 export class ExchangeDeclined extends Error {}
 export class ExchangeExpired extends Error {}
@@ -21,21 +35,21 @@ export type Asked = {
   fields: FieldSelection
 }
 
-const send = (url: string, token: string, init: RequestInit = {}) =>
+const send = (url: string, token: string, init: RequestInit = {}, ms = TIMEOUT_MS) =>
   fetchWithin(
     url,
     {
       ...init,
       headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json', ...(init.headers ?? {}) },
     },
-    TIMEOUT_MS,
+    ms,
     (response) => response,
   )
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Ask the holder behind `invitation` for a certificate of `types`, with the
+ * Ask the holder behind `invitation` for a licence of `types`, with the
  * `fields` it must and may show. Resolves with the presentation once the
  * holder agreed; throws ExchangeDeclined, ExchangeExpired or ExchangeFailed.
  */
@@ -53,14 +67,34 @@ export const askForPresentation = async (
   const request = buildRequest(types, fields, challenge, domain, verifierName, reason)
   const envelope = seal(key, invitation.key, exchangeId, 'request', { verifiablePresentationRequest: request }, true)
 
-  let response: Response
-  try {
-    response = await send(invitation.url, invitation.token, { method: 'POST', body: JSON.stringify({ envelope }) })
-  } catch (error: any) {
-    throw new ExchangeFailed(String(error?.message ?? error))
+  // The phone itself first; the relay when the phone cannot be reached or does not take the request.
+  const urls = exchangeUrls(invitation)
+  let target = urls[0]
+  let response: Response | undefined
+  let failure: unknown
+  for (const [index, url] of urls.entries()) {
+    const last = index === urls.length - 1
+    try {
+      response = await send(
+        url,
+        invitation.token,
+        { method: 'POST', body: JSON.stringify({ envelope }) },
+        last ? TIMEOUT_MS : DIRECT_TIMEOUT_MS,
+      )
+    } catch (error) {
+      failure = error
+      response = undefined
+      continue
+    }
+    target = url
+    // The request reached the phone by the first way after all: the same request, so it is pending.
+    if (index > 0 && response.status === 409) break
+    if (last || [202, 403, 410].includes(response.status)) break
   }
+  if (!response) throw new ExchangeFailed(String((failure as any)?.message ?? failure))
   if (response.status === 410) throw new ExchangeExpired('The exchange is closed')
-  if (response.status !== 202) throw new ExchangeFailed(`The holder's wallet answered ${response.status}`)
+  if (response.status !== 202 && !(target !== urls[0] && response.status === 409))
+    throw new ExchangeFailed(`The holder's wallet answered ${response.status}`)
 
   // As long as the holder has to decide once the request reached them.
   const until = Date.now() + DECISION_TTL_MS
@@ -70,9 +104,13 @@ export const askForPresentation = async (
     await wait(POLL_MS)
     let polled: Response
     try {
-      polled = await send(invitation.url, invitation.token)
+      polled = await send(target, invitation.token)
     } catch (error: any) {
       if (++failures >= TOLERATED_FAILURES) throw new ExchangeFailed(String(error?.message ?? error))
+      continue
+    }
+    if (polled.status === HOLDER_UNREACHABLE) {
+      if (++failures >= TOLERATED_FAILURES) throw new ExchangeFailed("The holder's wallet does not answer")
       continue
     }
     failures = 0

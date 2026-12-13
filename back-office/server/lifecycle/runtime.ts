@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 import type { Protection } from '../issuance/protection.ts';
 import { configuredFieldProtection } from '../keys/field-protection.ts';
-import { postgresCertificateList } from './certificates.ts';
+import { postgresLicenceList } from './licences.ts';
 import { postgresStatusProposals } from './proposals.ts';
 import { postgresEmergencySuspension } from './emergency.ts';
 import { postgresAudit } from '../audit/service.ts';
@@ -38,7 +38,7 @@ export function configuredLocalLifecycle(
     close: () => protection.close?.(),
     auditProtection: protection,
     audit: postgresAudit(database, protection),
-    listCertificates: postgresCertificateList(database, protection, mode),
+    listLicences: postgresLicenceList(database, protection, mode),
     statusProposals: postgresStatusProposals(database, mode),
     emergencySuspend: postgresEmergencySuspension(database, mode),
   };

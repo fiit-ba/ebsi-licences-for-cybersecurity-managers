@@ -88,49 +88,23 @@ export function changeFrom(form) {
 }
 
 /**
- * What the back-office said to a change, as a notice. Only the TI's own keys open a rule change
- * (the contract refuses a cosigner's key, `NotAnOwnSigner`): one that loosens the rules or changes
- * the signers is opened by the body's key, signed or vetoed by the supervisory authority, and only
- * then joined by the body's second key.
+ * What the back-office said to a change, as a notice. A TI manages its own rules and its own A and
+ * B keys: its keys open and sign every change, one that loosens the rules too.
  * @param verdict - Existing backend policy-check response.
- * @param voterRole - Role held by the currently selected signer.
- * @param proposing - Whether the verdict is about opening the change, not co-signing it.
  * @returns The server-policy notice, or null while no verdict is available.
  */
-export function verdictNotice(verdict, voterRole, proposing = false) {
+export function verdictNotice(verdict) {
   if (!verdict) return null;
   if (verdict.error) return { tone: 'err', text: verdict.error };
   const why = (verdict.loosens ?? []).map(loosenReason).join('; ');
-  if (proposing && voterRole === 'C') {
-    return {
-      tone: 'warn',
-      text: t(
-        'Orgán dohľadu zmenu pravidiel neotvára — otvorí ju kľúč certifikačného orgánu a orgán dohľadu ju potom podpíše alebo vetuje.',
-      ),
-    };
-  }
-  if (verdict.allowed && !verdict.supervisor_first) {
+  if (verdict.allowed && !why) {
     return { tone: 'ok', text: t('Certifikačný orgán môže túto zmenu navrhnúť sám.') };
   }
   if (verdict.allowed) {
-    return proposing
-      ? {
-          tone: 'info',
-          text: t(
-            'Zmena uvoľňuje pravidlá ({0}). Kľúč certifikačného orgánu ju môže otvoriť; druhý kľúč certifikačného orgánu ju podpíše až po orgáne dohľadu.',
-            [why],
-          ),
-        }
-      : {
-          tone: 'info',
-          text: t('Orgán dohľadu už podpísal ({0}), certifikačný orgán sa môže pripojiť.', [why]),
-        };
-  }
-  if (verdict.reason === 'SupervisorFirst') {
     return {
-      tone: 'warn',
+      tone: 'info',
       text: t(
-        'Zmena uvoľňuje pravidlá — {0}. Druhý kľúč certifikačného orgánu ju podpíše až po orgáne dohľadu.',
+        'Zmena uvoľňuje pravidlá ({0}). Certifikačný orgán ju môže navrhnúť a podpísať sám; po vykonaní odloží schválené rozhodnutia tohto druhu o celý časový zámok.',
         [why],
       ),
     };

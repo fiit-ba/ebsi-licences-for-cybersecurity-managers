@@ -107,7 +107,7 @@ export default function SupervisorRequests(options) {
       <Table>
         <thead>
           <tr>
-            <th>{t('Certifikát')}</th>
+            <th>{t('Licencia')}</th>
             <th>{t('Úkon')}</th>
             <th>{t('Dôvod')}</th>
             <th>{t('Požiadal')}</th>
@@ -118,8 +118,8 @@ export default function SupervisorRequests(options) {
         <tbody>
           {rows.map((row) => (
             <tr key={row.request_id} data-request={row.request_id}>
-              <td className="mono">
-                {row.credential_id.slice(-12)}
+              <td className="mono" title={row.credential_id}>
+                {row.licence_number || row.credential_id.slice(-12)}
                 <div className="muted">{row.certification_body}</div>
               </td>
               <td>{(ACTIONS[row.action] ?? (() => row.action))()}</td>

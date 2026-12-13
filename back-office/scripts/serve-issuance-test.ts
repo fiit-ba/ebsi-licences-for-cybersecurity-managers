@@ -4,7 +4,7 @@ import { loadConsoleAssets } from '../server/http/console.ts';
 import { postgresAccounts } from '../server/identity/auth/accounts.ts';
 import { operatorTokens } from '../server/identity/auth/tokens.ts';
 import { postgresIssuanceSchemes } from '../server/issuance/schemes.ts';
-import { postgresCertificateList } from '../server/lifecycle/certificates.ts';
+import { postgresLicenceList } from '../server/lifecycle/licences.ts';
 
 const port = Number(process.env.BACK_OFFICE_ISSUANCE_TEST_PORT ?? 8793);
 const fixture = await issuanceFixture('http://127.0.0.1:' + port, 'browser.issuance');
@@ -28,7 +28,7 @@ const server = backOfficeServer({
   tokens: operatorTokens('browser-issuance-only-session-secret-value'),
   issuer: fixture.issuer,
   issuanceSchemes: postgresIssuanceSchemes(fixture.database),
-  listCertificates: postgresCertificateList(fixture.database, fixture.protection),
+  listLicences: postgresLicenceList(fixture.database, fixture.protection),
   consoleAssets: await loadConsoleAssets(new URL('../web/dist/', import.meta.url)),
   ready: () => fixture.database.query('SELECT 1'),
   reportError: () => console.error('Expected fixture provider refusal'),

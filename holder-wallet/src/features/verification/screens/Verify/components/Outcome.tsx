@@ -3,11 +3,11 @@ import { Text, View } from 'react-native'
 import { Avatar, Button } from 'react-native-paper'
 import { useTranslation } from 'react-i18next'
 import { SCREEN } from '@shared/constants/screens'
-import { certificateTypes, credentialTypeName } from '@shared/utils/labels'
+import { licenceTypes, credentialTypeName } from '@shared/utils/labels'
 import type { VerificationResult } from '@infrastructure/verifier/verifier.types'
 import VerifyI18nKeys from '../i18n/keys'
 import { outcomeStyles as styles } from './Outcome.styles'
-import { OutcomeCertificate, OutcomeEvidence, OutcomeMark } from './OutcomeEvidence'
+import { OutcomeLicence, OutcomeEvidence, OutcomeMark } from './OutcomeEvidence'
 import {
   formatOutcomeDate,
   knownState,
@@ -26,7 +26,7 @@ const Outcome = ({ result }: { result: VerificationResult }) => {
   const [details, setDetails] = useState(false)
   const state = knownState(result.outcome)
   const tone = OUTCOME_TONES[state]
-  const types = certificateTypes(result.credential_types ?? [])
+  const types = licenceTypes(result.credential_types ?? [])
   const credentials = result.credentials ?? []
 
   return (
@@ -45,11 +45,11 @@ const Outcome = ({ result }: { result: VerificationResult }) => {
       </Text>
 
       {credentials.map((credential, index) => (
-        <OutcomeCertificate
+        <OutcomeLicence
           key={index}
           credential={credential}
           heading={
-            credentials.length > 1 ? t(VerifyI18nKeys.CERTIFICATE_N, { n: index + 1, count: credentials.length }) : ''
+            credentials.length > 1 ? t(VerifyI18nKeys.LICENCE_N, { n: index + 1, count: credentials.length }) : ''
           }
           attributesUntil={result.attributes_until}
           withdrawnAt={result.withdrawn_at}
@@ -77,9 +77,7 @@ const Outcome = ({ result }: { result: VerificationResult }) => {
               key={index}
               credential={credential}
               heading={
-                credentials.length > 1
-                  ? t(VerifyI18nKeys.CERTIFICATE_N, { n: index + 1, count: credentials.length })
-                  : ''
+                credentials.length > 1 ? t(VerifyI18nKeys.LICENCE_N, { n: index + 1, count: credentials.length }) : ''
               }
             />
           ))}

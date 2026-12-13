@@ -1,20 +1,20 @@
-// A certificate's record, read from the certificate registry (design decisions
+// A licence's record, read from the licence registry (design decisions
 // D30, D36) through EBSI's Ledger API: an `eth_call` of `effectiveStatus`, no
 // transaction and no key. Beside the record it says whether the registry's
 // governance counts the issuing TI as accredited now - the Trusted Issuers
 // Registry and the end of the accreditation its TAO stated - and whether the
-// certificate is valid: standing valid, TI accredited, now within its dates.
-// The record is the only source of truth about the certificate - the TI that
+// licence is valid: standing valid, TI accredited, now within its dates.
+// The record is the only source of truth about the licence - the TI that
 // issued it, the hash of the very credential the holder collected, when it is
 // valid from and until, and its standing. It is kept under a key anyone
 // computes from the TI's DID and the credential's id, so the credential names
 // only the registry (D34). What the wallet's verifier asks when the back-office
 // is not there to ask (D33), and what the holder's wallet asks about its own
-// certificates.
+// licences.
 import '@ethersproject/shims'
 import { utils } from 'ethers'
 import { fetchWithin } from '@infrastructure/network/http'
-import { certificates, ebsi } from '@infrastructure/config/Ebsi'
+import { licences, ebsi } from '@infrastructure/config/Ebsi'
 
 const ABI = [
   'function effectiveStatus(bytes32 statusKey) view returns (tuple(tuple(uint8 standing, uint64 validFrom, uint64 validUntil, uint64 registeredAt, uint64 changedAt, bytes32 credentialHash, string issuerDid) record, uint8 issuer, bool valid))',
@@ -29,13 +29,13 @@ export type Standing = (typeof STANDINGS)[number]
 export const ACCREDITATIONS = ['unknown', 'accredited', 'not_accredited'] as const
 export type Accreditation = (typeof ACCREDITATIONS)[number]
 
-export type CertificateRecord = {
+export type LicenceRecord = {
   standing: Standing
   /** The DID of the TI that issued it. */
   issuerDid: string
   /** SHA-256 of the collected credential's signed JWT, 0x-hex. */
   credentialHash: string
-  /** Unix times; validUntil 0 when the certificate does not expire. */
+  /** Unix times; validUntil 0 when the licence does not expire. */
   validFrom: number
   validUntil: number
   registeredAt: number
@@ -46,13 +46,13 @@ export type CertificateRecord = {
    * valid.
    */
   issuerAccreditation: Accreditation
-  /** Whether the registry counts the certificate as valid now. */
+  /** Whether the registry counts the licence as valid now. */
   valid: boolean
 }
 
 export class LedgerUnavailable extends Error {}
 
-/** The `credentialStatus` entry a certificate names its registry by (design decisions D34). */
+/** The `credentialStatus` entry a licence names its registry by (design decisions D34). */
 export const LEDGER_STATUS_ENTRY = 'PlrLedgerStatusEntry'
 
 export type LedgerStatusEntry = {
@@ -76,17 +76,17 @@ export const ledgerEntryOf = (vc: any): LedgerStatusEntry | undefined =>
 const abi = utils.defaultAbiCoder
 
 /**
- * The key a certificate's record is kept under: SHA-256(abi.encode("PLR-CERTIFICATE-V4", TI DID,
+ * The key a licence's record is kept under: SHA-256(abi.encode("PLR-CERTIFICATE-V4", TI DID,
  * SHA-256(abi.encode("PLR-CERTIFICATE-ID-V1", vc.id)))), as the registry's `computeStatusKey`.
  */
-export const statusKeyOf = (issuerDid: string, certificateId: string): string =>
+export const statusKeyOf = (issuerDid: string, licenceId: string): string =>
   utils.sha256(
     abi.encode(
       ['string', 'string', 'bytes32'],
       [
         'PLR-CERTIFICATE-V4',
         issuerDid,
-        utils.sha256(abi.encode(['string', 'string'], ['PLR-CERTIFICATE-ID-V1', certificateId])),
+        utils.sha256(abi.encode(['string', 'string'], ['PLR-CERTIFICATE-ID-V1', licenceId])),
       ],
     ),
   )
@@ -98,7 +98,7 @@ export const credentialHashOf = (credential: string): string =>
 /** The issuer a W3C credential states. */
 const issuerOf = (vc: any): string => (typeof vc?.issuer === 'string' ? vc.issuer : vc?.issuer?.id)
 
-/** The record key of a certificate, from what it states: its issuer and its id. */
+/** The record key of a licence, from what it states: its issuer and its id. */
 export const statusKeyOfCredential = (vc: any): string | undefined => {
   const issuer = issuerOf(vc)
   return typeof issuer === 'string' && issuer && typeof vc?.id === 'string' && vc.id
@@ -146,14 +146,14 @@ const pairInterface = new utils.Interface([
 const templateId = (template: { name: string; version: string }): string =>
   utils.keccak256(utils.defaultAbiCoder.encode(['string', 'string'], [template.name, template.version]))
 
-/** A registry a certificate names that is not a genuine registry of its TI's TAO. */
+/** A registry a licence names that is not a genuine registry of its TI's TAO. */
 export class UntrustedRegistry extends Error {}
 
 const recognised = new Map<string, Promise<string>>()
 
 /**
- * The TAO a certificate registry serves, when it is genuine: EBSI's Proxy Factory deployed it from
- * the certificate registry template, its governance from the governance template, and the two
+ * The TAO a licence registry serves, when it is genuine: EBSI's Proxy Factory deployed it from
+ * the licence registry template, its governance from the governance template, and the two
  * name each other. Each TAO has its own; the wallet needs no list of them.
  */
 export const registryTao = (contract: string, signal?: AbortSignal): Promise<string> => {
@@ -161,7 +161,7 @@ export const registryTao = (contract: string, signal?: AbortSignal): Promise<str
   let tao = recognised.get(registry)
   if (!tao) {
     tao = (async () => {
-      const factory = certificates.factory()
+      const factory = licences.factory()
       if (!factory) throw new UntrustedRegistry('No EBSI Proxy Factory is configured')
       const call = async (to: string, name: string, args: unknown[] = []) =>
         pairInterface.decodeFunctionResult(
@@ -172,7 +172,7 @@ export const registryTao = (contract: string, signal?: AbortSignal): Promise<str
         const [info] = await call(factory, 'getDeploymentInfo', [address])
         return String(info.templateId).toLowerCase() === templateId(template) && info.isActive === true
       }
-      const templates = certificates.templates()
+      const templates = licences.templates()
       if (!(await deployedFrom(registry, templates.registry)))
         throw new UntrustedRegistry('The registry was not deployed from the registry template')
       const [governance] = await call(registry, 'governance')
@@ -192,43 +192,43 @@ export const registryTao = (contract: string, signal?: AbortSignal): Promise<str
 }
 
 /**
- * Whether a registry is the one of the TAO that accredited the certificate's TI. Without an EBSI
+ * Whether a registry is the one of the TAO that accredited the licence's TI. Without an EBSI
  * Proxy Factory configured, only the configured registry is.
  */
 export const trustRegistry = async (contract: string, taoDid: string | undefined, signal?: AbortSignal) => {
-  if (!certificates.factory()) {
-    if (!certificates.registry() || contract.toLowerCase() !== certificates.registry())
-      throw new UntrustedRegistry('The certificate names another certificate registry')
+  if (!licences.factory()) {
+    if (!licences.registry() || contract.toLowerCase() !== licences.registry())
+      throw new UntrustedRegistry('The licence names another licence registry')
     return
   }
-  if (!taoDid) throw new UntrustedRegistry("The certificate's TI has no accrediting TAO")
+  if (!taoDid) throw new UntrustedRegistry("The licence's TI has no accrediting TAO")
   if ((await registryTao(contract, signal)) !== taoDid)
-    throw new UntrustedRegistry("The certificate registry is not its TI's TAO's")
+    throw new UntrustedRegistry("The licence registry is not its TI's TAO's")
 }
 
 /**
  * What the status entry's schema leaves to the verifier (licence-status-entry 1.0.0): the entry's
  * id is the CAIP-10 account of its own chain and contract, the chain is the EBSI ledger's this
  * wallet reads (LEDGER_CHAIN_ID), and the contract is the registry of the TAO that accredited the
- * certificate's TI ({@link trustRegistry}).
+ * licence's TI ({@link trustRegistry}).
  */
 export const trustLedgerEntry = async (entry: LedgerStatusEntry, taoDid: string | undefined, signal?: AbortSignal) => {
   if (String(entry.id).toLowerCase() !== `eip155:${entry.chainId}:${entry.contract}`.toLowerCase())
     throw new UntrustedRegistry('The status entry does not name its own chain and contract')
-  const chainId = certificates.chainId()
+  const chainId = licences.chainId()
   if (!chainId) throw new UntrustedRegistry('No EBSI ledger chain is configured')
   if (entry.chainId !== chainId)
-    throw new UntrustedRegistry(`The certificate registry is on chain ${entry.chainId}, not on the EBSI ledger`)
+    throw new UntrustedRegistry(`The licence registry is on chain ${entry.chainId}, not on the EBSI ledger`)
   await trustRegistry(entry.contract, taoDid, signal)
 }
 
-/** The record kept under `statusKey`, on the certificate registry the certificate names. */
-export const readCertificateStatus = async (
+/** The record kept under `statusKey`, on the licence registry the licence names. */
+export const readLicenceStatus = async (
   statusKey: string,
   signal?: AbortSignal,
-  contract: string = certificates.registry(),
-): Promise<CertificateRecord> => {
-  if (!ebsi.isConfigured() || !contract) throw new LedgerUnavailable('No ledger or certificate registry configured')
+  contract: string = licences.registry(),
+): Promise<LicenceRecord> => {
+  if (!ebsi.isConfigured() || !contract) throw new LedgerUnavailable('No ledger or licence registry configured')
   const data = contractInterface.encodeFunctionData('effectiveStatus', [statusKey])
   const [{ record, issuer, valid }] = contractInterface.decodeFunctionResult(
     'effectiveStatus',
@@ -253,13 +253,13 @@ const seconds = (value: unknown): number => {
 }
 
 /**
- * What the record states otherwise than the certificate - its TI, the hash of
- * the credential itself, or its dates (D36). A certificate whose record is not
+ * What the record states otherwise than the licence - its TI, the hash of
+ * the credential itself, or its dates (D36). A licence whose record is not
  * its own borrows another's standing, or outlives the dates the registry
  * recorded: it is not judged by that record.
  * @param credential - The credential as issued or presented (its JWT, with or without `~` disclosures).
  */
-export const recordDiffers = (record: CertificateRecord, vc: any, credential: string): string[] => {
+export const recordDiffers = (record: LicenceRecord, vc: any, credential: string): string[] => {
   const stated: Record<string, unknown> = {
     issuer: issuerOf(vc),
     credentialHash: credentialHashOf(credential),

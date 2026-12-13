@@ -1,6 +1,6 @@
-// Issue a certificate: the organization's tab (design decisions D15), the
+// Issue a licence: the organization's tab (design decisions D15), the
 // back-office console's issuing (back-office/web/src/features/issue/IssueTab.tsx) on a phone.
-// The organization fills in the certificate; the registry registers it,
+// The organization fills in the licence; the registry registers it,
 // allocates its status indexes and returns an offer, shown as a QR code with
 // its PIN. The holder scans it with their own wallet and enters the PIN, told
 // to them separately. Issuing needs the organization's back-office session,

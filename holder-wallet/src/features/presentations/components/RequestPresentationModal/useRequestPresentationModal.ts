@@ -26,8 +26,8 @@ const useRequestPresentationModal = (props: RequestPresentationModalProps) => {
   const [liveStatus, setLiveStatus] = useState<Record<string, StoredItemStatus | null>>({})
   const [checking, setChecking] = useState(true)
   const [showFields, setShowFields] = useState(false)
-  // The claim combination chosen for each certificate, by its index in the verifier's
-  // claim sets that the certificate satisfies; the verifier's preferred one by default.
+  // The claim combination chosen for each licence, by its index in the verifier's
+  // claim sets that the licence satisfies; the verifier's preferred one by default.
   const [chosen, setChosen] = useState<Record<string, number>>({})
   // OpenID4VP 1.0: the verifier asks with a DCQL query.
   const dcqlQuery: DcqlQuery = props.modalProps.dcqlQuery
@@ -58,7 +58,7 @@ const useRequestPresentationModal = (props: RequestPresentationModalProps) => {
     void fetchData()
   }, [fetchData])
 
-  // The certificates that answer one of the verifier's credential queries.
+  // The licences that answer one of the verifier's credential queries.
   const validCredentials = useMemo(
     () =>
       plainCredentials.filter((credential) => {
@@ -135,7 +135,7 @@ const useRequestPresentationModal = (props: RequestPresentationModalProps) => {
   const usableCount = listedCredentials.filter(({ id }) => availability[id]?.usable).length
   const requiredCount = queries.length
   const single = requiredCount === 1
-  // Which certificate answers which credential query.
+  // Which licence answers which credential query.
   const assignment = useMemo(
     () =>
       credentialsSelected.length === requiredCount

@@ -119,7 +119,7 @@ export function postgresLedgerRevocation(database: Pool, protection?: Protection
           'SELECT id, issuer_id FROM registered_licences WHERE credential_id=$1 OR registered_id=$1',
           [credentialId],
         );
-        if (!licence) throw new IssuanceError(404, 'UnknownCertificate', 'Unknown certificate.');
+        if (!licence) throw new IssuanceError(404, 'UnknownLicence', 'Unknown licence.');
         await lockStatusManager(client, actor, licence.issuer_id);
         const {
           rows: [ended],
@@ -141,10 +141,10 @@ export function postgresLedgerRevocation(database: Pool, protection?: Protection
           throw new IssuanceError(
             409,
             'NotStopped',
-            "The certificate's revocation on the ledger is not stopped.",
+            "The licence's revocation on the ledger is not stopped.",
           );
         const id = await reopenCase(client, protection, ended, 'reopened_by_operator', actor);
-        if (!id) throw new IssuanceError(409, 'ProposalOpen', 'The certificate has an open case.');
+        if (!id) throw new IssuanceError(409, 'ProposalOpen', 'The licence has an open case.');
         return { proposal_id: id, action: 'revoke', credential_id: ended.credential_id };
       });
     },

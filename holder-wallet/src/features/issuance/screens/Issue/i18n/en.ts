@@ -15,8 +15,7 @@ const localeEN: typeof localeSK = {
   INTRO: 'The license is registered in the registry, and the holder collects it by scanning a QR code in their wallet.',
   HOLDER_REFERENCE: 'Internal holder reference',
   HOLDER_REFERENCE_PLACEHOLDER: 'e.g. file-2026-0001',
-  HOLDER_REFERENCE_HINT:
-    "A pseudonymous key into your records, e.g. file-2026-0001. Never the holder's name or DID (component 1.2).",
+  HOLDER_REFERENCE_HINT: "A pseudonymous key into your records, e.g. file-2026-0001. Never the holder's name or DID.",
   ISSUE: 'Issue the license',
   FILL_REQUIRED: 'Fill in the required fields.',
   CHECK_FIELDS: 'Check the highlighted fields.',

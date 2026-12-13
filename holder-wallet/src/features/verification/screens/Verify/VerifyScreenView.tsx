@@ -20,7 +20,7 @@ const VerifyScreenView = ({
   <SafeScrollView style={styles.screen} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
     <StatusBar backgroundColor="transparent" barStyle="light-content" />
     {/* Verifying without the server needs neither the verification service nor its
-        answer, only the holder's QR code (design decisions D33): it is the screen's first
+        answer, only the holder's QR code: it is the screen's first
         way, offered whatever the service does. */}
     {phase.kind !== 'done' && (
       <>

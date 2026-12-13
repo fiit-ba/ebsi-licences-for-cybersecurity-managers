@@ -5,14 +5,14 @@ Atest is a professional-licence platform with three connected parts:
 - the **Back Office** issues credentials (OpenID4VCI 1.0), verifies presentations
   (OpenID4VP 1.0 with DCQL), and suspends and revokes credentials;
 - the **Atest Wallet** stores holder keys and credentials on iOS or Android;
-- the **ledger** keeps each collected credential's record on the certificate
+- the **ledger** keeps each collected credential's record on the licence
   registry, and each issuer's suspension and revocation decisions on the
   governance contract: opened and signed by the issuer's own keys, co-signed or
   vetoed by the supervisory authority.
 
 The repository also contains EBSI's registry contracts with a development service
 that serves EBSI's APIs over them, both as EBSI's pilot network serves them and as
-Core API v1, the certificate registry and its
+Core API v1, the licence registry and its
 governance, and the infrastructure needed to run the complete development
 environment.
 
@@ -25,7 +25,7 @@ environment.
   VerifiableAttestation) bound to a key the wallet derives for that issuer, with
   every attribute selectively disclosable.
 - **The record on chain:** once collected, the licence's record (standing, validity,
-  hash of the signed credential) is registered on the certificate registry. It is
+  hash of the signed credential) is registered on the licence registry. It is
   the only status there is; suspension, revocation and reinstatement go through
   the governance contract, under the issuing TI's own rules. Under the pilot rules a
   decision needs two of three roles: the TI's two keys (A, B) and the supervisory
@@ -34,7 +34,7 @@ environment.
   decision or a rule change; the supervisory authority signs or vetoes, and asks the
   TI when it wants a licence suspended or revoked. A licence revoked before it was
   collected is recorded suspended, then revoked through the same quorum.
-- **Trust in the issuer:** each TAO has its own certificate registry and governance
+- **Trust in the issuer:** each TAO has its own licence registry and governance
   contract, which serve all its TIs; the back-office deploys a new TAO's pair through
   EBSI's Proxy Factory, and verifiers recognise it there. The TAO acts on its
   contract with any key its DID document lists, and states there when each TI's
@@ -62,6 +62,8 @@ environment.
 
 - **Without the back office:** a holder presents phone to phone over Wi-Fi, and the
   verifying phone checks the licence against EBSI's registries and the ledger alone.
+  Phones that do not share a Wi-Fi exchange the presentation through the back office's
+  relay, which passes on only what is encrypted between the two phones.
   Holding and presenting licences need no server; issuing does, since the back
   office is the issuer.
 - **The wallet's protection:** a PIN unlocks it, and going to the background locks
@@ -79,7 +81,7 @@ Install Node.js 24, Docker with Compose, Yarn 1.22, `jq` and
 
 The launcher detects a device-reachable LAN address, prepares configuration and
 dependencies, starts Besu and the service containers, deploys EBSI's registries
-and the certificate registry with its governance whenever their sources change,
+and the licence registry with its governance whenever their sources change,
 bootstraps demonstration data, and starts the web console and Metro. It prints the
 current URLs and the commands for a connected phone.
 
@@ -131,7 +133,7 @@ for prerequisites, environment variables, signing and release builds, and
 ## Repository layout
 
 - `back-office/` — TypeScript API, background worker and React operator console
-- `contracts/` — certificate registry, its governance and EBSI's registry contracts
+- `contracts/` — licence registry, its governance and EBSI's registry contracts
   (Foundry), deployment scripts and tests
 - `holder-wallet/` — Expo bare / React Native application and native projects
 - `infra/` — Docker Compose, Besu, local KMS and the development EBSI service
@@ -150,7 +152,7 @@ Start with the [documentation index](docs/README.md). The main references are:
 - [Architecture and security boundaries](back-office/docs/architecture.md)
 - [Runtime configuration](back-office/docs/configuration.md)
 - [Validation commands](back-office/docs/validation.md)
-- [Contracts: certificate registry and governance](contracts/README.md)
+- [Contracts: licence registry and governance](contracts/README.md)
 - [Schemas for EBSI's pilot network](schemas/README.md)
 - [Contributing, support and security reporting](docs/CONTRIBUTING.md)
 

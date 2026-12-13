@@ -44,7 +44,7 @@ office, which is the issuer: the offer, the PIN check and the signing of the
 licence all happen there.
 
 The issuer, subject, validity and disclosures are signed. After collection the
-issuing TI records the credential on the certificate registry: its standing,
+issuing TI records the credential on the licence registry: its standing,
 validity and the hash of the signed credential, under a key computed from the TI
 and the credential's id. Until that record exists, the credential has no
 confirmed status.
@@ -78,8 +78,8 @@ shown if the holder refuses. The screen contacts the verification service only t
 if the service cannot be reached, it says so and points back to scanning.
 
 Verification depends on signature, holder binding, schema, accreditation,
-validity and the certificate's record: the Wallet's own verifier reads it from the
-certificate registry and checks that it matches the credential shown. A local
+validity and the licence's record: the Wallet's own verifier reads it from the
+licence registry and checks that it matches the credential shown. A local
 presentation-history entry is not a contract transaction. Deleting local history
 does not revoke a credential; suspension and revocation are the issuing TI's
 decisions on the governance contract.
@@ -98,7 +98,10 @@ offer, nothing from the wallet.
 
 Unlocking, the licences and their details, the presentation and history lists,
 DID management and presenting phone to phone ("Preukázať sa overovateľovi", over
-the Wi-Fi) need no server. Verifying a licence the same way needs only EBSI's
+the Wi-Fi) need no server. Phones that do not share a Wi-Fi present through the back
+office's relay instead: the holder's wallet opens the exchange there as well, the QR
+code names both ways, and the relay passes on only the envelopes encrypted between the
+two phones. Verifying a licence the same way needs only EBSI's
 registries and the ledger: the Verify screen opens on "Naskenovať QR kód držiteľa"
 and reaches the verification service only for a request QR code.
 Requests that need the back office (issuance, OpenID4VP requests, backup, the
@@ -132,7 +135,7 @@ cryptographic formats have compatibility tests. The native application ID is
 
 ## Brand and generated artwork
 
-The application name is **Atest** and the Slovak tagline is “Odborné osvedčenia,
+The application name is **Atest** and the Slovak tagline is “Odborné licencie,
 overiteľné kdekoľvek”. Brand constants are in
 `holder-wallet/src/shared/constants/brand.ts`; native names are in `app.json` and
 Android `strings.xml`.

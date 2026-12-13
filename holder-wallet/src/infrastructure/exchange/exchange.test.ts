@@ -1,7 +1,7 @@
 // Presenting from the holder's phone and verifying without the server
 // (design decisions D33, D34, D36): the holder's exchange, the verifier's request
 // over it, the holder's JWT-VP with the attributes they chose, and the
-// verifier's own checks against EBSI's registries and the certificate's
+// verifier's own checks against EBSI's registries and the licence's
 // record on the ledger - here a fake of each, built from real keys and
 // signatures.
 import { SignJWT, base64url, exportJWK, generateKeyPair } from 'jose'
@@ -14,7 +14,7 @@ import { formatResponse, parseRequest } from './server'
 import { askForPresentation, ExchangeDeclined } from './client'
 import { rebase, verifyPresentation } from './verify'
 import { signPresentation } from './presentation'
-import { checkCertificateStatus } from '@infrastructure/openid/checkRevocation'
+import { checkLicenceStatus } from '@infrastructure/openid/checkRevocation'
 import { statusKeyOf } from '@infrastructure/ledger'
 import { digestOf, withDisclosed } from '@domain/credentials/sdJwt'
 
@@ -28,14 +28,14 @@ jest.mock('@infrastructure/config/Ebsi', () => ({
   },
   issuersRegistryMarkers: ['/trusted-issuers-registry/v5/', '/v1/issuers-registry/'],
   // No EBSI Proxy Factory here: the one configured registry is the trusted one.
-  certificates: { registry: () => '0x' + 'cc'.repeat(20), factory: () => '', chainId: () => 1337 },
+  licences: { registry: () => '0x' + 'cc'.repeat(20), factory: () => '', chainId: () => 1337 },
   supportOfficeDid: () => 'did:ebsi:zSupportOffice',
 }))
 
 const CONTRACT = '0x' + 'cc'.repeat(20)
 const TIR = 'http://anywhere.example/v1/issuers-registry'
 const SCHEMA = 'http://anywhere.example/v1/schemas-registry/schemas/zCert'
-// EBSI's Verifiable Attestation, which the schema extends and the certificate does not name.
+// EBSI's Verifiable Attestation, which the schema extends and the licence does not name.
 const BASE = '0xef484394a9c6622016a2e2e4eba7e093d96433474938fa2a70935697a139c5ec'
 const TYPES = ['VerifiableCredential', 'VerifiableAttestation', 'CybersecurityManagerLicence']
 const ATTRIBUTES: Record<string, unknown> = {
@@ -61,7 +61,7 @@ const RECORD_ABI =
 const registry = new utils.Interface([RECORD_ABI])
 
 /**
- * The record the certificate registry keeps, as `effectiveStatus` returns it: with the issuing
+ * The record the licence registry keeps, as `effectiveStatus` returns it: with the issuing
  * TI's accreditation now (0 unknown, 1 accredited, 2 not accredited) and whether it is valid.
  */
 const recordOf = (
@@ -117,7 +117,7 @@ const iso = (seconds: number) => new Date(seconds * 1000).toISOString()
 
 type World = Awaited<ReturnType<typeof world>>
 
-/** A registry: Support Office, RootTAO, TAO, TI, the TI's certificate of a holder, the ledger. */
+/** A registry: Support Office, RootTAO, TAO, TI, the TI's licence of a holder, the ledger. */
 const world = async ({
   standing = 1,
   exp = Math.floor(Date.now() / 1000) + 3600,
@@ -178,7 +178,7 @@ const world = async ({
         body: await accreditation(so, root.did, ['VerifiableAuthorisationForTrustChain']),
       },
     },
-    // The TI found by its DID, for a certificate without terms of use.
+    // The TI found by its DID, for a licence without terms of use.
     [`${TIR}/issuers/${ti.did}`]: {
       did: ti.did,
       hasAttributes: true,
@@ -190,7 +190,7 @@ const world = async ({
   }
   const wallet = await holder()
   const issued = Math.floor(Date.now() / 1000) - 60
-  // The certificate as the issuer issues it: a W3C JWT-VC bound to the
+  // The licence as the issuer issues it: a W3C JWT-VC bound to the
   // holder's DID (D34), its attributes but the number as digests, their
   // disclosures after it (D36).
   const held = Object.fromEntries(Object.entries({ ...ATTRIBUTES, ...extra }).filter(([name]) => !omit.includes(name)))
@@ -269,7 +269,7 @@ const world = async ({
     if (url === 'http://ebsi.test/v1/ledger') {
       const call = JSON.parse(init.body)
       expect(call.params[0].to).toBe(CONTRACT)
-      // Under the key computed from the certificate's TI and id.
+      // Under the key computed from the licence's TI and id.
       expect(call.params[0].data).toBe(
         registry.encodeFunctionData('effectiveStatus', [statusKeyOf(ti.did, 'urn:uuid:1')]),
       )
@@ -449,7 +449,7 @@ describe('verifying without the server', () => {
     expect((await ask(late)).outcome).toBe('VALID')
   })
 
-  it("finds a valid certificate valid, from EBSI's registries and the ledger alone", async () => {
+  it("finds a valid licence valid, from EBSI's registries and the ledger alone", async () => {
     const w = await world()
     const result = await ask(w)
     expect(result.outcome).toBe('VALID')
@@ -465,7 +465,7 @@ describe('verifying without the server', () => {
       record_matches: true,
       standing_valid: true,
     })
-    expect(result.credentials[0].ledger).toMatchObject({ standing: 'valid', certificate_number: 'SK-CSM-1' })
+    expect(result.credentials[0].ledger).toMatchObject({ standing: 'valid', licence_number: 'SK-CSM-1' })
   })
 
   it('receives what the verifier requires and what the holder chose, and nothing else (D36)', async () => {
@@ -496,7 +496,7 @@ describe('verifying without the server', () => {
     expect(result.outcome).toBe('INVALID_SIGNATURE')
   })
 
-  it('does not judge a certificate by a record that is not its own', async () => {
+  it('does not judge a licence by a record that is not its own', async () => {
     for (const recorded of [{ hash: '0x' + '22'.repeat(32) }, { validUntil: 0 }, { issuer: 'did:ebsi:zOther' }]) {
       const result = await ask(await world({ recorded }))
       expect(result.checks.record_matches).toBe(false)
@@ -504,7 +504,7 @@ describe('verifying without the server', () => {
     }
   })
 
-  it('finds the issuer in the TIR by its DID when the certificate names no terms of use', async () => {
+  it('finds the issuer in the TIR by its DID when the licence names no terms of use', async () => {
     const w = await world({ withTerms: false })
     const result = await ask(w)
     expect(result.outcome).toBe('VALID')
@@ -530,7 +530,7 @@ describe('verifying without the server', () => {
     expect((await ask(w)).outcome).toBe('EXPIRED')
   })
 
-  it('does not trust a TI the certificate registry no longer counts as accredited', async () => {
+  it('does not trust a TI the licence registry no longer counts as accredited', async () => {
     // Its TAO stated an end that has passed, though the TIR still lists the TI.
     const result = await ask(await world({ ledgerAccreditation: 2 }))
     expect(result.outcome).toBe('UNTRUSTED_ISSUER')
@@ -566,14 +566,14 @@ describe('verifying without the server', () => {
     expect(result.outcome).toBe('INDETERMINATE')
   })
 
-  it('cannot decide a certificate whose record is on a contract it does not trust', async () => {
+  it('cannot decide a licence whose record is on a contract it does not trust', async () => {
     const w = await world({ contract: '0x' + 'dd'.repeat(20) })
     const result = await ask(w)
     expect(result.checks.status_available).toBe(false)
     expect(result.outcome).toBe('STATUS_UNAVAILABLE')
   })
 
-  it('cannot decide a certificate whose record is on another chain, or whose entry names another', async () => {
+  it('cannot decide a licence whose record is on another chain, or whose entry names another', async () => {
     for (const status of [{ chainId: 6179 }, { statusId: `eip155:1337:0x${'dd'.repeat(20)}` }]) {
       const result = await ask(await world(status))
       expect(result.checks.status_available).toBe(false)
@@ -581,7 +581,7 @@ describe('verifying without the server', () => {
     }
   })
 
-  it('notices required data the certificate does not have', async () => {
+  it('notices required data the licence does not have', async () => {
     const w = await world({ omit: ['certificationBody'] })
     const result = await ask(w)
     expect(result.missingFields).toEqual(['certificationBody'])
@@ -606,7 +606,7 @@ describe('verifying without the server', () => {
     expect(result.outcome).toBe('INDETERMINATE')
   })
 
-  it("refuses someone else's certificate, presented by a DID it was not issued to", async () => {
+  it("refuses someone else's licence, presented by a DID it was not issued to", async () => {
     const w = await world()
     const result = await ask(w, await holder())
     expect(result.checks.holder_bound).toBe(false)
@@ -621,7 +621,7 @@ describe('verifying without the server', () => {
     expect(result.outcome).toBe('INDETERMINATE')
   })
 
-  it('follows a URL the certificate names only within the configured registry', () => {
+  it('follows a URL the licence names only within the configured registry', () => {
     expect(
       rebase(`${TIR}/issuers/x/attributes/y`, 'http://ebsi.test/v1/issuers-registry', '/v1/issuers-registry/'),
     ).toBe('http://ebsi.test/v1/issuers-registry/issuers/x/attributes/y')
@@ -631,7 +631,7 @@ describe('verifying without the server', () => {
   })
 })
 
-describe("the holder's own view of a certificate", () => {
+describe("the holder's own view of a licence", () => {
   const FROM = 1767225600
   const vcOf = (contract = CONTRACT, chainId = 1337, id = `eip155:${chainId}:${contract}`) => ({
     id: 'urn:uuid:1',
@@ -649,7 +649,7 @@ describe("the holder's own view of a certificate", () => {
         result: recordOf(standing, { hash, issuer: 'did:ebsi:zTi', validFrom: FROM, validUntil: 0 }, accreditation),
       })
     })
-  const check = (vc = vcOf()) => checkCertificateStatus(vc, undefined, undefined, CREDENTIAL)
+  const check = (vc = vcOf()) => checkLicenceStatus(vc, undefined, undefined, CREDENTIAL)
 
   it("is the registry's record", async () => {
     ledger(1)
@@ -674,7 +674,7 @@ describe("the holder's own view of a certificate", () => {
     expect((await check(vcOf('0x' + 'dd'.repeat(20)))).state).toBe('unknown')
   })
 
-  it("is not known from a record that is not the certificate's own", async () => {
+  it("is not known from a record that is not the licence's own", async () => {
     ledger(3, '0x' + '22'.repeat(32))
     expect((await check()).state).toBe('unknown')
   })

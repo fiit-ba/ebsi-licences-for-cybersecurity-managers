@@ -24,14 +24,14 @@ export function postgresEmergencyDelivery(
 ) {
   /**
    * Deliver emergencies and invalidate cached standing after confirmation.
-   * @param certificateId - Optional collected certificate whose pending emergency is delivered.
+   * @param licenceId - Optional collected licence whose pending emergency is delivered.
    *
    * @returns Completion after the selected batch.
    * @throws Database errors if retry/failure bookkeeping cannot be stored.
    * @remarks Delivery failures are kept pending. Revocation after the request does not suppress its
    * protective write.
    */
-  async function deliverEmergencySuspensions(certificateId?: string) {
+  async function deliverEmergencySuspensions(licenceId?: string) {
     let failure: unknown;
     const { rows } = await database.query<{ id: string }>(
       `
@@ -39,20 +39,20 @@ export function postgresEmergencyDelivery(
         AND ($1::uuid IS NOT NULL OR delivery_attempted_at IS NULL OR delivery_attempted_at < clock_timestamp() - interval '15 seconds')
       ORDER BY delivery_attempted_at NULLS FIRST, requested_at, id LIMIT 20
     `,
-      [certificateId ?? null],
+      [licenceId ?? null],
     );
     for (const { id } of rows) {
       try {
-        // The emergency goes to the certificate registry of the TAO the licence was issued under.
+        // The emergency goes to the licence registry of the TAO the licence was issued under.
         const {
-          rows: [certificate],
+          rows: [licence],
         } = await database.query<{ issuer_did: string; issuer_id: string }>(
           `SELECT c.issuer_did, c.issuer_id FROM licence_emergency_suspensions emergency
            JOIN registered_licences c ON c.id = emergency.licence_id WHERE emergency.id = $1`,
           [id],
         );
-        if (!certificate) continue;
-        const contract = await ledger.contractFor(certificate.issuer_did, certificate.issuer_id);
+        if (!licence) continue;
+        const contract = await ledger.contractFor(licence.issuer_did, licence.issuer_id);
         // Keep the deployment fixed even if RPC succeeds and the DB rolls back.
         await database.query(
           `
@@ -91,7 +91,7 @@ export function postgresEmergencyDelivery(
                 emergency.delivery_attempted_at < clock_timestamp() - interval '15 seconds')
             FOR UPDATE OF emergency
           `,
-            [id, Boolean(certificateId)],
+            [id, Boolean(licenceId)],
           );
           if (!record) return;
           await client.query('SAVEPOINT emergency_delivery');
@@ -110,9 +110,9 @@ export function postgresEmergencyDelivery(
             );
             if (!reason.equals(record.reason_hash))
               throw new Error('The emergency reason has changed.');
-            // Suspension at once acts on the collected certificate's record.
+            // Suspension at once acts on the collected licence's record.
             if (!record.status_key || !record.credential_hash)
-              throw new Error('The certificate has no record on the certificate registry yet.');
+              throw new Error('The licence has no record on the licence registry yet.');
             try {
               await ledger.suspend({
                 statusKey: '0x' + record.status_key.toString('hex'),
@@ -183,7 +183,7 @@ export function postgresEmergencyDelivery(
         );
       }
     }
-    if (certificateId && failure) throw failure;
+    if (licenceId && failure) throw failure;
   }
   return deliverEmergencySuspensions;
 }

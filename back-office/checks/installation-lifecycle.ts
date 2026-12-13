@@ -96,9 +96,9 @@ try {
     actors[name] = { account, token };
   }
   const credential = decodeJwt(state.credential.split('~')[0]).vc as { id: string };
-  const certificates = () => api('/registry/certificates/', actors.proposer.token);
+  const licences = () => api('/registry/licences/', actors.proposer.token);
   const current = async () =>
-    (await certificates()).results.find(
+    (await licences()).results.find(
       (row: { credential_id: string }) => row.credential_id === credential.id,
     );
   assert.equal((await current()).state, 'active');
@@ -185,7 +185,7 @@ try {
   await api('/registry/me/', actors.approver.token, undefined, 401);
   const stripped = (await api('/api/api-token-auth', '', { username, password: state.password }))
     .access;
-  await api('/registry/certificates/', stripped, undefined, 403);
+  await api('/registry/licences/', stripped, undefined, 403);
   console.log(
     'Ordinary API/KMS/worker: suspension, reinstatement, timelocked revocation, independent humans, audit privacy and removed live roles passed.',
   );

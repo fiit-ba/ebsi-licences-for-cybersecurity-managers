@@ -9,7 +9,7 @@ import type { Pool, PoolClient } from 'pg';
 import { transaction } from '../adapters/transaction.ts';
 import { IssuanceError } from '../issuance/claims.ts';
 import { reasonCommitment } from '../issuance/protection.ts';
-import { certificateOrganizations, lockEmergencyAuthority, lifecycleStanding } from './access.ts';
+import { licenceOrganizations, lockEmergencyAuthority, lifecycleStanding } from './access.ts';
 import { statusReason } from './proposals.ts';
 import { trimIdentityField } from '../identity/input-text.ts';
 
@@ -27,13 +27,13 @@ export function postgresEmergencySuspension(
   const governanceEnabled = options.governanceEnabled ?? true;
   const standing = lifecycleStanding(governanceEnabled);
   /**
-   * Record a protective suspension of an active certificate, including before collection.
+   * Record a protective suspension of an active licence, including before collection.
    *
    * @param actor - Authorized manager or governing operator ID.
    * @param input - Credential ID and optional allowed suspension reason/note.
    * @returns The emergency ID and suspended state; awaiting is null for local/pre-collection
    * application, otherwise governance delivery remains pending.
-   * @throws IssuanceError for invalid reason, missing authority, unknown certificate, wrong state
+   * @throws IssuanceError for invalid reason, missing authority, unknown licence, wrong state
    * or duplicate pending emergency; database errors.
    */
   async function emergencySuspend(actor: number, input: Record<string, unknown>) {
@@ -46,30 +46,30 @@ export function postgresEmergencySuspension(
         'SELECT issuer_id FROM registered_licences WHERE credential_id = $1 OR registered_id = $1',
         [credentialId],
       );
-      if (!target) throw lifecycleRefusal(404, { detail: 'Unknown certificate' });
+      if (!target) throw lifecycleRefusal(404, { detail: 'Unknown licence' });
       await lockEmergencyAuthority(client, actor, target.issuer_id);
-      // Read collection after acquiring the certificate lock; a waiting locking
+      // Read collection after acquiring the licence lock; a waiting locking
       // SELECT could otherwise retain the token's pre-collection snapshot.
       await client.query(
         'SELECT id FROM registered_licences WHERE credential_id = $1 OR registered_id = $1 FOR UPDATE',
         [credentialId],
       );
       const {
-        rows: [certificate],
+        rows: [licence],
       } = await client.query(
         `
         SELECT c.id, c.credential_id, CASE WHEN c.registered_id IS NOT NULL AND c.ledger_registered_at IS NULL
           THEN c.local_standing ELSE ${standing} END AS state, token.redeemed_at IS NOT NULL AS collected,
           COALESCE(LEAST(ti.revoked_at, tao.revoked_at, root.revoked_at) <= statement_timestamp(), false) AS issuer_revoked
-        FROM registered_licences c ${certificateOrganizations}
+        FROM registered_licences c ${licenceOrganizations}
         LEFT JOIN credential_tokens token ON token.licence_id = c.id
         WHERE (c.credential_id = $1 OR c.registered_id = $1)
       `,
         [credentialId],
       );
-      if (!certificate || certificate.state !== 'active') {
+      if (!licence || licence.state !== 'active') {
         throw lifecycleRefusal(409, {
-          detail: "Action 'suspend' is not allowed from state '" + certificate?.state + "'.",
+          detail: "Action 'suspend' is not allowed from state '" + licence?.state + "'.",
         });
       }
       const salt = randomBytes(32);
@@ -83,13 +83,13 @@ export function postgresEmergencySuspension(
         VALUES ($1,$2,$3,$4,$5,$6,CASE WHEN $7 THEN clock_timestamp() END) ON CONFLICT DO NOTHING RETURNING id
       `,
         [
-          certificate.id,
+          licence.id,
           actor,
           reason,
           storedReason.reason_note,
           storedReason.reason_salt,
           storedReason.reason_hash,
-          !governanceEnabled || !certificate.collected,
+          !governanceEnabled || !licence.collected,
         ],
       );
       if (!emergency)
@@ -100,12 +100,12 @@ export function postgresEmergencySuspension(
         );
       await client.query(
         "UPDATE registered_licences SET local_standing = 'suspended' WHERE id = $1",
-        [certificate.id],
+        [licence.id],
       );
       await appendAudit(client, {
         event: 'status.emergency_suspension',
         actor,
-        credentialId: certificate.credential_id,
+        credentialId: licence.credential_id,
         proposalId: emergency.id,
         detail: {
           emergency_id: emergency.id,
@@ -123,12 +123,12 @@ export function postgresEmergencySuspension(
         ).rows[0];
         await anchorDecision(client, options.protection, {
           kind: 'emergency_suspension',
-          certificate: certificate.id,
-          credentialId: certificate.credential_id,
+          licence: licence.id,
+          credentialId: licence.credential_id,
           proposal: emergency.id,
           decision: {
-            certificate: certificate.id,
-            credential_id: certificate.credential_id,
+            licence: licence.id,
+            credential_id: licence.credential_id,
             proposal: emergency.id,
             action: 'suspend',
             decided_by: author.username,
@@ -138,13 +138,13 @@ export function postgresEmergencySuspension(
           },
         });
       }
-      if (governanceEnabled && certificate.collected)
-        enqueueAfterCommit(client, { operation: 'record-standing', certificateId: certificate.id });
+      if (governanceEnabled && licence.collected)
+        enqueueAfterCommit(client, { operation: 'record-standing', licenceId: licence.id });
       return {
         emergency_id: emergency.id,
-        credential_id: certificate.credential_id,
+        credential_id: licence.credential_id,
         state: 'suspended',
-        awaiting: governanceEnabled && certificate.collected ? 'governance contract' : null,
+        awaiting: governanceEnabled && licence.collected ? 'governance contract' : null,
       };
     });
   }
@@ -166,7 +166,7 @@ export function postgresPendingSuspension(database: Pool) {
    * @returns Whether a local emergency suspension is awaiting delivery.
    * @throws Database errors if a query, lock or commit fails.
    */
-  async function isCertificateSuspended(issuerDid: string, credentialId: string) {
+  async function isLicenceSuspended(issuerDid: string, credentialId: string) {
     const { rowCount } = await database.query(
       `
       SELECT 1 FROM licence_emergency_suspensions emergency
@@ -177,5 +177,5 @@ export function postgresPendingSuspension(database: Pool) {
     );
     return Boolean(rowCount);
   }
-  return isCertificateSuspended;
+  return isLicenceSuspended;
 }

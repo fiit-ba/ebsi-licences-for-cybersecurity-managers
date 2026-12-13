@@ -59,7 +59,7 @@ export default function GovernanceOverview(options) {
   return (
     <Panel
       hint={t(
-        'Čítané priamo z ledgeru, nie z back-office. Kontrakt nemení statusy — zaznamenáva, že zmenu schválilo kvórum (komponent 10.5).',
+        'Čítané priamo z ledgeru, nie z back-office. Kontrakt nemení statusy — zaznamenáva, že zmenu schválilo kvórum.',
       )}
       title={t('Kontrakt riadenia')}
     >
@@ -128,7 +128,7 @@ export default function GovernanceOverview(options) {
       {ending && (
         <Notice tone="warn">
           {t(
-            'Akreditácia TI na kontrakte končí {0}. Po tomto dátume TI nezapíše certifikát ani ho neobnoví, kým ju TAO nepredĺži.',
+            'Akreditácia TI na kontrakte končí {0}. Po tomto dátume TI nezapíše ani neobnoví žiadnu licenciu, kým TAO akreditáciu nepredĺži.',
             [when(info.accreditedUntil)],
           )}
         </Notice>
@@ -235,7 +235,7 @@ export default function GovernanceOverview(options) {
                   'Bez akreditácie TI kvórum kľúč nevymení ani neodoberie. Odstráňte ho z DID dokumentu TI v registri DID: rolu tým stratí okamžite. Čo otvoril, môže potom uzavrieť ktorýkoľvek signatár.',
                 )
               : t(
-                  'Najrýchlejšie ho odstavíte v registri DID: odstráňte ho z DID dokumentu TI a rolu stratí okamžite. Zároveň hneď navrhnite jeho odobratie alebo výmenu a požiadajte niektorú rolu s právom veta, aby zrušila návrhy, ktoré otvoril: kým rolu má, môže držať jediné miesto na návrh o certifikáte.',
+                  'Najrýchlejšie ho odstavíte v registri DID: odstráňte ho z DID dokumentu TI a rolu stratí okamžite. Zároveň hneď navrhnite jeho odobratie alebo výmenu a požiadajte niektorú rolu s právom veta, aby zrušila návrhy, ktoré otvoril: kým rolu má, môže držať jediné miesto na návrh o licencii.',
                 )}
           </p>
         </details>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Contract } from 'ethers';
+import { ZeroHash, type Contract } from 'ethers';
 import { governanceFixture } from './governance-fixture.ts';
 import { pilotPolicies, testLedger } from '../../server/lifecycle/fixtures/ledger.ts';
 
@@ -61,30 +61,52 @@ test('back-office signing, execution and confirmed veto retain the existing cont
   expect(fixture.rpcCalls).toContain('eth_call');
 });
 
-test('external wallet enforces the chain, simulates before signing and requests backend reconciliation', async ({
+test('the cosigner in role C vetoes through the back-office, and its veto is shown', async ({
   page,
 }) => {
-  const fixture = await governanceFixture(page, { wallet: true, wrongChain: true });
-  await page.goto('/governance');
-  await page.getByRole('button', { name: 'Pripojiť peňaženku', exact: true }).click();
+  const fixture = await governanceFixture(page, { cosigner: true });
+  await page.goto('/governance?proposal=' + fixture.proposal);
+  await expect(page.getByLabel('Hlasovať ako', { exact: true })).toHaveValue('C');
+  await expect(page.getByText('Rolu C drží DID vašej organizácie', { exact: false })).toBeVisible();
   const row = page.locator('#proposal-' + fixture.proposal);
-  await expect(row.getByRole('button', { name: 'Podpísať', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: 'Prepnúť sieť', exact: true }).click();
-  await row.getByRole('button', { name: 'Podpísať', exact: true }).click();
+  // A cosigner signs a decision only where its rule asks for it; it vetoes, and executes nothing.
+  await expect(row.getByRole('button', { name: 'Podpísať', exact: true })).toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Vykonať', exact: true })).toHaveCount(0);
+  await row.getByRole('button', { name: 'Vetovať', exact: true }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Vetovať návrh', exact: true })
+    .click();
   await expect
     .poll(async () => Number((await fixture.governance.getProposal(fixture.proposal)).state))
-    .toBe(APPROVED);
-  await expect
-    .poll(
-      () => fixture.state.calls.filter((call) => call.path === '/registry/governance/sync').length,
-    )
-    .toBe(1);
-  const methods = fixture.walletCalls.map((call) => call.method);
-  expect(methods.indexOf('eth_call')).toBeLessThan(methods.indexOf('eth_sendTransaction'));
-  expect(fixture.state.calls.some((call) => call.path === '/registry/governance/vote')).toBe(false);
+    .toBe(CANCELLED);
   expect(
-    fixture.walletCalls.some((call) => /private|signTypedData|personal_sign/.test(call.method)),
-  ).toBe(false);
+    fixture.state.calls
+      .filter((call) => call.path === '/registry/governance/vote')
+      .map((call) => call.body),
+  ).toEqual([
+    {
+      proposal_id: String(fixture.proposal),
+      vote: 'cancel',
+      role: 'C',
+      contract: fixture.address,
+    },
+  ]);
+  // The role that stopped it, in red, and why.
+  await expect(row.locator('.vote.vetoed')).toHaveText('✕ C', { timeout: 30_000 });
+  await expect(row.getByText('vetovala rola C', { exact: true })).toBeVisible();
+  // A proposer withdrawing its own proposal is no veto.
+  const withdrawn = await fixture.makeProposal('withdrawn');
+  await (
+    await (fixture.governance.connect(fixture.keys.a) as Contract).cancelProposal(
+      withdrawn,
+      ZeroHash,
+    )
+  ).wait();
+  await page.reload();
+  const withdrawnRow = page.locator('#proposal-' + withdrawn);
+  await expect(withdrawnRow.locator('.vote.vetoed')).toHaveText('✕ A', { timeout: 30_000 });
+  await expect(withdrawnRow.getByText('stiahnutý', { exact: true })).toBeVisible();
 });
 
 test('back-office rule administration preserves the proposal payload and current policy check', async ({
@@ -113,68 +135,37 @@ test('back-office rule administration preserves the proposal payload and current
   );
 });
 
-test('external supervisory wallet co-signs a rule change the TI opened, and opens none itself', async ({
-  page,
-}) => {
-  const fixture = await governanceFixture(page, { wallet: true });
-  // Only the TI's own keys open a rule change: its key A opens it, the supervisory authority signs.
-  const id = Number(await fixture.governance.adminProposalCount()) + 1;
-  await (
-    await (fixture.governance.connect(fixture.keys.a) as Contract).proposeProposalTtl(
-      fixture.tiId,
-      31 * 86400,
-    )
-  ).wait();
+test("a cosigner sees no contract rules: a TI's rules and keys are its own", async ({ page }) => {
+  const fixture = await governanceFixture(page, { cosigner: true });
   await page.goto('/governance');
-  await page.getByRole('button', { name: 'Pripojiť peňaženku', exact: true }).click();
-  await page.getByLabel('Zmena', { exact: true }).selectOption('set_proposal_ttl');
-  await page.locator('#r-ttl').fill('32');
-  await expect(
-    page.getByText('Orgán dohľadu zmenu pravidiel neotvára', { exact: false }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Navrhnúť zmenu', exact: true })).toBeDisabled();
-  const change = page.getByRole('row').filter({ hasText: 'platnosť návrhov 31 dní' });
-  await change.getByRole('button', { name: 'Podpísať', exact: true }).click();
-  // A and C meet the quorum; the change waits out the rule-change timelock (24 h in the pilot).
-  await expect
-    .poll(async () => Number((await fixture.governance.getAdminProposal(id)).state))
-    .toBe(APPROVED);
-  // The signature completed the quorum, but the rule holds only after the timelock: say so.
-  await expect(
-    page.getByText('Zmena ešte neplatí: vykonať ju treba po', { exact: false }),
-  ).toBeVisible();
-  expect(Number((await fixture.governance.getTi(fixture.tiId)).proposalTtl)).not.toBe(31 * 86400);
-  await (await testLedger()).increaseTime(86401);
-  await (
-    await (fixture.governance.connect(fixture.keys.a) as Contract).executeAdminProposal(id)
-  ).wait();
-  expect(Number((await fixture.governance.getAdminProposal(id)).state)).toBe(EXECUTED);
-  expect(Number((await fixture.governance.getTi(fixture.tiId)).proposalTtl)).toBe(31 * 86400);
-  expect(fixture.state.calls.some((call) => call.path === '/registry/governance/admin')).toBe(
-    false,
-  );
+  await expect(page.locator('#proposal-' + fixture.proposal)).toBeVisible();
+  await expect(page.getByText('Pravidlá kontraktu', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Navrhnúť zmenu', exact: true })).toHaveCount(0);
+  expect(
+    fixture.state.calls.some((call) => call.path.startsWith('/registry/governance/admin')),
+  ).toBe(false);
 });
 
-test('audit verification has the certificate registry compute the record key of the issuer and licence', async ({
+test('audit verification has the licence registry compute the record key of the issuer and licence', async ({
   page,
 }) => {
   const fixture = await governanceFixture(page);
-  const certificateId = 'urn:uuid:' + crypto.randomUUID();
-  const proposal = await fixture.makeProposal('audit', certificateId);
+  const licenceId = 'urn:uuid:' + crypto.randomUUID();
+  const proposal = await fixture.makeProposal('audit', licenceId);
 
   await page.goto('/governance');
   await page.getByLabel('ID návrhu', { exact: true }).fill(String(proposal));
   await page.getByLabel('DID vydavateľa', { exact: true }).fill(fixture.ti.did);
-  await page.getByLabel('Identifikátor licencie', { exact: true }).fill(certificateId);
+  await page.getByLabel('Identifikátor licencie', { exact: true }).fill(licenceId);
   await page.getByRole('button', { name: 'Overiť kľúč záznamu', exact: true }).click();
 
-  await expect(page.getByText('Zhoda — návrh na chaine patrí k tomuto certifikátu.')).toBeVisible();
+  await expect(page.getByText('Zhoda — návrh na chaine patrí k tejto licencii.')).toBeVisible();
 });
 
 test('a key the DID Registry dropped is shown without a role, and its lost quorum can be signed again', async ({
   page,
 }) => {
-  const fixture = await governanceFixture(page, { wallet: true });
+  const fixture = await governanceFixture(page, { cosigner: true });
   const { network, ti, governance, keys, proposal } = fixture;
   await (await (governance.connect(keys.b) as Contract).signProposal(proposal)).wait();
   expect(Number((await governance.getProposal(proposal)).state)).toBe(APPROVED);
@@ -184,18 +175,25 @@ test('a key the DID Registry dropped is shown without a role, and its lost quoru
 
   await expect(page.getByText('Kľúče roly B', { exact: false })).toBeVisible();
   await expect(page.getByText('rola B: kľúč vypršal', { exact: false })).toBeVisible();
+
+  // The cosigner's signature restores the lost quorum; the TI's key executes it.
+  const row = page.locator('#proposal-' + proposal);
+  await row.getByRole('button', { name: 'Podpísať', exact: true }).click();
+  await expect
+    .poll(async () => (await governance.getProposal(proposal)).rolesSignedMask)
+    .toBe(0b101n);
+  await expect(row.getByRole('button', { name: 'Vykonať', exact: true })).toHaveCount(0);
+  await (await (governance.connect(keys.a) as Contract).execute(proposal)).wait();
+  expect(Number((await governance.getProposal(proposal)).state)).toBe(EXECUTED);
+});
+
+test('the TI is offered to remove its key the DID Registry dropped', async ({ page }) => {
+  const fixture = await governanceFixture(page);
+  const { network, ti, keys } = fixture;
+  await network.unlistKey(ti.did, keys.a, ti.did + '#key-2');
+  await page.goto('/governance');
   await page.getByRole('button', { name: /^Pripraviť odobratie/ }).click();
   await expect(page.getByLabel('Zmena', { exact: true })).toHaveValue('remove_signer');
-
-  await page.getByRole('button', { name: 'Pripojiť peňaženku', exact: true }).click();
-  const row = page.locator('#proposal-' + proposal);
-  await expect(row.getByRole('button', { name: 'Vykonať', exact: true })).toHaveCount(0);
-  await row.getByRole('button', { name: 'Podpísať', exact: true }).click();
-  await expect(row.getByRole('button', { name: 'Vykonať', exact: true })).toBeEnabled();
-  await row.getByRole('button', { name: 'Vykonať', exact: true }).click();
-  await expect
-    .poll(async () => Number((await governance.getProposal(proposal)).state))
-    .toBe(EXECUTED);
 });
 
 test('a TI without accreditation only winds down: suspensions go on, rule changes are not offered', async ({
@@ -234,7 +232,6 @@ test('a supervisory key another cosigner copied is warned of its role, and a new
   // The other cosigner comes first and lists the supervisory authority's key in its own DID.
   await network.listKey(other.did, other.keys[0], network.supervisor);
   const fixture = await governanceFixture(page, {
-    wallet: true,
     ti: {
       cosigners: [
         { did: other.did, role: 4 },
@@ -245,10 +242,6 @@ test('a supervisory key another cosigner copied is warned of its role, and a new
   });
   await page.goto('/governance');
   await expect(page.getByText('a podpisuje v jeho role D', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Pripojiť peňaženku', exact: true }).click();
-  await expect(
-    page.getByText('Podpíše v role D, nie v ostatných.', { exact: false }),
-  ).toBeVisible();
 
   await page.getByText('Overiť nový kľúč pred pridaním do DID dokumentu').click();
   const key = page.getByLabel('Adresa nového kľúča', { exact: true });
@@ -259,8 +252,4 @@ test('a supervisory key another cosigner copied is warned of its role, and a new
   await key.fill((await network.newDid()).keys[0].address);
   await check.click();
   await expect(page.getByText('Kľúč nepatrí žiadnej TI', { exact: false })).toBeVisible();
-
-  const row = page.locator('#proposal-' + fixture.proposal);
-  await row.getByRole('button', { name: 'Podpísať', exact: true }).click();
-  await expect(page.getByText('podpis sa počíta v role D', { exact: false })).toBeVisible();
 });

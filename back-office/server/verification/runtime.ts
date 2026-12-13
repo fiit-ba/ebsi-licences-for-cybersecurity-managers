@@ -7,7 +7,23 @@ import { postgresRelyingParties } from './parties.ts';
 import { verificationService } from './service.ts';
 import { verificationHttp } from './http.ts';
 import type { AuthorizationSigning } from '../issuance/types.ts';
-import type { CertificateRegistries } from './types.ts';
+import type { LicenceRegistries } from './types.ts';
+
+/**
+ * This back-office's exchange relay, when it runs one (as `server/http/start.ts` decides): a
+ * wallet off the verifier's network names it, and this process reaches it on its own listener.
+ * @param env - Process environment.
+ * @returns The relay's public and internal origins, or undefined.
+ */
+function ownRelay(env: NodeJS.ProcessEnv) {
+  if (!env.BACK_OFFICE_PUBLIC_ORIGIN || env.PLR_EXCHANGE_RELAY_ENABLED === 'false')
+    return undefined;
+  const host = !env.HOST || ['0.0.0.0', '::'].includes(env.HOST) ? '127.0.0.1' : env.HOST;
+  return {
+    publicOrigin: env.BACK_OFFICE_PUBLIC_ORIGIN,
+    internalOrigin: `http://${host.includes(':') ? `[${host}]` : host}:${env.PORT ?? 8088}`,
+  };
+}
 import type { Protection } from '../issuance/protection.ts';
 
 /**
@@ -24,7 +40,7 @@ export async function configuredVerification(
     origin: string;
     protection: Protection;
     signing: AuthorizationSigning;
-    ledger: CertificateRegistries;
+    ledger: LicenceRegistries;
   },
   env = process.env,
 ) {
@@ -50,6 +66,7 @@ export async function configuredVerification(
       certificationBody: postgresCertificationBody(database),
       attributesMinutes: Number(env.PLR_PRESENTATION_ATTRIBUTES_MINUTES ?? 15),
       exchangeNetworks: env.PLR_EXCHANGE_NETWORKS ?? '192.168.0.0/16,10.0.0.0/8',
+      exchangeRelay: ownRelay(env),
       exchangeTimeoutSeconds: Number(env.PLR_EXCHANGE_TIMEOUT_SECONDS ?? 30),
     });
     const partyLimit = postgresRegistrationThrottle(

@@ -334,31 +334,19 @@ export function assessAdminChange(
 }
 
 /**
- * Require the supervisory authority's signature before the body's second signature on a change
- * that loosens the rules or changes the signers. Only the TI's own keys open a rule change (the
- * contract refuses a cosigner's, `NotAnOwnSigner`), so one of them proposes it, the supervisory
- * authority signs or vetoes it, and only then may the body's other key join.
+ * Check a rule change against the bounds for the certification body's keys. A TI manages its own
+ * rules and its own A and B keys: its keys open and sign every change, a loosening one too, with no
+ * cosigner's signature asked first. The contract's quorum and veto still apply on chain.
  * @param change - Validated change.
  * @param config - Fresh chain configuration.
- * @param role - Current signing role.
- * @param signedRoles - Roles already observed on this proposal; empty when proposing.
  * @param bounds - Configured body-key policy limits.
  * @returns Weakening reasons for the existing check response.
- * @throws IssuanceError when the change is refused or requires the supervisor first.
+ * @throws IssuanceError when the change is refused.
  */
 export function checkAdminChange(
   change: AdminChange,
   config: GovernanceConfiguration,
-  role: string,
-  signedRoles: string[] = [],
   bounds = governanceBounds(),
 ) {
-  const reasons = assessAdminChange(change, config, bounds);
-  if (reasons.length && role !== 'C' && signedRoles.length > 0 && !signedRoles.includes('C'))
-    refuse(
-      'SupervisorFirst',
-      reasons.map((reason) => reason.detail).join(' ') +
-        " The supervisory authority must sign before the certification body's second key.",
-    );
-  return reasons;
+  return assessAdminChange(change, config, bounds);
 }

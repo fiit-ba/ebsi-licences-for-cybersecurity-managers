@@ -156,7 +156,7 @@ test(
             signatures,
             'Redelivery must not allocate another nonce or signature.',
           );
-          // This fixture's certificate, on a contract other tests' TIs share.
+          // This fixture's licence, on a contract other tests' TIs share.
           assert.equal(
             (
               await f.contract.queryFilter(
@@ -181,7 +181,7 @@ test(
       async () => {
         await f.database.query(
           "UPDATE registered_licences SET ledger_standing='suspended',ledger_observed_at=clock_timestamp() WHERE id=$1",
-          [f.certificate],
+          [f.licence],
         );
         const opened = await proposals.propose(f.accounts.proposer, {
           credential_id: f.registered,
@@ -227,7 +227,7 @@ test(
       async () => {
         await f.database.query(
           'UPDATE registered_licences SET ledger_registered_at=NULL WHERE id=$1',
-          [f.certificate],
+          [f.licence],
         );
         try {
           await handle({ operation: 'sweep-standing' });
@@ -242,12 +242,12 @@ test(
             'Only immediate standing work belongs to plr-now.',
           );
           assert.equal(jobs[0].opts.deduplication!.ttl, 300000);
-          assert.equal(await queue.getDeduplicationJobId('standing-' + f.certificate), jobs[0].id);
+          assert.equal(await queue.getDeduplicationJobId('standing-' + f.licence), jobs[0].id);
           await queue.drain();
         } finally {
           await f.database.query(
             'UPDATE registered_licences SET ledger_registered_at=clock_timestamp() WHERE id=$1',
-            [f.certificate],
+            [f.licence],
           );
         }
       },
@@ -354,7 +354,7 @@ test(
             if ('organizationId' in task) {
               seen.push(task.organizationId);
               if (task.organizationId === ids[0]) await blocked;
-            } else if ('certificateId' in task) seen.push(task.certificateId);
+            } else if ('licenceId' in task) seen.push(task.licenceId);
           },
           queue,
           { name: 'priority-worker', concurrency: 1 },
@@ -363,7 +363,7 @@ test(
           for (const organizationId of ids)
             await enqueue(queue, { operation: 'withdraw-accreditation', organizationId });
           await until(() => seen.length === 1, 'first ordinary job running');
-          await enqueue(queue, { operation: 'record-standing', certificateId: urgent });
+          await enqueue(queue, { operation: 'record-standing', licenceId: urgent });
           unblock();
           await until(() => seen.length === 9, 'backlog completed');
           assert.deepEqual(seen.slice(0, 2), [ids[0], urgent]);
@@ -371,7 +371,7 @@ test(
           await assert.rejects(
             handle({
               operation: 'record-standing',
-              certificateId: randomUUID(),
+              licenceId: randomUUID(),
               secret: 'must-never-enter-domain',
             } as BackgroundTask),
           );

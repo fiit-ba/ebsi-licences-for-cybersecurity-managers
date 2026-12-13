@@ -17,7 +17,7 @@ export interface CredentialDetailViewProps {
   loading: boolean
   currentStatus?: string
   needsAttention: boolean
-  displayCertificateTitle: string
+  displayLicenceTitle: string
   reference?: string
   formattedIssueDate: string
   formattedExpDate: string

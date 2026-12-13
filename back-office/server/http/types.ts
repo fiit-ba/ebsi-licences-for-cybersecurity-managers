@@ -1,4 +1,5 @@
 import type { walletBackupHttp } from '../backup/http.ts';
+import type { exchangeRelayHttp } from '../relay/http.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { postgresAccounts } from '../identity/auth/accounts.ts';
 import type { operatorTokens } from '../identity/auth/tokens.ts';
@@ -8,7 +9,7 @@ import type { registrySchemas } from '../schemas/registry-schemas.ts';
 import type { postgresIssuanceSchemes } from '../issuance/schemes.ts';
 import type { createIssuer } from '../issuance/issuer.ts';
 import type { walletPresentationProfile } from '../verification/http-profile.ts';
-import type { postgresCertificateList } from '../lifecycle/certificates.ts';
+import type { postgresLicenceList } from '../lifecycle/licences.ts';
 import type { postgresStatusProposals } from '../lifecycle/proposals.ts';
 import type { postgresEmergencySuspension } from '../lifecycle/emergency.ts';
 import type { postgresNotifications } from '../lifecycle/notifications.ts';
@@ -24,6 +25,8 @@ import type { oversightRoutes } from './oversight.ts';
 /** Existing HTTP composition dependencies, with optional feature adapters supplied explicitly. */
 export interface BackOfficeServerOptions {
   walletBackups?: ReturnType<typeof walletBackupHttp>;
+  /** Relay of phone-to-phone exchanges for phones that do not share a Wi-Fi (D33). */
+  exchangeRelay?: ReturnType<typeof exchangeRelayHttp>;
   accounts: ReturnType<typeof postgresAccounts>;
   tokens: ReturnType<typeof operatorTokens>;
   passwordRecovery?: ReturnType<typeof postgresPasswordRecovery>;
@@ -31,14 +34,14 @@ export interface BackOfficeServerOptions {
   loginThrottle?: (address: string) => Promise<number | null>;
   operatorManagement?: ReturnType<typeof postgresOperatorManagement>;
   schemaCatalog?: ReturnType<typeof postgresSchemaCatalog>;
-  /** The certificate schemas read from the Trusted Schemas Registry. */
+  /** The licence schemas read from the Trusted Schemas Registry. */
   registrySchemas?: ReturnType<typeof registrySchemas>;
   issuanceSchemes?: ReturnType<typeof postgresIssuanceSchemes>;
   issuer?: ReturnType<typeof createIssuer>;
   presentations?: Awaited<ReturnType<typeof walletPresentationProfile>>;
   verification?: Awaited<ReturnType<typeof configuredVerification>>;
   consoleVerifierName?: string;
-  listCertificates?: ReturnType<typeof postgresCertificateList>;
+  listLicences?: ReturnType<typeof postgresLicenceList>;
   notifications?: ReturnType<typeof postgresNotifications>;
   statusProposals?: ReturnType<typeof postgresStatusProposals>;
   emergencySuspend?: ReturnType<typeof postgresEmergencySuspension>;

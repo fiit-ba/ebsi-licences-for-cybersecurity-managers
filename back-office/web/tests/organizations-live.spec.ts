@@ -106,7 +106,7 @@ test('RootTAO selects a TAO, its account registers, and the existing wallet API 
   expect(profile.organization).toBe('Browser Training Issuer');
   expect(profile.accreditation_ended).toBe(false);
   let schemes = await (
-    await request.get('/api-backend/registry/certificate-scheme/', { headers })
+    await request.get('/api-backend/registry/licence-scheme/', { headers })
   ).json();
   expect(
     schemes.schemas.map((schema: { credential_type: string }) => schema.credential_type),
@@ -161,9 +161,7 @@ test('RootTAO selects a TAO, its account registers, and the existing wallet API 
     data: { organization_id: taoSelection.organization_id, schemas: [] },
   });
   expect(removed.status()).toBe(200);
-  schemes = await (
-    await request.get('/api-backend/registry/certificate-scheme/', { headers })
-  ).json();
+  schemes = await (await request.get('/api-backend/registry/licence-scheme/', { headers })).json();
   expect(schemes.schemas).toEqual([]);
   expect(
     (
@@ -217,7 +215,7 @@ test('the Schémy tab lists the schemas read from the registry, and nobody defin
   ]) {
     const refused = await request.post('/api-backend' + path, {
       headers: { authorization: 'Bearer ' + token },
-      data: { credential_type: 'BrowserPublishedCertificate' },
+      data: { credential_type: 'BrowserPublishedLicence' },
     });
     expect(refused.status()).toBe(404);
   }

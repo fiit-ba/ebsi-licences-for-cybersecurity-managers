@@ -31,7 +31,7 @@ const useButtonMailbox = (props: ButtonMailboxProps): ButtonMailboxViewProps => 
     setIsLoading(true)
     const unlockedAt = WalletLock.current()
     // The list is current only if every step reached its source: offline, the
-    // certificates keep their last known status and the holder is told so.
+    // licences keep their last known status and the holder is told so.
     let complete = true
     try {
       await resolveKeychainDeferredCredentials()
@@ -48,7 +48,7 @@ const useButtonMailbox = (props: ButtonMailboxProps): ButtonMailboxViewProps => 
         if (unchecked > 0) complete = false
       } catch (error) {
         complete = false
-        console.warn("[wallet] the certificates' status could not be refreshed:", error)
+        console.warn("[wallet] the licences' status could not be refreshed:", error)
       }
       props.onUpdated?.()
       showMessage(

@@ -5,7 +5,7 @@
 import { backendRequest } from './client.ts';
 
 /**
- * The certificate schemas read from EBSI's Trusted Schemas Registry, with their versions and the
+ * The licence schemas read from EBSI's Trusted Schemas Registry, with their versions and the
  * registry ids this installation uses. Read-only: the Support Office registers schemas there.
  * @returns The registry ids and the stored schemas.
  * @throws Backend refusal, request timeout or network errors from the existing request client.

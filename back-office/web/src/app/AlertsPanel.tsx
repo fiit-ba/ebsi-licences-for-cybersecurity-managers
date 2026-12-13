@@ -23,7 +23,9 @@ const ACTIONS: Record<string, () => string> = {
  * @returns What happened, in the console's language.
  */
 export function alertText(alert) {
-  const d = alert.detail ?? {};
+  const detail = alert.detail ?? {};
+  // A licence by the number operators know it by; its technical id when the back-office has none.
+  const d = { ...detail, credential_id: detail.licence_number || detail.credential_id };
   const org = alert.organization || d.ti_did || '';
   const action = (ACTIONS[d.action] ?? (() => String(d.action ?? '')))();
   const date = (value) => (value ? formatDateTime(new Date(value)) : '');
@@ -73,10 +75,10 @@ export function alertText(alert) {
     case 'case_vetoed':
       return d.follow_up_revocation
         ? t(
-            'Odňatie na ledgeri pre certifikát {0}, odňatý pred vyzdvihnutím, bolo vetované (návrh #{1}). Záznam zostáva pozastavený, kým ho niekto neotvorí znova.',
+            'Odňatie na ledgeri pre licenciu {0}, odňatú pred vyzdvihnutím, bolo vetované (návrh #{1}). Záznam zostáva pozastavený, kým ho niekto neotvorí znova.',
             [d.credential_id, d.onchain_proposal_id],
           )
-        : t('Rozhodnutie #{0} ({1}) o certifikáte {2} bolo na ledgeri vetované.', [
+        : t('Rozhodnutie #{0} ({1}) o licencii {2} bolo na ledgeri vetované.', [
             d.onchain_proposal_id,
             action,
             d.credential_id,
@@ -84,21 +86,22 @@ export function alertText(alert) {
     case 'case_expired':
       return d.follow_up_revocation
         ? t(
-            'Odňatie na ledgeri pre certifikát {0}, odňatý pred vyzdvihnutím, vypršalo (návrh #{1}). Navrhlo sa znova.',
+            'Odňatie na ledgeri pre licenciu {0}, odňatú pred vyzdvihnutím, vypršalo (návrh #{1}). Navrhlo sa znova.',
             [d.credential_id, d.onchain_proposal_id],
           )
-        : t(
-            'Rozhodnutie #{0} ({1}) o certifikáte {2} na ledgeri vypršalo; rozhodnúť treba znova.',
-            [d.onchain_proposal_id, action, d.credential_id],
-          );
+        : t('Rozhodnutie #{0} ({1}) o licencii {2} na ledgeri vypršalo; rozhodnúť treba znova.', [
+            d.onchain_proposal_id,
+            action,
+            d.credential_id,
+          ]);
     case 'case_executed':
       return d.stopped
         ? t(
-            'Rozhodnutie #{0} ({1}) o certifikáte {2} sa na ledgeri vykonalo skôr, než ho zastavilo zamietnutie alebo stiahnutie v back-office. Platí; zmení ho len nové rozhodnutie.',
+            'Rozhodnutie #{0} ({1}) o licencii {2} sa na ledgeri vykonalo skôr, než ho zastavilo zamietnutie alebo stiahnutie v back-office. Platí; zmení ho len nové rozhodnutie.',
             [d.onchain_proposal_id, action, d.credential_id],
           )
         : t(
-            'Rozhodnutie #{0} ({1}) o certifikáte {2} sa na ledgeri vykonalo podpismi kvóra bez schválenia druhým správcom statusov v back-office. Platí; zmení ho len nové rozhodnutie.',
+            'Rozhodnutie #{0} ({1}) o licencii {2} sa na ledgeri vykonalo podpismi kvóra bez schválenia druhým správcom statusov v back-office. Platí; zmení ho len nové rozhodnutie.',
             [d.onchain_proposal_id, action, d.credential_id],
           );
     case 'orphan_closed':
@@ -116,16 +119,16 @@ export function alertText(alert) {
     case 'accreditation_lost':
       return d.cause === 'tao'
         ? t(
-            'TAO ({1}) stratil akreditáciu: jeho kontrakt dobieha. Certifikáty TI {0} sa na ňom už len pozastavujú a odnímajú.',
+            'TAO ({1}) stratil akreditáciu: jeho kontrakt dobieha. Licencie TI {0} sa na ňom už len pozastavujú a odnímajú.',
             [org, d.tao_did],
           )
         : d.cause === 'withdrawn'
           ? t(
-              'TI {0} bola odňatá akreditácia v registri dôveryhodných vydavateľov: jej certifikáty neplatia, na kontrakte sa už len pozastavujú a odnímajú.',
+              'TI {0} bola odňatá akreditácia v registri dôveryhodných vydavateľov: jej licencie neplatia, na kontrakte sa už len pozastavujú a odnímajú.',
               [org],
             )
           : t(
-              'Akreditácia TI {0} na kontrakte skončila: kým ju TAO nepredĺži, jej certifikáty neplatia a na kontrakte sa len pozastavujú a odnímajú.',
+              'Akreditácia TI {0} na kontrakte skončila: kým ju TAO nepredĺži, jej licencie neplatia a na kontrakte sa len pozastavujú a odnímajú.',
               [org],
             );
     case 'signer_key_expiring':
@@ -180,18 +183,15 @@ export function alertText(alert) {
       );
     case 'proposal_blocked':
       return t(
-        'Rozhodnutie ({0}) o certifikáte {1} čaká: jediné miesto na návrh drží na kontrakte návrh #{2}, ktorý otvoril kľúč {3} mimo back-office. Ak nemá čo rozhodovať, nechajte ho vetovať.',
+        'Rozhodnutie ({0}) o licencii {1} čaká: jediné miesto na návrh drží na kontrakte návrh #{2}, ktorý otvoril kľúč {3} mimo back-office. Ak nemá čo rozhodovať, nechajte ho vetovať.',
         [action, d.credential_id, d.blocking_proposal, d.proposer],
       );
     case 'supervisor_request':
-      return t('Dozorný orgán žiada {0} certifikátu {1}.', [action, d.credential_id]);
+      return t('Dozorný orgán žiada {0} licencie {1}.', [action, d.credential_id]);
     case 'supervisor_request_answered':
       return d.declined
-        ? t('TI odmietla žiadosť dozorného orgánu o {0} certifikátu {1}.', [
-            action,
-            d.credential_id,
-          ])
-        : t('TI otvorila konanie o {0} certifikátu {1} podľa žiadosti dozorného orgánu.', [
+        ? t('TI odmietla žiadosť dozorného orgánu o {0} licencie {1}.', [action, d.credential_id])
+        : t('TI otvorila konanie o {0} licencie {1} podľa žiadosti dozorného orgánu.', [
             action,
             d.credential_id,
           ]);

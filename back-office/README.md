@@ -4,7 +4,7 @@ Node 24 runs the TypeScript API/console and a separate BullMQ worker process.
 PostgreSQL owns domain state, immutable audit, retained delivery intent and shared
 rate admission. One Redis provides the DB-0 broker and DB-2 exchange cache.
 KMS owns signing keys and wraps the data-encryption/PIN/commitment secrets.
-The certificate registry owns each collected certificate's record and standing;
+The licence registry owns each collected licence's record and standing;
 its governance contract owns each TI's signers, cosigners, quorum, vetoes, timelocks
 and accreditation end. The TAO acts on its contract with any key its DID document
 lists; there is no owner. Writes reach them through EBSI's Ledger API, in the shape
@@ -37,7 +37,7 @@ The frontend design, routes and translations remain in `web/`.
 For ordinary local development, follow [the two-command startup](../docs/GUIDE.md):
 start the ledger and deploy the contracts, set the shared host and contract addresses
 in `infra/.env`, then run `docker compose up --build -d` and `./bootstrap.sh` from
-`infra/`. Bootstrap prepares all demo accounts, the full certificate form, hierarchy,
+`infra/`. Bootstrap prepares all demo accounts, the full licence form, hierarchy,
 KMS keys, publication in the development EBSI registries and each TI's setup on the
 governance contract. No manual password-file or sequence
 of individual key/registry commands is required. Public API/console port stays 8000.

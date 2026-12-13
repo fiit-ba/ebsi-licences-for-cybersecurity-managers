@@ -4,7 +4,7 @@ import { SCREEN } from '@shared/constants/screens'
 import { BRAND } from '@shared/constants/brand'
 import { ColorKeys, getThemeColor } from '@shared/constants/Colors'
 import { claimLabel } from '@shared/utils/labels'
-import { certificates, ebsi } from '@infrastructure/config/Ebsi'
+import { licences, ebsi } from '@infrastructure/config/Ebsi'
 import { recordVerification } from '@infrastructure/verifier/VerifierService'
 import { LICENCE_TYPE, DEFAULT_FIELDS, parseInvitation } from '@infrastructure/exchange/protocol'
 import { ExchangeDeclined, ExchangeExpired, askForPresentation } from '@infrastructure/exchange/client'
@@ -31,7 +31,7 @@ const useVerifyOfflineScreen = ({ route, navigation }: VerifyOfflineScreenProps)
     ;(async () => {
       const invitation = parseInvitation(String(route.params?.invitation ?? ''))
       if (!invitation) return setPhase({ kind: 'error', message: VerifyI18nKeys.OFFLINE_INVALID_QR })
-      if (!ebsi.isConfigured() || (!certificates.factory() && !certificates.registry())) {
+      if (!ebsi.isConfigured() || (!licences.factory() && !licences.registry())) {
         return setPhase({ kind: 'error', message: VerifyI18nKeys.OFFLINE_NOT_CONFIGURED })
       }
       try {

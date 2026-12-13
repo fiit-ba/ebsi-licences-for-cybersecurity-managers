@@ -105,7 +105,7 @@ const defaultStyles = {
     labelStyle: { fontFamily: FONT_FAMILY.PRINCIPAL, fontWeight: '600', fontSize: 15 },
   }))``,
   // ---  ---
-  // Switching between certificate holder and organization, and verifying
+  // Switching between licence holder and organization, and verifying
   // without signing in (design decisions D14, D15). The organization's way in is
   // in its violet.
   SwitchButton: styled(Button).attrs(() => ({

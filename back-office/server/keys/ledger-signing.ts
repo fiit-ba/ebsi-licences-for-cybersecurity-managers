@@ -43,7 +43,7 @@ const interfaces = {
   governance: new Interface(GOVERNANCE_ABI),
   registry: new Interface(REGISTRY_ABI),
 };
-/** The deployments a signer may call: the governance contract and its certificate registry. */
+/** The deployments a signer may call: the governance contract and its licence registry. */
 export interface GovernanceDeployment {
   governance: string;
   registry: string;

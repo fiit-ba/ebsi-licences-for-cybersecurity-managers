@@ -1,4 +1,4 @@
-// A certificate whose attributes its holder discloses one by one (design decisions
+// A licence whose attributes its holder discloses one by one (design decisions
 // D36). It stays the W3C JWT-VC EBSI issues, and EBSI's guideline on selective
 // disclosure applies SD-JWT (RFC 9901) to it: the issuer signs, in place of
 // each attribute the holder may keep to themselves, the digest of a
@@ -7,9 +7,9 @@
 //     <issuer-signed JWT>~<disclosure>~<disclosure>~
 // The wallet keeps them all. It presents the JWT with the ones the holder
 // chooses, and a verifier sees those attributes and no others; what it always
-// needs - the TI that issued the certificate, its schemas, validity, number
+// needs - the TI that issued the licence, its schemas, validity, number
 // and record on the governance contract - is signed in clear. No key-binding
-// JWT follows: the JWT-VP the holder signs binds the certificate to them.
+// JWT follows: the JWT-VP the holder signs binds the licence to them.
 import { base64url } from 'jose'
 import Crypto from 'react-native-quick-crypto'
 
@@ -95,7 +95,7 @@ export const reveal = <T extends Record<string, unknown>>(payload: T, disclosure
   return revealed
 }
 
-/** The payload of a certificate as its holder sees it, every attribute revealed. Unverified. */
+/** The payload of a licence as its holder sees it, every attribute revealed. Unverified. */
 export type CredentialClaims = Record<string, unknown> & {
   vc: Record<string, unknown> & { credentialSubject: Record<string, unknown> }
 }
@@ -105,13 +105,13 @@ export const claimsOf = (token: string): CredentialClaims => {
   return reveal(decodeSegment(jwt.split('.')[1]), disclosures) as CredentialClaims
 }
 
-/** The attributes a certificate lets its holder keep to themselves, by name. */
+/** The attributes a licence lets its holder keep to themselves, by name. */
 export const optionalAttributes = (token: string): string[] => {
   const { disclosures } = split(token)
   return disclosures.map((disclosure) => disclosed(disclosure).name)
 }
 
-/** The certificate with only the disclosures of `names`, as the holder presents it. */
+/** The licence with only the disclosures of `names`, as the holder presents it. */
 export const withDisclosed = (token: string, names: string[]): string => {
   const { jwt, disclosures } = split(token)
   if (!disclosures.length) return jwt

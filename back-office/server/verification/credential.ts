@@ -1,5 +1,5 @@
 import { compactVerify, decodeJwt, decodeProtectedHeader, importJWK } from 'jose';
-import { certificateStatusKey, credentialHash, secretDigest } from '../issuance/protection.ts';
+import { licenceStatusKey, credentialHash, secretDigest } from '../issuance/protection.ts';
 import type { CredentialVerifierOptions, CredentialPayload, VerifyCredential } from './types.ts';
 import { ebsiSchemaIds, registrySchemaId } from '../schemas/ebsi-schemas.ts';
 import { licenceDateProblem } from './licence-rules.ts';
@@ -139,7 +139,7 @@ export function credentialVerifier(options: CredentialVerifierOptions): VerifyCr
     ledger,
     ledgerStatusSchema = undefined,
     isIssuerRevoked = undefined,
-    isCertificateSuspended = undefined,
+    isLicenceSuspended = undefined,
     validateSchemas = undefined,
     legacy = undefined,
   } = options;
@@ -247,8 +247,8 @@ export function credentialVerifier(options: CredentialVerifierOptions): VerifyCr
     let statusKey = null;
     if (!isLegacy) {
       // The record's key is computed from the issuer and the credential's id (V4); the entry
-      // names only the certificate registry.
-      statusKey = '0x' + certificateStatusKey(issuer, vc.id).toString('hex');
+      // names only the licence registry.
+      statusKey = '0x' + licenceStatusKey(issuer, vc.id).toString('hex');
       const status = statuses[0];
       const contract = ledger.contract.toLowerCase();
       requireCredential(
@@ -272,7 +272,7 @@ export function credentialVerifier(options: CredentialVerifierOptions): VerifyCr
           : // Its own schema, its status entry's, and EBSI's IssuanceCertificate extension.
             schemas.length === 3 &&
             schemas[1]?.id === ledgerStatusSchema &&
-            registrySchemaId(String(schemas[2]?.id)) === ebsiSchemaIds.issuanceCertificate) &&
+            registrySchemaId(String(schemas[2]?.id)) === ebsiSchemaIds.issuanceTerms) &&
         schemas.every(
           (schema) =>
             schema?.type === 'FullJsonSchemaValidator2021' && typeof schema.id === 'string',
@@ -286,12 +286,12 @@ export function credentialVerifier(options: CredentialVerifierOptions): VerifyCr
     // The dates it discloses agree with each other and with its validity (licence-rules.ts).
     requireCredential(
       isLegacy || !licenceDateProblem({ ...vc, credentialSubject: { ...subject, ...claims } }),
-      'InvalidCertificateDates',
+      'InvalidLicenceDates',
     );
     if (isIssuerRevoked && (await isIssuerRevoked(issuer))) {
       throw new BoundCredentialRefusal('AccreditationRevoked', 'REVOKED');
     }
-    if (isCertificateSuspended && (await isCertificateSuspended(issuer, vc.id))) {
+    if (isLicenceSuspended && (await isLicenceSuspended(issuer, vc.id))) {
       throw new BoundCredentialRefusal('Suspended', 'SUSPENDED');
     }
     if (exp * 1000 <= +now) throw new BoundCredentialRefusal('Expired', 'EXPIRED');

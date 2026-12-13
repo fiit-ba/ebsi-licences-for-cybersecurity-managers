@@ -13,7 +13,7 @@ export interface DevelopmentSupportOffice {
   onboarding(did: string): Promise<string>;
   /** A RootTAO's attribute in the TIR and the VerifiableAuthorisationForTrustChain it stores there. */
   rootTao(did: string): Promise<{ attributeId: string; credential: string }>;
-  /** A VerifiableAuthorisationToInvoke for the Trusted Contracts (the certificate registry and its governance). */
+  /** A VerifiableAuthorisationToInvoke for the Trusted Contracts (the licence registry and its governance). */
   invoke(did: string): Promise<string>;
   /** Register or update a schema in the TSR. */
   registerSchema(schemaId: string, schema: Record<string, unknown>): Promise<void>;

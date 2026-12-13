@@ -1,4 +1,4 @@
-// A registry certificate's standing from its record on the governance contract alone (design decisions D36), suspension as its own state, and an offline phone no longer revoking a licence (project documentation, What changed).
+// A registry licence's standing from its record on the governance contract alone (design decisions D36), suspension as its own state, and an offline phone no longer revoking a licence (project documentation, What changed).
 import 'react-native-get-random-values'
 import '@ethersproject/shims'
 import { ethers } from 'ethers'
@@ -14,10 +14,10 @@ import { descompressGZIP, getBitFromBitString } from '@shared/utils/utils'
 // The held credentials and where their status is recorded
 // (refreshStoredStatuses, below).
 import { getCredentialsList, markItemStatus } from '@infrastructure/persistence/keychain'
-// A certificate's standing on the certificate registry (design decisions D30, D34, D36).
+// A licence's standing on the licence registry (design decisions D30, D34, D36).
 import {
   ledgerEntryOf,
-  readCertificateStatus,
+  readLicenceStatus,
   recordDiffers,
   statusKeyOfCredential,
   trustLedgerEntry,
@@ -28,7 +28,7 @@ import { issuerTaoOf } from '@infrastructure/exchange/verify'
 
 const CLOCK_TOLERANCE_SECONDS = 5
 const STATUS_REFRESH_CONCURRENCY = 6
-// How long one certificate's status may take: longer than the read of its
+// How long one licence's status may take: longer than the read of its
 // record, so a slow connection gets its answer rather than none.
 const STATUS_TIMEOUT_MS = LEDGER_TIMEOUT_MS + 5000
 
@@ -41,7 +41,7 @@ export const checkRevocationStatus = async (
   signal?: AbortSignal,
   statusListCache?: StatusListResponseCache,
 ) => {
-  // The signed part: a registry certificate keeps its disclosures after it (D36).
+  // The signed part: a registry licence keeps its disclosures after it (D36).
   const decodedCredential = decodeJwt(String(token).split('~')[0])
   const vc = decodedCredential.vc as Vc
   const issuer = vc.issuer
@@ -68,8 +68,8 @@ export const checkRevocationStatus = async (
       console.error('Error checking credential status: ', error)
     }
   } else if (trustedFramework === 'ebsi') {
-    // The certificate registry's record, for a registry certificate (D30, D36).
-    const status = await checkCertificateStatus(decodedCredential.vc, signal, statusListCache, token)
+    // The licence registry's record, for a registry licence (D30, D36).
+    const status = await checkLicenceStatus(decodedCredential.vc, signal, statusListCache, token)
 
     return status
   } else {
@@ -78,18 +78,18 @@ export const checkRevocationStatus = async (
   }
 }
 /**
- * A registry certificate's standing (D30, D36): the certificate registry's
+ * A registry licence's standing (D30, D36): the licence registry's
  * record - the only source of truth about it - read through EBSI's Ledger
  * API, which needs no back-office. Only the registry this wallet was built to
- * trust counts: a certificate is handed over by its holder, and with it
- * whatever contract it names. The record is found by the certificate's TI and
- * id, and must be the certificate's own - the hash of this very credential and
- * its dates. When the ledger cannot be read, the certificate names another
+ * trust counts: a licence is handed over by its holder, and with it
+ * whatever contract it names. The record is found by the licence's TI and
+ * id, and must be the licence's own - the hash of this very credential and
+ * its dates. When the ledger cannot be read, the licence names another
  * registry, or its record is still being written after collection, the
  * standing is unknown: there is nothing to fall back on.
  * @param credential - The credential itself (its JWT, disclosures may follow), whose hash the record keeps.
  */
-export async function checkCertificateStatus(
+export async function checkLicenceStatus(
   vc: any,
   signal?: AbortSignal,
   statusListCache?: StatusListResponseCache,
@@ -98,27 +98,27 @@ export async function checkCertificateStatus(
   const ledger = ledgerEntryOf(vc)
   if (!ledger) return checkCredentialStatus(vc, signal, statusListCache)
   // The registry must be on the EBSI ledger, named by the entry's own id, and the one of the TAO
-  // that accredited the certificate's TI.
+  // that accredited the licence's TI.
   try {
     await trustLedgerEntry(ledger, await issuerTaoOf(vc), signal)
   } catch (error) {
     return {
       valid: false,
       state: 'unknown',
-      error: error instanceof UntrustedRegistry ? error.message : 'The certificate registry could not be checked',
+      error: error instanceof UntrustedRegistry ? error.message : 'The licence registry could not be checked',
     }
   }
   const statusKey = statusKeyOfCredential(vc)
-  if (!statusKey || !credential) return { valid: false, state: 'unknown', error: 'The certificate has no record key' }
+  if (!statusKey || !credential) return { valid: false, state: 'unknown', error: 'The licence has no record key' }
   try {
-    const record = await readCertificateStatus(statusKey, signal, ledger.contract)
+    const record = await readLicenceStatus(statusKey, signal, ledger.contract)
     if (record.standing === 'none') return { valid: false, state: 'unknown', error: 'Not recorded yet' }
     const differs = recordDiffers(record, vc, credential)
     if (differs.length) {
       return {
         valid: false,
         state: 'unknown',
-        error: `The record is not the certificate's own (${differs.join(', ')})`,
+        error: `The record is not the licence's own (${differs.join(', ')})`,
       }
     }
     if (record.standing === 'revoked') return { valid: false, state: 'revoked' }
@@ -129,7 +129,7 @@ export async function checkCertificateStatus(
     if (record.issuerAccreditation !== 'accredited')
       return { valid: false, state: 'unknown', error: "The issuer's accreditation could not be checked" }
     if (!record.valid)
-      return { valid: false, state: 'unknown', error: 'The certificate registry does not count it as valid now' }
+      return { valid: false, state: 'unknown', error: 'The licence registry does not count it as valid now' }
     return { valid: true, state: 'valid' }
   } catch (error) {
     return { valid: false, state: 'unknown', error: (error as Error)?.message ?? 'The ledger could not be read' }
@@ -141,7 +141,7 @@ export async function checkCertificateStatus(
 /**
  * Evaluate every `credentialStatus` entry on a credential.
  *
- * A certificate subject to both suspension and revocation carries two entries
+ * A licence subject to both suspension and revocation carries two entries
  * (component 2.2), so all of them are checked and the most severe outcome is
  * reported. Revocation outranks suspension because it is terminal.
  *
@@ -188,7 +188,7 @@ async function checkSingleCredentialStatus(
 ): Promise<CredentialStatusResult> {
   if (status.type !== STATUS_LIST_2021) {
     // An entry we cannot evaluate is not an entry we may ignore - a
-    // Bitstring entry of a certificate from before D36 among them. The
+    // Bitstring entry of a licence from before D36 among them. The
     // guard exhausts the union, so `status` narrows to `never` here; the
     // cast is only so the message can name the type that arrived at
     // runtime, which is exactly the case this branch exists for.
@@ -408,7 +408,7 @@ export const currentStoredStatus = async (
 }
 // Re-checks every held credential that is not revoked, and records what it
 // finds, so the list shows a suspension - or its end - without the holder
-// opening each certificate ("Update certificates"). Checks use bounded
+// opening each licence ("Update licences"). Checks use bounded
 // concurrency and share identical status-list downloads within one pass; the
 // writes stay sequential because each rewrites the whole keychain entry and
 // two at once would lose one of them.
@@ -418,9 +418,9 @@ export type RefreshStoredStatusesOptions = {
 }
 
 /**
- * What one pass found out: how many held certificates it checked, and of those
+ * What one pass found out: how many held licences it checked, and of those
  * how many it could not read (registry or ledger unreachable, too slow, or no
- * record yet). Those keep their last known status, so "Update certificates"
+ * record yet). Those keep their last known status, so "Update licences"
  * must not claim the list is current.
  */
 export type StoredStatusRefresh = { checked: number; unchecked: number }

@@ -10,7 +10,7 @@ import { statusActions } from './proposals.ts';
 import { lockIssuerChain } from './access.ts';
 import { appendAudit } from '../audit/journal.ts';
 import type { Pool, PoolClient } from 'pg';
-import type { StatusAction } from '../../shared/certificate-status.ts';
+import type { StatusAction } from '../../shared/licence-status.ts';
 import { transaction } from '../adapters/transaction.ts';
 import type { Protection } from '../issuance/protection.ts';
 import { reasonCommitment } from '../issuance/protection.ts';
@@ -24,8 +24,8 @@ import { adoptExecution, alertExecution, anchorExecution, standingAfter } from '
  * The TI a status case is about.
  * @param database - Installation pool.
  * @param proposalId - The case.
- * @returns The certificate's issuer DID and its organization, under the TAO it was issued for.
- * @throws Error for a case without a certificate.
+ * @returns The licence's issuer DID and its organization, under the TAO it was issued for.
+ * @throws Error for a case without a licence.
  */
 async function issuerOfCase(database: Pool, proposalId: string) {
   const {
@@ -35,7 +35,7 @@ async function issuerOfCase(database: Pool, proposalId: string) {
      JOIN registered_licences c ON c.id=p.licence_id WHERE p.id=$1`,
     [proposalId],
   );
-  if (!row) throw new Error('The case names no certificate.');
+  if (!row) throw new Error('The case names no licence.');
   return row;
 }
 
@@ -55,7 +55,7 @@ export function postgresGovernanceDelivery(
   const deliverRejections = postgresRejectionDelivery(database, governance, protection);
   const deliverCancellations = postgresOrganizationCancellations(database, governance, protection);
   /**
-   * Deliver or reconcile eligible cases with certificate and proposal locks.
+   * Deliver or reconcile eligible cases with licence and proposal locks.
    * @param proposalId - Optional concrete case; omission retains a bounded batch.
    * @param phase - Proposal, signature, reconciliation or withdrawal phase; omission delivers all eligible phases.
    *
@@ -75,7 +75,7 @@ export function postgresGovernanceDelivery(
       await deliverRejections(proposalId);
     }
     // Rotate failed and waiting cases fairly. Each transaction locks a case
-    // and its certificate so overlapping workers cannot submit it twice.
+    // and its licence so overlapping workers cannot submit it twice.
     const { rows } = await database.query<{ id: string }>(
       `
       SELECT id FROM licence_status_proposals
@@ -157,9 +157,9 @@ export function postgresGovernanceDelivery(
             );
             if (!expectedReason.equals(record.reason_hash))
               throw new Error('The approved reason has changed.');
-            // A proposal names the collected certificate's record: no key before collection.
+            // A proposal names the collected licence's record: no key before collection.
             if (!record.status_key || !record.credential_hash)
-              throw new Error('The certificate has no record on the certificate registry yet.');
+              throw new Error('The licence has no record on the licence registry yet.');
             const proposal = {
               reasonHash: '0x' + expectedReason.toString('hex'),
               action: record.action,
@@ -310,7 +310,7 @@ export function postgresGovernanceDelivery(
             await client.query('ROLLBACK TO SAVEPOINT delivery');
             if (error instanceof GovernanceWaiting) {
               // Not a failure: the sweep asks again once the earlier decision is on the ledger, or
-              // once the other proposal that holds the certificate's only slot is gone.
+              // once the other proposal that holds the licence's only slot is gone.
               const blocked = error instanceof GovernanceBlocked ? error : undefined;
               await client.query(
                 `UPDATE licence_status_proposals SET delivery_attempted_at = clock_timestamp(),
@@ -345,7 +345,7 @@ export function postgresGovernanceDelivery(
               return;
             }
             if (error instanceof GovernanceOvertaken) {
-              // Done, not failed: the certificate already has the standing this case asked for,
+              // Done, not failed: the licence already has the standing this case asked for,
               // or is revoked. Close it without retrying. Where the ledger got there without this
               // back-office, its standing is taken over, or the licence would read as valid for good.
               const ledger = ['none', 'active', 'suspended', 'revoked'][Number(error.standing)];

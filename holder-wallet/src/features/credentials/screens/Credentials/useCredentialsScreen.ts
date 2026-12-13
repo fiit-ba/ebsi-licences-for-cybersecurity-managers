@@ -28,7 +28,7 @@ const useCredentialsScreen = ({ navigation }: CredentialsScreenProps): Credentia
       if (hasFocusedRef.current) reloadCredentials()
       hasFocusedRef.current = true
       void refreshStoredStatuses()
-        .catch((error) => console.warn("[wallet] the certificates' status could not be refreshed:", error))
+        .catch((error) => console.warn("[wallet] the licences' status could not be refreshed:", error))
         .finally(() => {
           if (active) reloadCredentials()
         })

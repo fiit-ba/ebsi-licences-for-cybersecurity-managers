@@ -5,7 +5,7 @@
 export const EBSI_SCHEMAS = {
   accreditation: 'zHXHLkJpZg4w9nt2GbEBbyE8uhkfirbmT3nF7mJ9kFnjv',
   authorisation: 'zBE5cU4EGs5AABdrPRfMfGSZ63oMi6yet5gYTEKYmstAa',
-  issuanceCertificate: 'zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8',
+  issuanceTerms: 'zDidyzBSNZV1jwjauh6CPYJL6cy6XWcHjbeMXQXmTzox8',
 };
 
 /**
@@ -20,6 +20,6 @@ export const EBSI_SCHEMAS = {
 export function trustChainSchemas(base, types, termsOfUse = false) {
   const address = (id) => ({id: `${base}/v1/schemas-registry/schemas/${id}`, type: 'FullJsonSchemaValidator2021'});
   if (types.some((type) => type.startsWith('VerifiableAccreditation')))
-    return [address(EBSI_SCHEMAS.accreditation), ...(termsOfUse ? [address(EBSI_SCHEMAS.issuanceCertificate)] : [])];
+    return [address(EBSI_SCHEMAS.accreditation), ...(termsOfUse ? [address(EBSI_SCHEMAS.issuanceTerms)] : [])];
   return [address(EBSI_SCHEMAS.authorisation)];
 }

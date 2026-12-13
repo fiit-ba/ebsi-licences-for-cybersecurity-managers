@@ -6,7 +6,7 @@ architecture belong to that independently maintained component.
 
 ## User manuals
 
-- [How Atest works](user-guide/overview/README.md): system overview, roles, certificate journey and recovery.
+- [How Atest works](user-guide/overview/README.md): system overview, roles, licence journey and recovery.
 - [Mobile wallet](user-guide/mobile/README.md): instructions for holders, mobile verifiers and certification bodies.
 - [Web console](user-guide/web/README.md): instructions for organisation staff and registry authorities.
 - [PDFs and rebuilding instructions](user-guide/README.md).
@@ -39,7 +39,7 @@ that every distributed copy retains its legal information.
 
 ## Other components
 
-- [Contracts: certificate registry and governance](../contracts/README.md)
+- [Contracts: licence registry and governance](../contracts/README.md)
 - [Development EBSI service (EBSI's pilot APIs and Core API v1)](../infra/ebsi-mock/README.md)
 - [Local Besu ledger](../infra/besu/besu-qbft-network/README.md)
 - [Third-party components and licences (SBOM)](../sbom/README.md)

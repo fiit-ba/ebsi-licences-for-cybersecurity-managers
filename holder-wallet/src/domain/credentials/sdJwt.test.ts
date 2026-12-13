@@ -1,4 +1,4 @@
-// A certificate whose attributes its holder discloses one by one
+// A licence whose attributes its holder discloses one by one
 // (design decisions D36): what the wallet keeps, what it shows its holder, and
 // what it hands a verifier.
 import { base64url } from 'jose'
@@ -18,7 +18,7 @@ const PAYLOAD = {
 }
 const TOKEN = `${b64({ alg: 'ES256' })}.${b64(PAYLOAD)}.c2ln~${DISCLOSURES.join('~')}~`
 
-describe('a selectively disclosed certificate', () => {
+describe('a selectively disclosed licence', () => {
   it('shows its holder every attribute', () => {
     expect(claimsOf(TOKEN).vc.credentialSubject).toEqual({
       id: 'did:key:z',
@@ -53,7 +53,7 @@ describe('a selectively disclosed certificate', () => {
     expect(() => split(`${TOKEN}kb.jwt.sig`)).toThrow('ERROR_DISCLOSURES')
   })
 
-  it('reads a certificate signed as a whole as it always was', () => {
+  it('reads a licence signed as a whole as it always was', () => {
     const whole = `${b64({ alg: 'ES256' })}.${b64({ vc: { credentialSubject: { id: 'x', a: 1 } } })}.c2ln`
     expect(optionalAttributes(whole)).toEqual([])
     expect(withDisclosed(whole, ['a'])).toBe(whole)

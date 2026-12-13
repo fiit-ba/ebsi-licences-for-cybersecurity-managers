@@ -5,9 +5,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { governanceAdmin, governanceCheck } from '../../../shared/api/governance.ts';
 import {
-  castAdminVote,
   explainVoteError,
   listAdminProposals,
+  signerRole,
   tiIdOf,
 } from '../../../blockchain/governance.ts';
 import Button from '../../../shared/ui/Button.tsx';
@@ -16,25 +16,23 @@ import FormActions from '../../../shared/ui/FormActions.tsx';
 import Notice from '../../../shared/ui/Notice.tsx';
 import Panel from '../../../shared/ui/Panel.tsx';
 import { t } from '../../../shared/i18n/index.ts';
-import { OPEN, adminDoneMessage, cosignerRoleWarning, short } from '../governanceFormat.ts';
+import { OPEN, adminDoneMessage, short } from '../governanceFormat.ts';
 import Progress from '../components/Progress.tsx';
 import AdminProposalTable from './AdminProposalTable.tsx';
 import RuleChangeForm from './RuleChangeForm.tsx';
 import { changeFrom, formFor, verdictNotice } from './ruleChange.ts';
 
 /**
- * One TI's rules on the contract and changing them (component 10.4, design decisions D19).
+ * One TI's rules on the contract and changing them (design decisions D19): the TI's own, shown to
+ * its operators only. Its A and B keys open and sign every change, of the rules and of the keys.
  *
- * A change goes through the contract's own admin policy. The back-office adds
- * its rule for the certification body's keys: stricter is theirs to propose,
- * looser - or a different set of signers - only after the supervisory
- * authority has signed. The console asks the back-office rather than
- * restating that rule (registry/governance/admin/check); the back-office is
- * what enforces it.
+ * A change goes through the contract's own admin policy. The back-office adds its bounds for the
+ * certification body's keys; the console asks the back-office rather than restating them
+ * (registry/governance/admin/check), and the back-office is what enforces them.
  *
  * A TI without accreditation changes no rules and no signers: the form is gone then, and what is
  * open can only be vetoed or closed.
- * @param options - Component inputs: {contract, ti, info, bounds, mode, role, voter, voterRole, voterRoles, listedBy, canAct, isSigner, label, proposals, onChanged}.
+ * @param options - Component inputs: {contract, ti, info, bounds, role, voter, canAct, isSigner, label, proposals, onChanged}.
  * @returns The rendered React content.
  */
 export default function RulesPanel(options) {
@@ -43,12 +41,8 @@ export default function RulesPanel(options) {
     ti,
     info,
     bounds,
-    mode,
     role,
     voter,
-    voterRole,
-    voterRoles,
-    listedBy = [],
     canAct,
     isSigner,
     label,
@@ -64,13 +58,16 @@ export default function RulesPanel(options) {
   const [verdict, setVerdict] = useState(null);
   const [adminError, setAdminError] = useState('');
   const [busy, setBusy] = useState('');
-  const [stage, setStage] = useState(null);
   const [outcome, setOutcome] = useState(null);
   const [pendingVeto, setPendingVeto] = useState(null);
+  // Keys that signed a rule change and are no TI signer: a cosigner's, with the role it holds.
+  const [otherKeys, setOtherKeys] = useState([]);
+  // The configuration as read last, for the load below without reloading on every read.
+  const infoRef = useRef(info);
+  infoRef.current = info;
   const loadRequest = useRef(0);
   const mountedRef = useRef(true);
 
-  const byBackend = mode === 'backend';
   const stopped = info.accredited === false;
   // Stored keys the DID Registry no longer lists: they hold no role, and clearing them changes none.
   const dead = info.signers.filter((signer) => signer.live === false);
@@ -95,8 +92,24 @@ export default function RulesPanel(options) {
       );
       if (!fresh()) return;
       setChanges(list);
-      // Whether the body's key may co-sign each open change, as the back-office sees it.
-      if (byBackend && role) {
+      const known = new Set(
+        [
+          ...infoRef.current.signers.map((s) => s.address),
+          ...(infoRef.current.cosignerKeys ?? []).map((k) => k.address),
+        ].map((address) => address.toLowerCase()),
+      );
+      const others = [
+        ...new Set(list.flatMap((p) => p.signatures).map((a) => a.toLowerCase())),
+      ].filter((address) => !known.has(address));
+      const roles = await Promise.all(
+        others.map((address) => signerRole(contract, ti, address).catch(() => '')),
+      );
+      if (!fresh()) return;
+      setOtherKeys(
+        others.map((address, i) => ({ address, role: roles[i] })).filter((key) => key.role),
+      );
+      // Whether the role's key may co-sign each open change, as the back-office sees it.
+      if (role) {
         // An approved one takes a signature again once its quorum is lost.
         const open = list.filter((p) => OPEN.has(p.state));
         const answers = await Promise.all(
@@ -112,7 +125,7 @@ export default function RulesPanel(options) {
     } catch (e) {
       if (fresh()) setAdminError(explainVoteError(e));
     }
-  }, [byBackend, contract, role, ti]);
+  }, [contract, role, ti]);
 
   // Set on every mount (StrictMode remounts once in development), and declared
   // before the load effect so the remount finds it set: effects run in order.
@@ -139,7 +152,7 @@ export default function RulesPanel(options) {
     setVerdict(null);
     if (!change || stopped) return undefined;
     let current = true;
-    const asRole = voterRole || role;
+    const asRole = role;
     const timer = setTimeout(() => {
       // Before the roles load there is no role yet; the rule is then the body's.
       governanceCheck({ ...(asRole ? { role: asRole } : {}), change, ti, contract })
@@ -150,7 +163,7 @@ export default function RulesPanel(options) {
       current = false;
       clearTimeout(timer);
     };
-  }, [key, voterRole, role, info.version, ti, contract, stopped]);
+  }, [key, role, info.version, ti, contract, stopped]);
 
   /**
    * Submit the current form and retain its existing busy, success and refusal states.
@@ -168,34 +181,17 @@ export default function RulesPanel(options) {
     setBusy(vote === 'propose' ? 'propose' : `${target.id}:${vote}`);
     setOutcome(null);
     try {
-      let tx;
-      let quorum = null;
-      let warning = '';
-      if (mode === 'wallet') {
-        const sent = await castAdminVote(
-          contract,
-          vote === 'propose' ? { vote, change, ti } : { vote, id: target.id },
-          (name, hash) => mountedRef.current && setStage({ name, hash }),
-        );
-        tx = sent.hash;
-        quorum = sent.quorum;
-        warning = cosignerRoleWarning(listedBy, sent.signedAs);
-      } else {
-        const r = await governanceAdmin(
-          vote === 'propose'
-            ? { vote, role, change, ti, contract }
-            : { vote, role, admin_proposal_id: String(target.id), contract },
-        );
-        tx = r.transaction_hash;
-        // The signature completed the quorum: the change applied with it, or waits for its timelock.
-        if (r.executable_at)
-          quorum = {
-            executed: r.state === 'executed',
-            executableAt: Date.parse(r.executable_at) / 1000,
-          };
-      }
+      const r = await governanceAdmin(
+        vote === 'propose'
+          ? { vote, role, change, ti, contract }
+          : { vote, role, admin_proposal_id: String(target.id), contract },
+      );
+      // The signature completed the quorum: the change applied with it, or waits for its timelock.
+      const quorum = r.executable_at
+        ? { executed: r.state === 'executed', executableAt: Date.parse(r.executable_at) / 1000 }
+        : null;
       if (!mountedRef.current) return;
-      setOutcome({ ok: true, text: adminDoneMessage(vote, quorum) + warning, tx });
+      setOutcome({ ok: true, text: adminDoneMessage(vote, quorum), tx: r.transaction_hash });
       await load();
       await onChanged();
       if (!mountedRef.current) return;
@@ -204,22 +200,13 @@ export default function RulesPanel(options) {
     } catch (e) {
       if (mountedRef.current) setOutcome({ ok: false, text: explainVoteError(e) });
     } finally {
-      if (mountedRef.current) {
-        setBusy('');
-        setStage(null);
-      }
+      if (mountedRef.current) setBusy('');
     }
   }
 
-  // Only the TI's own keys open a rule change: the supervisory authority signs and vetoes.
-  const supervisor = voterRole === 'C';
-  const notice = missing
-    ? { tone: 'info', text: missing }
-    : verdictNotice(verdict ?? (supervisor ? {} : null), voterRole, true);
-  // Through the back-office the back-office's answer decides; a wallet's own key
-  // answers to the contract alone, which simulates the call before sending.
-  const canPropose =
-    Boolean(change) && !supervisor && (byBackend ? Boolean(verdict?.allowed) : true);
+  const notice = missing ? { tone: 'info', text: missing } : verdictNotice(verdict);
+  // The back-office's answer decides.
+  const canPropose = Boolean(change) && Boolean(verdict?.allowed);
   // A later change of the same rule overtakes an earlier one that has not run yet.
   const sameRule = (other) =>
     change &&
@@ -240,7 +227,7 @@ export default function RulesPanel(options) {
   return (
     <Panel
       hint={t(
-        'Každá TI má v kontrakte vlastné kľúče a pravidlá. Každý kľúč patrí jednej role — A a B sú kľúče DID samotnej TI, C podpisuje ktorýkoľvek platný kľúč DID orgánu dohľadu — a kvórum počíta roly, nie kľúče. Každý druh rozhodnutia má vlastné pravidlo: koľko rolí, ktoré z nich povinne, ktoré môžu vetovať a aký časový zámok. Pravidlá mení kontrakt vlastným kvórom podľa pravidla zmeny pravidiel (komponent 10.4).',
+        'Každá TI má v kontrakte vlastné kľúče a pravidlá. Každý kľúč patrí jednej role — A a B sú kľúče DID samotnej TI, C podpisuje ktorýkoľvek platný kľúč DID orgánu dohľadu — a kvórum počíta roly, nie kľúče. Každý druh rozhodnutia má vlastné pravidlo: koľko rolí, ktoré z nich povinne, ktoré môžu vetovať a aký časový zámok. Pravidlá mení kontrakt vlastným kvórom podľa pravidla zmeny pravidiel.',
       )}
       title={t('Pravidlá kontraktu')}
     >
@@ -308,36 +295,30 @@ export default function RulesPanel(options) {
         </FormActions>
       )}
 
-      <Progress stage={stage} outcome={outcome} />
+      <Progress outcome={outcome} />
 
       <AdminProposalTable
-        byBackend={byBackend}
         canAct={canAct}
         changes={changes}
         cosign={cosign}
-        info={info}
+        info={{ ...info, cosignerKeys: [...(info.cosignerKeys ?? []), ...otherKeys] }}
         isSigner={isSigner}
         label={label}
         n={n}
         busy={busy}
         voter={voter}
-        voterRole={voterRole}
-        voterRoles={voterRoles}
+        voterRole={role}
         onVote={(target, nextVote) => submit(nextVote, target)}
       />
 
       <p className="footnote">
         {t(
-          'Pravidlo pre kľúče certifikačného orgánu: sprísniť multisig môže sám; zmenu, ktorá ho uvoľňuje alebo mení signatárov, otvorí jeho kľúč, no druhý kľúč certifikačného orgánu sa k nej pripojí až po podpise orgánu dohľadu — ten istý princíp ako pri vete, kde je zastavenie ľahké a rozhodnutie ťažké. Zmeny pravidiel otvárajú len vlastné kľúče TI; orgán dohľadu ich podpisuje alebo vetuje. Vlastné kľúče (A, B) môže vymeniť sám. Kľúče orgánu dohľadu sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.',
+          'Pravidlá a vlastné kľúče (A, B) si TI spravuje sama: jej kľúče otvárajú a podpisujú každú zmenu, aj takú, ktorá pravidlá uvoľňuje alebo mení signatárov. Kľúče orgánu dohľadu sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.',
         )}
-        {voterRole === 'C' &&
-          t(
-            ' Hlasujete ako orgán dohľadu: zmeny pravidiel podpisujete alebo vetujete, otvára ich kľúč certifikačného orgánu.',
-          )}
       </p>
       <p className="footnote">
         {t(
-          'Zmena pravidiel čaká po dosiahnutí kvóra aspoň tak dlho ako rozhodnutia, ktorých sa týka (v pilote 24 h), a vetovať ju môže signatár roly s právom veta alebo ten, kto ju navrhol — okrem kľúča, ktorý sa odoberá alebo vymieňa. Vykoná ju ktorýkoľvek signatár po uplynutí časového zámku. Pri vykonaní sa kvórum overuje znova podľa platných pravidiel a počítajú sa len podpisy kľúčov, ktoré sú stále signatármi; odobratý kľúč sa signatárom už nestane. Kvórum, ktoré sa stratí a znova obnoví podpisom, spustí časový zámok odznova, rovnako ako uvoľnenie pravidla. Schválené rozhodnutie si drží aj časový zámok a veto pravidla, ktoré platilo pri jeho kvóre. Neskoršia zmena toho istého pravidla prekoná staršiu, ešte nevykonanú. Štvor-oký princíp v back-office ostáva dvaja ľudia bez ohľadu na pravidlá na chaine — je to iná kontrola (komponent 10.4).',
+          'Zmena pravidiel čaká po dosiahnutí kvóra aspoň tak dlho ako rozhodnutia, ktorých sa týka (v pilote 24 h), a vetovať ju môže signatár roly s právom veta alebo ten, kto ju navrhol — okrem kľúča, ktorý sa odoberá alebo vymieňa. Vykoná ju ktorýkoľvek signatár po uplynutí časového zámku. Pri vykonaní sa kvórum overuje znova podľa platných pravidiel a počítajú sa len podpisy kľúčov, ktoré sú stále signatármi; odobratý kľúč sa signatárom už nestane. Kvórum, ktoré sa stratí a znova obnoví podpisom, spustí časový zámok odznova, rovnako ako uvoľnenie pravidla. Schválené rozhodnutie si drží aj časový zámok a veto pravidla, ktoré platilo pri jeho kvóre. Neskoršia zmena toho istého pravidla prekoná staršiu, ešte nevykonanú. Štvor-oký princíp v back-office ostáva dvaja ľudia bez ohľadu na pravidlá na chaine — je to iná kontrola.',
         )}
       </p>
       <ConfirmDialog

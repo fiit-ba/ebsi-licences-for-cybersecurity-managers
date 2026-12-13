@@ -17,7 +17,7 @@ import VoteButtons from './VoteButtons.tsx';
 
 /**
  * Render current ledger proposals, tallies and the votes available to the selected signer.
- * @param options - Existing component inputs: {proposals, highlighted, info, voter, voterRole, voterRoles, canAct, isSigner, busy, stage, outcome, onVote}.
+ * @param options - Existing component inputs: {proposals, highlighted, info, voter, voterRole, canAct, isSigner, busy, outcome, onVote}.
  * @returns The rendered React content.
  */
 export default function ProposalTable(options) {
@@ -27,11 +27,9 @@ export default function ProposalTable(options) {
     info,
     voter,
     voterRole,
-    voterRoles,
     canAct,
     isSigner,
     busy,
-    stage,
     outcome,
     onVote,
   } = options;
@@ -39,11 +37,11 @@ export default function ProposalTable(options) {
   return (
     <Panel
       hint={t(
-        'Podpisy sa agregujú priamo na chaine, takže každý je samostatne a časovo overiteľný (komponent 10.4). Kvórum počíta roly, nie kľúče; hviezdička označuje rolu, ktorej podpis pravidlo vyžaduje.',
+        'Podpisy sa agregujú priamo na chaine, takže každý je samostatne a časovo overiteľný. Kvórum počíta roly, nie kľúče; hviezdička označuje rolu, ktorej podpis pravidlo vyžaduje.',
       )}
       title={t('Návrhy na chaine')}
     >
-      <Progress stage={stage} outcome={outcome} prefix={t('Návrh #')} />
+      <Progress outcome={outcome} prefix={t('Návrh #')} />
 
       {proposals.length === 0 ? (
         <EmptyState>{t('Zatiaľ žiadne návrhy.')}</EmptyState>
@@ -84,8 +82,13 @@ export default function ProposalTable(options) {
                 </td>
                 <td>
                   <Badge tone={p.state} title={p.state}>
-                    {proposalStateLabel(p.state)}
+                    {p.state === 'CANCELLED' && p.cancelledBy?.withdrawn
+                      ? t('stiahnutý')
+                      : proposalStateLabel(p.state)}
                   </Badge>
+                  {p.state === 'CANCELLED' && p.cancelledBy?.role && !p.cancelledBy.withdrawn && (
+                    <div className="muted">{t('vetovala rola {0}', [p.cancelledBy.role])}</div>
+                  )}
                 </td>
                 <td>
                   <Tally p={p} policy={info?.policies[p.action]} info={info} />
@@ -100,7 +103,7 @@ export default function ProposalTable(options) {
                     policy={info?.policies[p.action]}
                     stopped={
                       info?.accredited === false && p.action === 'reinstate'
-                        ? t('TI nie je akreditovaná, certifikát teraz obnoviť nemožno.')
+                        ? t('TI nie je akreditovaná, licenciu teraz obnoviť nemožno.')
                         : ''
                     }
                     voter={voter}
@@ -109,12 +112,9 @@ export default function ProposalTable(options) {
                     isSigner={isSigner}
                     busy={busy}
                     onVote={onVote}
-                    vetoBlocked={vetoRefusal(
-                      info?.policies[p.action],
-                      voterRoles ?? voterRole,
-                      p,
-                      voter,
-                      info,
+                    vetoBlocked={vetoRefusal(info?.policies[p.action], voterRole, p, voter, info)}
+                    cosignerSigns={(info?.policies[p.action]?.requiredRoles ?? []).includes(
+                      voterRole,
                     )}
                   />
                 </td>
@@ -126,7 +126,7 @@ export default function ProposalTable(options) {
 
       <p className="footnote">
         {t(
-          'Na chaine je výhradne kľúč záznamu certifikátu, solený commitment dôvodu a neosobné metadáta — žiadne meno, číslo licencie, DID držiteľa ani čitateľný dôvod (komponent 10.3). Kľúč sa nedá spätne prepočítať bez identifikátora licencie, ktorý pozná len držiteľ, ten, komu ju ukázal, a back-office. Dôvod je pevne daný pod každým podpisom a audítor ho overí v záložke Audit. Kľúč záznamu zobrazí podržanie myši nad číslom návrhu.',
+          'Na chaine je výhradne kľúč záznamu licencie, solený commitment dôvodu a neosobné metadáta — žiadne meno, číslo licencie, DID držiteľa ani čitateľný dôvod. Kľúč sa nedá spätne prepočítať bez identifikátora licencie, ktorý pozná len držiteľ, ten, komu ju ukázal, a back-office. Dôvod je pevne daný pod každým podpisom a audítor ho overí v záložke Audit. Kľúč záznamu zobrazí podržanie myši nad číslom návrhu.',
         )}
       </p>
     </Panel>

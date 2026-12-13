@@ -37,7 +37,7 @@ const RequestPresentationModalView = ({
         <RequestPresentationModalStyled.ModalText>{description}</RequestPresentationModalStyled.ModalText>
         {showFields && (
           <RequestPresentationModalStyled.CredentialContainer>
-            <DisclosureList certificates={disclosable} chosen={chosen} onChoose={choose} />
+            <DisclosureList licences={disclosable} chosen={chosen} onChoose={choose} />
           </RequestPresentationModalStyled.CredentialContainer>
         )}
         {showSelectCredentials && !showFields && (

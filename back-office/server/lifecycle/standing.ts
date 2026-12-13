@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 
-/** Immutable certificate identity, validity and current standing read from the ledger. */
+/** Immutable licence identity, validity and current standing read from the ledger. */
 interface LedgerRecord {
   standing: bigint;
   issuerDid: string;
@@ -9,7 +9,7 @@ interface LedgerRecord {
   validUntil: bigint;
 }
 
-/** Local certificate fields and observation timestamp used during ledger refresh. */
+/** Local licence fields and observation timestamp used during ledger refresh. */
 interface StandingRow {
   id: string;
   credential_id: string;
@@ -23,7 +23,7 @@ interface StandingRow {
 }
 
 /**
- * Translate a ledger observation only when it identifies the expected certificate.
+ * Translate a ledger observation only when it identifies the expected licence.
  *
  * @param record - Observed ledger record.
  * @param row - Expected local identity and explicit validity bounds.
@@ -44,7 +44,7 @@ function standing(record: LedgerRecord, row: StandingRow) {
 }
 
 /**
- * Create a bounded background refresh for collected certificate standing.
+ * Create a bounded background refresh for collected licence standing.
  *
  * @param database - PostgreSQL pool.
  * @param ledger - Ledger status reader; the issuing organization tells which registry holds the

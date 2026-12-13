@@ -1,5 +1,5 @@
 // A refusal after a TI's accreditation ended (design decisions D23) is said with its
-// date, and never as an expired offer or certificate.
+// date, and never as an expired offer or licence.
 
 jest.mock('i18next', () => ({
   addResourceBundle: jest.fn(),

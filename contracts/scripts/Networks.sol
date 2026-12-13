@@ -26,7 +26,7 @@ abstract contract Networks is CommonBase {
     uint256 internal constant DEVELOPMENT_ROOT_TAO = 3;
     /// The TAO's key.
     uint256 internal constant DEVELOPMENT_TAO = 4;
-    /// NBÚ, whose DID cosigns as role C. The local Besu network's genesis
+    /// The supervisory authority, whose DID cosigns as role C. The local Besu network's genesis
     /// funds keys 0 to 4 only; SeedEbsi.s.sol gives this one its gas.
     uint256 internal constant DEVELOPMENT_NBU = 5;
 

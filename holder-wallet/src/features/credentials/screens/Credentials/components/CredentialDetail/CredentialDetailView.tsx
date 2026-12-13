@@ -15,7 +15,7 @@ const CredentialDetailView = ({
   loading,
   currentStatus,
   needsAttention,
-  displayCertificateTitle,
+  displayLicenceTitle,
   reference,
   formattedIssueDate,
   formattedExpDate,
@@ -37,11 +37,11 @@ const CredentialDetailView = ({
         left={(iconProps) => (
           <List.Icon
             {...iconProps}
-            icon={needsAttention ? 'file-alert-outline' : 'file-certificate-outline'}
+            icon={needsAttention ? 'file-alert-outline' : 'license'}
             color={needsAttention ? errorColor : primaryColor}
           />
         )}
-        title={displayCertificateTitle}
+        title={displayLicenceTitle}
         description={
           <View>
             {reference && (

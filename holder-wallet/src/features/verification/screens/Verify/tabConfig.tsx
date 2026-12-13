@@ -1,5 +1,5 @@
 // The verifier as a tab of the signed-in wallet's bottom bar (component 6),
-// next to the holder's own certificates: checking someone else's certificate
+// next to the holder's own licences: checking someone else's licence
 // is as much what the app is for as keeping one's own. The strings are the
 // Verify bundle, registered by ./config.ts.
 import i18next from '@app/localization/i18n'

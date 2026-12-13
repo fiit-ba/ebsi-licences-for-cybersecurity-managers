@@ -11,7 +11,7 @@ import {
   taoContractDeployment,
   taoContractDirectory,
 } from './tao-contracts.ts';
-import { certificateRegistries, UntrustedRegistry } from '../verification/registry-trust.ts';
+import { licenceRegistries, UntrustedRegistry } from '../verification/registry-trust.ts';
 
 test("each TAO gets its own pair through EBSI's Proxy Factory, and verifiers recognise it as that TAO's", async () => {
   assert.equal(process.env.PGDATABASE, 'atest_back_office_test');
@@ -94,7 +94,7 @@ test("each TAO gets its own pair through EBSI's Proxy Factory, and verifiers rec
     assert.equal(await trusted(pairs[1].governance), true);
     assert.equal(await trusted('0x' + '12'.repeat(20)), false);
 
-    const registries = certificateRegistries({
+    const registries = licenceRegistries({
       provider,
       chainId: network.chainId,
       factory: network.proxyFactory,

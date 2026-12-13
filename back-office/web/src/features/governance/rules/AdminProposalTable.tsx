@@ -26,25 +26,12 @@ import { verdictNotice } from './ruleChange.ts';
 
 /**
  * Render ledger rule changes and the signer actions permitted by the existing policies.
- * @param options - Existing component inputs: { byBackend, canAct, changes, cosign, info, isSigner, label, n, busy, voter, voterRole, voterRoles, onVote, }.
+ * @param options - Existing component inputs: { canAct, changes, cosign, info, isSigner, label, n, busy, voter, voterRole, onVote, }.
  * @returns The rendered React content.
  */
 export default function AdminProposalTable(options) {
-  const {
-    byBackend,
-    canAct,
-    changes,
-    cosign,
-    info,
-    isSigner,
-    label,
-    n,
-    busy,
-    voter,
-    voterRole,
-    voterRoles,
-    onVote,
-  } = options;
+  const { canAct, changes, cosign, info, isSigner, label, n, busy, voter, voterRole, onVote } =
+    options;
 
   if (changes.length === 0) return null;
 
@@ -99,15 +86,14 @@ export default function AdminProposalTable(options) {
       <tbody>
         {changes.map((p) => {
           const answer = cosign[p.id];
-          const signBlocked =
-            byBackend && answer && !answer.allowed ? verdictNotice(answer, voterRole).text : '';
+          const signBlocked = answer && !answer.allowed ? verdictNotice(answer).text : '';
           // The key a change removes or replaces cannot veto it (component
           // 10.9), and only the roles the admin policy names may veto (D21).
           const vetoBlocked =
             ['remove_signer', 'replace_signer'].includes(p.change.action) &&
             same(p.change.subject, voter)
               ? t('Kľúč nemôže vetovať vlastné odobratie ani výmenu.')
-              : vetoRefusal(info.policies.admin, voterRoles ?? voterRole, p, voter, info);
+              : vetoRefusal(info.policies.admin, voterRole, p, voter, info);
           return (
             <tr key={p.id}>
               <td className="mono">{p.id}</td>
@@ -126,8 +112,13 @@ export default function AdminProposalTable(options) {
               </td>
               <td>
                 <Badge tone={p.state} title={p.state}>
-                  {proposalStateLabel(p.state)}
+                  {p.state === 'CANCELLED' && p.cancelledBy?.withdrawn
+                    ? t('stiahnutá')
+                    : proposalStateLabel(p.state)}
                 </Badge>
+                {p.state === 'CANCELLED' && p.cancelledBy?.role && !p.cancelledBy.withdrawn && (
+                  <div className="muted">{t('vetovala rola {0}', [p.cancelledBy.role])}</div>
+                )}
               </td>
               <td className="cell-min-md">
                 <Tally p={p} policy={info.policies.admin} info={info} />

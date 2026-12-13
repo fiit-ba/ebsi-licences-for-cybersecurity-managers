@@ -1,18 +1,19 @@
 const localeSK = {
   TITLE: 'Preukázať sa',
   INTRO:
-    'Ukážte tento QR kód overovateľovi. Spojí sa priamo s vaším telefónom cez Wi-Fi a požiada o licenciu. Uvidí ju, až keď to potvrdíte.',
+    'Ukážte tento QR kód overovateľovi. Spojí sa s vaším telefónom – priamo cez Wi-Fi, inak cez back-office, ktorý prenesie len šifrované správy – a požiada o licenciu. Uvidí ju, až keď to potvrdíte.',
   STARTING: 'Otvára sa výmena…',
   WAITING: 'Čaká sa na overovateľa…',
   QR_UNTIL: 'QR kód platí do {{time}}.',
   QR_LABEL: 'QR kód na preukázanie licencie',
-  NO_WIFI: 'Telefón nie je pripojený k Wi-Fi. Overovateľ sa k nemu pripája v tej istej sieti.',
+  NO_WIFI:
+    'Telefón nie je pripojený k Wi-Fi a back-office sa nedá zastihnúť. Overovateľ sa k telefónu pripája v tej istej sieti alebo cez back-office.',
   ERROR_OPEN: 'Výmenu sa nepodarilo otvoriť',
   REQUEST_TITLE: 'Žiadosť o licenciu',
   REQUEST_FROM: 'Žiada: {{name}}',
   UNNAMED_VERIFIER: 'overovateľ bez mena',
   REASON: 'Účel: {{reason}}',
-  CERTIFICATE: 'Licencia',
+  LICENCE: 'Licencia',
   ALWAYS: 'Zdieľa sa vždy',
   ALWAYS_HINT:
     'Podľa týchto údajov overovateľ skontroluje licenciu v registroch EBSI a jej záznam v kontrakte, preto sa zdieľajú vždy.',
@@ -42,8 +43,8 @@ const localeSK = {
     'Túto licenciu vydavateľ podpísal ako celok ešte pred výberovým zdieľaním, preto sa nedá zdieľať len časť. Overovateľ dostane všetky tieto údaje. DID vašej peňaženky nikam neodchádza.',
   OWN_DID:
     'Táto licencia je vydaná na DID vašej peňaženky, ktoré sa nikdy nezdieľa. Požiadajte vydavateľa o nové vydanie.',
-  NOT_IN_CERTIFICATE: 'licencia ho neobsahuje',
-  NO_CERTIFICATE: 'Nemáte platnú licenciu, o akú overovateľ žiada. Žiadosť môžete len odmietnuť.',
+  NOT_IN_LICENCE: 'licencia ho neobsahuje',
+  NO_LICENCE: 'Nemáte platnú licenciu, o akú overovateľ žiada. Žiadosť môžete len odmietnuť.',
   PIN: 'PIN peňaženky',
   WRONG_PIN: 'Nesprávny PIN',
   SHARE: 'Zdieľať licenciu',

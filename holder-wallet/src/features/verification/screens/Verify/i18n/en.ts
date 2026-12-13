@@ -32,7 +32,7 @@ const localeEN: typeof localeSK = {
 
   OFFLINE_SCAN: "Scan the holder's QR code",
   OFFLINE_HINT:
-    "Without the server: the holder taps Present on the Licenses tab and shows a QR code. The phones connect straight over the Wi-Fi, and the license is checked in EBSI's registries and the contract.",
+    "Without the server: the holder taps Present on the Licenses tab and shows a QR code. The phones connect straight over the Wi-Fi, or, when they can't see each other, through the back-office, which passes on only encrypted messages. The license is checked in EBSI's registries and the contract.",
   OFFLINE_TITLE: 'Verification without the server',
   OFFLINE_VERIFIER_NAME: 'A verifier with the {{brand}} app',
   OFFLINE_ASKING: 'Asking for the license…',
@@ -41,19 +41,19 @@ const localeEN: typeof localeSK = {
   OFFLINE_DECLINED: 'The holder declined to share.',
   OFFLINE_EXPIRED: 'The exchange ended without an answer. Ask the holder for a new QR code.',
   OFFLINE_FAILED:
-    "The holder's phone could not be reached. Both phones must be on the same Wi-Fi network, and the holder's QR code is valid for only 2 minutes.",
+    "The holder's phone could not be reached, neither directly nor through the back-office. Check that both phones are online, and ask the holder for a new QR code — it is valid for only 2 minutes.",
   OFFLINE_NOT_CONFIGURED:
     "Verification without the server is not set up in this version: the address of EBSI's registries or of the contract is missing.",
   OFFLINE_INVALID_QR: 'This QR code is not an invitation to present a license.',
   OFFLINE_MISSING_FIELDS: 'Required data missing: {{fields}}',
   OFFLINE_SCAN_AGAIN: 'Scan another QR code',
 
-  CERTIFICATE_N: 'License {{n}} of {{count}}',
+  LICENCE_N: 'License {{n}} of {{count}}',
   PRESENTED_DATA: 'Presented data',
-  ATTRIBUTES_UNTIL: 'The data is shown until {{time}}, then deleted (component 1.2).',
+  ATTRIBUTES_UNTIL: 'The data is shown until {{time}}, then deleted.',
   ATTRIBUTES_BAD_SIGNATURE: 'Not shown — the signature is invalid, so the data cannot be attributed to the issuer.',
   ATTRIBUTES_NOT_HOLDER: 'Not shown — the license was not presented by its holder.',
-  ATTRIBUTES_GONE: 'No longer shown — they are kept only briefly after verification (component 1.2).',
+  ATTRIBUTES_GONE: 'No longer shown — they are kept only briefly after verification.',
   ATTRIBUTES_WITHDRAWN:
     'The holder withdrew access to the data on {{date}} and it was deleted. The result and its evidence remain.',
   ATTRIBUTES_NOT_REACHED: 'Not shown — the verification did not reach them.',
@@ -68,7 +68,7 @@ const localeEN: typeof localeSK = {
   ACCREDITED_AT_ISSUANCE_UNKNOWN: 'unknown (issued before TIs were recorded)',
   ACCREDITATION_ENDED_SINCE:
     "The TI's accreditation has ended since ({{date}}); licenses issued while it was in force stay valid until they expire.",
-  // Revoked since (D24): the certificate is withdrawn
+  // Revoked since (D24): the license is withdrawn
   ACCREDITATION_REVOKED: "This TI's accreditation was revoked on {{date}} — the licenses it issued are withdrawn.",
   ACCREDITATION_REVOKED_TAO:
     'The accreditation of the TAO {{organization}} that selected this TI was revoked on {{date}} — the licenses the TI issued are withdrawn.',

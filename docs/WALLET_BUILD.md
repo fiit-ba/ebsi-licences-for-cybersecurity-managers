@@ -50,11 +50,11 @@ BACKOFFICE_URL=http://<shared-host>:8000
 EBSI_URL=http://<shared-host>:8090
 # EBSI's APIs in the pilot's shape (the default), or core-v1.
 EBSI_API=pilot
-CERTIFICATE_REGISTRY=0xCertificateRegistryAddress
-# Each TAO has its own certificate registry. The Wallet trusts the one a licence names
+LICENCE_REGISTRY=0xLicenceRegistryAddress
+# Each TAO has its own licence registry. The Wallet trusts the one a licence names
 # when EBSI's Proxy Factory deployed it (and its governance) from the templates and it
 # serves the TAO that accredited the licence's TI; without a factory, only
-# CERTIFICATE_REGISTRY is trusted.
+# LICENCE_REGISTRY is trusted.
 EBSI_PROXY_FACTORY=0xProxyFactoryAddress
 CONTRACT_TEMPLATES=CertificateRegistry@1,CertificateGovernance@1
 # The EBSI ledger's chain: a licence whose status entry names another chain is not
@@ -184,7 +184,7 @@ and test on a 16 KB Android image.
 
 Open `ios/atestwallet.xcworkspace`, select the distribution team and choose
 **Product → Archive**. Distribution requires the final bundle identifier,
-certificates and provisioning profile. Development signing is not a production
+licences and provisioning profile. Development signing is not a production
 release configuration.
 
 The checked-in native project also supports the profiles in `eas.json`:

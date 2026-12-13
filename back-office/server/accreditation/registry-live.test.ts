@@ -19,7 +19,7 @@ import { postgresKeyManagement } from '../keys/management.ts';
 import { didRegistry } from '../ebsi/did-registry.ts';
 import { trustedSchemaRegistry } from '../schemas/tsr.ts';
 import { registrySchemas } from '../schemas/registry-schemas.ts';
-import { certificateSchemaDocument } from '../schemas/fixtures/certificate-schema.ts';
+import { licenceSchemaDocument } from '../schemas/fixtures/licence-schema.ts';
 import type { SchemaField } from '../schemas/types.ts';
 import { registerDevelopmentSchemas } from '../schemas/publication.ts';
 import { configuredOrganizations, trustChainSchemas } from './runtime.ts';
@@ -42,7 +42,7 @@ test(
     const didRegistryUrl = testEbsi(base).PLR_DIDR_URL;
     const schemas = trustedSchemaRegistry(testEbsi(base).PLR_TSR_URL);
     const prefix = randomUUID().replaceAll('-', '');
-    const type = 'StageTwo' + prefix + 'Certificate';
+    const type = 'StageTwo' + prefix + 'Licence';
     const registryDid = 'did:ebsi:zRegistry' + prefix.replace(/[0]/g, '1');
     const trust = ebsiIssuerTrust({ tirUrl, didRegistryUrl, trustedRoots: ['did:ebsi:zSupport'] });
     const kms = await kmsHttpFixture();
@@ -214,7 +214,7 @@ test(
         runtime.ebsi!.supportOffice!,
         documents.map(([id, fields]) => ({
           id,
-          document: certificateSchemaDocument(type, 'Oprávnenie', fields),
+          document: licenceSchemaDocument(type, 'Oprávnenie', fields),
         })),
       );
       const { retired } = await registrySchemas(database, schemas, {
@@ -409,13 +409,13 @@ test(
       await database.query('SELECT id FROM licence_schemas WHERE credential_type=$1', [type])
     ).rows[0].id;
     // Not collected yet: the ledger holds no record of it.
-    const certificate = randomUUID();
+    const licence = randomUUID();
     await database.query(
       `INSERT INTO registered_licences(id,credential_id,issuer_id,issuer_did,schema_id,schema_version,licence_number,private_data,created_by)
     VALUES($1,$2,$3,$4,$5,1,'stage-two',$6,$7)`,
       [
-        certificate,
-        'urn:uuid:' + certificate,
+        licence,
+        'urn:uuid:' + licence,
         ti.organization_id,
         issuer.did,
         schemaId,
@@ -430,7 +430,7 @@ test(
     assert.equal(
       (
         await database.query('SELECT local_standing FROM registered_licences WHERE id=$1', [
-          certificate,
+          licence,
         ])
       ).rows[0].local_standing,
       'active',
@@ -492,9 +492,7 @@ test(
       }),
     );
     const proposal = (
-      await database.query('SELECT * FROM licence_status_proposals WHERE licence_id=$1', [
-        certificate,
-      ])
+      await database.query('SELECT * FROM licence_status_proposals WHERE licence_id=$1', [licence])
     ).rows[0];
     assert.equal(proposal.reason_code, 'issuer_revoked');
     assert.equal(proposal.decision, null);

@@ -15,7 +15,7 @@ const CredentialListView = ({ credentials, listRef, showFooter, showCard, loadMo
       // Keyed by the credential, not by its position. With an index
       // key React reuses the row that sat at that position, so a list that
       // gains or reorders an entry keeps the previous credential's component
-      // state - which showed the wrong certificate's status.
+      // state - which showed the wrong licence's status.
       keyExtractor={(item, index) => item.id ?? item.timestamp ?? `Credential-${index}`}
       // Opening a card scrolls it into view (showCard, above).
       renderItem={({ item, index }) => (

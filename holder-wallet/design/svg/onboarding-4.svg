@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="600" height="520" viewBox="0 0 600 520">
   <!--DEFS-->
-  <!-- Check someone else's certificate: is it valid? -->
+  <!-- Check someone else's licence: is it valid? -->
   <circle cx="300" cy="270" r="210" fill="#FFFFFF" fill-opacity="0.04"/>
   <circle cx="300" cy="270" r="150" fill="#FFFFFF" fill-opacity="0.04"/>
   <rect x="120" y="90" width="260" height="330" rx="20" fill="#FFFFFF"/>

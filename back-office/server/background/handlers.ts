@@ -86,7 +86,7 @@ export function backgroundHandlers(
     ).rows;
     let queued = 0;
     for (const row of rows) {
-      const task: BackgroundTask = { operation: 'record-standing', certificateId: row.id };
+      const task: BackgroundTask = { operation: 'record-standing', licenceId: row.id };
       // Sweep jobs use ordinary priority; immediate collection and emergency jobs use urgent priority.
       const jobId = randomUUID();
       const job = await queue.add(task.operation, task, {
@@ -109,7 +109,7 @@ export function backgroundHandlers(
    */
   async function handle(task: BackgroundTask) {
     const fields: Record<string, string | undefined> = {
-      'record-standing': 'certificateId',
+      'record-standing': 'licenceId',
       'submit-governance-proposal': 'proposalId',
       'submit-governance-signature': 'proposalId',
       'reconcile-governance-proposal': 'proposalId',
@@ -142,11 +142,11 @@ export function backgroundHandlers(
     switch (task.operation) {
       case 'record-standing':
         try {
-          await domains.issuer?.deliverRegistrations(task.certificateId);
-          await domains.issuer?.deliverEmergencySuspensions(task.certificateId);
+          await domains.issuer?.deliverRegistrations(task.licenceId);
+          await domains.issuer?.deliverEmergencySuspensions(task.licenceId);
         } catch (error) {
           if (error instanceof GovernanceUnavailable) throw error;
-          throw new UnrecoverableError('Certificate standing integrity check failed.');
+          throw new UnrecoverableError('Licence standing integrity check failed.');
         }
         return;
       case 'submit-governance-proposal':

@@ -24,7 +24,7 @@ const ItemCredential = ({ credential, onPress, isChecked, selectionMode, disable
 
   const { validFrom, issuer, expirationDate } = credential
   const { type, credentialSubject } = credential?.credential?.payload.vc
-  // The certificate number, so two certificates of one type can be told apart.
+  // The licence number, so two licences of one type can be told apart.
   const number = (credentialSubject as any)?.licenceNumber
   const formattedExpDate = expirationDate ? getTimeFormat(expirationDate) : t(requestPresentationModalI18nKeys.NEVER)
   const credentialName = filterCredentialType(type).join(', ')
@@ -43,7 +43,7 @@ const ItemCredential = ({ credential, onPress, isChecked, selectionMode, disable
       accessibilityLabel={`${credentialName}${number ? `, ${t(requestPresentationModalI18nKeys.NUMBER)} ${number}` : ''}`}
     >
       {/*
-          The certificate greyed out, its reason not - that is what the holder needs to read. */}
+          The licence greyed out, its reason not - that is what the holder needs to read. */}
       <RequestPresentationModalStyled.ItemControl>
         {selectionMode === 'single' ? (
           <RadioButton.Android
@@ -69,7 +69,7 @@ const ItemCredential = ({ credential, onPress, isChecked, selectionMode, disable
           <RequestPresentationModalStyled.CardTopRow>
             <RequestPresentationModalStyled.CardTitle>{credentialName}</RequestPresentationModalStyled.CardTitle>
             {/*
-                Shows the certificate number and the reason a row cannot be chosen. */}
+                Shows the licence number and the reason a row cannot be chosen. */}
             {number ? (
               <RequestPresentationModalStyled.NumberBadge>
                 <RequestPresentationModalStyled.NumberText>

@@ -61,7 +61,7 @@ const CertificationBodyRows = ({ body }: { body?: CredentialEvidence['certificat
   )
 }
 
-export const OutcomeCertificate = ({
+export const OutcomeLicence = ({
   credential,
   heading,
   attributesUntil,
@@ -141,9 +141,7 @@ export const OutcomeEvidence = ({ credential, heading }: { credential: Credentia
       {ledger ? (
         <>
           <Row label={t(VerifyI18nKeys.LEDGER_STANDING)} value={standing(ledger.standing)} />
-          {ledger.certificate_number ? (
-            <Row label={t(VerifyI18nKeys.LEDGER_NUMBER)} value={ledger.certificate_number} />
-          ) : null}
+          {ledger.licence_number ? <Row label={t(VerifyI18nKeys.LEDGER_NUMBER)} value={ledger.licence_number} /> : null}
           <Row label={t(VerifyI18nKeys.LEDGER_REGISTERED)} value={when(ledger.registered_at)} />
           <Row label={t(VerifyI18nKeys.LEDGER_CHANGED)} value={when(ledger.changed_at)} />
           <Row label={t(VerifyI18nKeys.LEDGER_CONTRACT)} value={ledger.contract} mono />

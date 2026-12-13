@@ -31,7 +31,7 @@ const localeSK = {
   ERROR: 'Chyba pri čítaní QR kódu',
   ERROR_NO_DID: 'Pre túto operáciu sa nenašiel platný DID',
   ERROR_NO_PRIVATE_KEY: 'Peňaženka ešte nie je vytvorená. Najprv si ju vytvorte.',
-  // Certificates are bound to the wallet's binding key with their issuer (design decisions D34).
+  // Licences are bound to the wallet's binding key with their issuer (design decisions D34).
   ERROR_SEVERAL_HOLDERS:
     'Vybrané licencie sú od rôznych vydavateľov, preto sa nedajú predložiť spolu. Predložte ich po jednom.',
   ERROR_NOT_ISSUER_DID:

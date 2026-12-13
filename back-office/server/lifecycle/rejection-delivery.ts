@@ -5,7 +5,7 @@ import { transaction } from '../adapters/transaction.ts';
 import { appendAudit } from '../audit/journal.ts';
 import { reasonCommitment, type Protection } from '../issuance/protection.ts';
 import type { GovernanceActions } from './governance.ts';
-import type { StatusAction } from '../../shared/certificate-status.ts';
+import type { StatusAction } from '../../shared/licence-status.ts';
 import { adoptExecution, alertExecution, anchorExecution, standingAfter } from './in-force.ts';
 import { statusActions } from './proposals.ts';
 

@@ -12,7 +12,7 @@ interface PresentationSessionOptions {
   attributesSeconds?: number;
 }
 
-/** Public certificate evidence retained independently of encrypted disclosed attributes. */
+/** Public licence evidence retained independently of encrypted disclosed attributes. */
 interface PresentationEvidence {
   credential_id: string;
   issuer: string;

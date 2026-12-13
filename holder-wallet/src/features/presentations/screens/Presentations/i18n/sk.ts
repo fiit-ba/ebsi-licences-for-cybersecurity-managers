@@ -28,7 +28,7 @@ const localeSK = {
   VERIFIER: 'Overovateľ',
   PRESENTATION_ID: 'ID prezentácie',
   NETWORK: 'Sieť',
-  SHARED_CERTIFICATES: 'Zdieľané licencie',
+  SHARED_LICENCES: 'Zdieľané licencie',
   LEGACY_RECORD: 'Starší záznam – overovateľ nebol uložený',
   UNKNOWN_CREDENTIAL: 'Neznámy typ licencie',
   DETAILS: 'Podrobnosti prezentácie',

@@ -2,14 +2,14 @@ import type { PoolClient } from 'pg';
 import type { JWK } from 'jose';
 import type { Protection } from './protection.ts';
 
-/** A collected certificate's record, as the certificate registry keeps it. */
+/** A collected licence's record, as the licence registry keeps it. */
 export interface LedgerRegistration {
   /** The collected credential's `vc.id`; the registry keeps only its hash. */
   id: string;
   issuer: string;
-  /** The issuing organization: the pair of its TAO records the certificate. */
+  /** The issuing organization: the pair of its TAO records the licence. */
   organizationId?: string;
-  /** SHA-256(abi.encode("PLR-CERTIFICATE-V4", issuer, certificateIdHash)), 0x-hex. */
+  /** SHA-256(abi.encode("PLR-CERTIFICATE-V4", issuer, licenceIdHash)), 0x-hex. */
   statusKey: string;
   /** SHA-256 of the signed JWT, 0x-hex. */
   credentialHash: string;
@@ -23,7 +23,7 @@ export interface LedgerRegistration {
 export type LedgerAccreditation = 'unknown' | 'accredited' | 'not_accredited';
 
 /**
- * Certificate record returned by the certificate registry (`Certificate`), with what its
+ * Licence record returned by the licence registry (`Licence`), with what its
  * `effectiveStatus` adds when it was read that way: the issuing TI's accreditation now and whether
  * the licence is valid (standing VALID, TI accredited, now within its dates). A verifier treats
  * `unknown` as not valid.
@@ -40,20 +40,20 @@ export interface LedgerStatus {
   valid?: boolean;
 }
 
-/** The certificate registry: its deployment and registration/status operations. */
-export interface CertificateLedger {
+/** The licence registry: its deployment and registration/status operations. */
+export interface LicenceLedger {
   chainId: number;
   /**
-   * The certificate registry a TI's certificates are recorded in: its TAO's.
+   * The licence registry a TI's licences are recorded in: its TAO's.
    * @param issuerDid - The TI.
-   * @param organizationId - The issuing organization, which tells the TAO the certificate was
+   * @param organizationId - The issuing organization, which tells the TAO the licence was
    * issued under when another TAO has taken the TI over since.
    * @returns The registry's address.
    */
   contractFor(issuerDid: string, organizationId?: string): Promise<string>;
   ensureRegistered(record: LedgerRegistration): Promise<unknown>;
   /**
-   * A certificate's record, in the registry of its TI's TAO.
+   * A licence's record, in the registry of its TI's TAO.
    * @param statusKey - The record's key.
    * @param issuerDid - The TI that issued it.
    * @param organizationId - The issuing organization, as for `contractFor`.
@@ -69,7 +69,7 @@ export type IssuerTrustCheck = (
   options: { attribute?: string; schemaId?: string },
 ) => Promise<unknown>;
 
-/** Registered certificate fields required to finalize holder-bound issuance. */
+/** Registered licence fields required to finalize holder-bound issuance. */
 export interface FinalizationRecord {
   id: string;
   issuer_id: string;
@@ -113,10 +113,10 @@ export type CredentialKeyLoader = (
   client?: PoolClient,
 ) => Promise<CredentialSigningKey>;
 
-/** Dependencies required by the existing certificate finalization pipeline. */
+/** Dependencies required by the existing licence finalization pipeline. */
 export interface FinalizerOptions {
   signingKey: CredentialKeyLoader;
-  ledger: Pick<CertificateLedger, 'chainId' | 'contractFor' | 'ensureRegistered'>;
+  ledger: Pick<LicenceLedger, 'chainId' | 'contractFor' | 'ensureRegistered'>;
   protection: Protection;
   schemaAddress(id: string): string;
   ledgerStatusSchema: string;
@@ -128,16 +128,16 @@ export interface FinalizerOptions {
 
 /** Validated identity and claims passed to the credential finalizer. */
 export interface FinalizationInput {
-  certificate: FinalizationRecord;
+  licence: FinalizationRecord;
   claims: Record<string, unknown>;
   subject: string;
   client?: PoolClient;
-  /** What was found for this certificate before the caller's transaction (finalizer.ts). */
+  /** What was found for this licence before the caller's transaction (finalizer.ts). */
   prepared?: PreparedFinalization;
 }
 
 /**
- * What finalizing a certificate needs from outside its transaction: its TI's certificate registry
+ * What finalizing a licence needs from outside its transaction: its TI's licence registry
  * and the confirmation of the TI's accreditation for what it is issued under.
  */
 export interface PreparedFinalization {
@@ -148,7 +148,7 @@ export interface PreparedFinalization {
   contract: string;
 }
 
-/** Dependencies for storing an encrypted certificate and its holder offer. */
+/** Dependencies for storing an encrypted licence and its holder offer. */
 export interface RegistrationOptions {
   publicOrigin: string;
   protection: Protection;

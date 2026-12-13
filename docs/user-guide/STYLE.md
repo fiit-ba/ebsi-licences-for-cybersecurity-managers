@@ -36,10 +36,11 @@ What you can do here, with **UI labels** in bold and *app messages* in italics.
    `*How to get there:* side menu → **Issue** → **Bulk issue**.`
 5. **Notes**: irreversible actions, data loss and surprising behaviour go in a
    `> **Note:** …` block quote, one per figure at most. Not for ordinary tips.
-6. **Terminology**: web guide says *certificate*; mobile guide says *license* (as the UIs
-   do). Within a guide, one word per concept (e.g. always *recovery phrase*, not
-   *security phrase*, unless quoting a UI label). British spelling (*organisation*,
-   *authorise*, *licence* only inside quoted labels that use it). Roles: **RootTAO**,
+6. **Terminology**: web guide and system overview say *licence*; mobile guide says
+   *license* (as the UIs do). Within a guide, one word per concept (e.g. always *recovery
+   phrase*, not *security phrase*, unless quoting a UI label). British spelling
+   (*organisation*, *authorise*; the mobile guide writes *licence* only inside quoted
+   labels that use it). Roles: **RootTAO**,
    **TAO**, **TI** as defined in the web intro. Say *the app* (mobile) and *the console* (web).
 7. **Truth**: check every claim about behaviour against the code
    (`holder-wallet/src`, `back-office/web/src`, `back-office/server`) or the image. Do not
@@ -104,24 +105,24 @@ restore it with your recovery phrase (see *Restoring a wallet*).
 Before:
 
 ```markdown
-*Figure 50. Revoke a certificate*
+*Figure 50. Revoke a licence*
 
-*How to get here:* Certificate detail → Revoke.
+*How to get here:* Licence detail → Revoke.
 ```
 
 After:
 
 ```markdown
-*Figure 50. Revoke a certificate*
+*Figure 50. Revoke a licence*
 
-Revoking ends the certificate's validity for good. Verifiers checking it afterwards see
+Revoking ends the licence's validity for good. Verifiers checking it afterwards see
 it as revoked.
 
 Choose a **Reason**, then click **Revoke** and confirm.
 
-*How to get there:* side menu → **Certificates** → open a certificate → **Revoke**.
+*How to get there:* side menu → **Licences** → open a licence → **Revoke**.
 
-> **Note:** Revocation cannot be undone. To stop a certificate temporarily, suspend it instead.
+> **Note:** Revocation cannot be undone. To stop a licence temporarily, suspend it instead.
 ```
 
 (The labels and behaviour in these examples show the shape only; always take facts from

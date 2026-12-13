@@ -72,7 +72,7 @@ export function readConfig(env = process.env) {
     timestamp: address(env.MOCK_TIMESTAMP, ebsi.Timestamp?.contractAddress),
     policiesRegistry: address(env.MOCK_POLICIES_REGISTRY, ebsi.PolicyRegistry?.contractAddress),
   };
-  // The Trusted Contracts a `ledger:invoke` token may call: the certificate
+  // The Trusted Contracts a `ledger:invoke` token may call: the licence
   // registry and its governance, from their deployment record unless named.
   const invoke = (
     env.MOCK_INVOKE_CONTRACTS
@@ -98,9 +98,9 @@ export function readConfig(env = process.env) {
       // An index Networks.sol gives no role.
       key: env.MOCK_SUPPORT_OFFICE_KEY || developmentKey(9),
     },
-    // The supervisory authority (NBÚ), who cosigns every TI's decisions as role C
+    // The supervisory authority, who cosigns every TI's decisions as role C
     // with any valid key of its DID; on a development chain the key Networks.sol
-    // gives NBÚ (index 5). Empty MOCK_SUPERVISOR_DID leaves it out.
+    // gives the supervisory authority (index 5). Empty MOCK_SUPERVISOR_DID leaves it out.
     supervisor: {
       did: env.MOCK_SUPERVISOR_DID ?? 'did:ebsi:zrFwbt4GwApPbWm9racT3x9',
       key: env.MOCK_SUPERVISOR_KEY || developmentKey(5),

@@ -1,19 +1,20 @@
-// Presenting a certificate from the holder's own phone (design decisions D33, D34, D36).
-// The wallet opens an exchange on the Wi-Fi and shows its QR code. Whoever
+// Presenting a licence from the holder's own phone (design decisions D33, D34, D36).
+// The wallet opens an exchange on the Wi-Fi (and at the back-office's relay,
+// for a verifier elsewhere) and shows its QR code. Whoever
 // scans it - another phone, the console, a relying party's system through the
 // Verifier Service (D35) - sends a request, and the holder sees who asks and
 // for what. The holder shares only what they choose (D36): what the verifier
 // requires is locked in, everything else is theirs to tick, and nothing is
 // ticked for them. What the verifier always gets is what it checks the
-// certificate by - its TI, schemas, number, validity and record on the
-// governance contract. The PIN confirms; the certificate leaves, with the
+// licence by - its TI, schemas, number, validity and record on the
+// governance contract. The PIN confirms; the licence leaves, with the
 // chosen disclosures, in a JWT-VP signed by its binding key over the
 // verifier's challenge - never by the wallet's DID, which stays on the phone
 // (D34).
 import { ActivityIndicator, Image, ScrollView, Text, View } from 'react-native'
 import { Button, Checkbox, RadioButton, TextInput } from 'react-native-paper'
 import moment from 'moment'
-import { certificateTypeNames, claimLabel, claimValue, inClaimOrder } from '@shared/utils/labels'
+import { licenceTypeNames, claimLabel, claimValue, inClaimOrder } from '@shared/utils/labels'
 import PresentI18nKeys from '@features/presentations/screens/Present/i18n/keys'
 import SafeScrollView from '@shared/components/SafeScrollView'
 import { screenStyles as styles } from './screen.styles'
@@ -34,7 +35,7 @@ const PresentScreenView = ({
   pinError,
   chooserHeight,
   qrSide,
-  certificate,
+  licence,
   vc,
   claims,
   choosable,
@@ -65,7 +66,7 @@ const PresentScreenView = ({
     </View>
   )
   const asked = (name: string) =>
-    row(claimLabel(name), name in claims ? claimValue(claims[name]) : t(PresentI18nKeys.NOT_IN_CERTIFICATE))
+    row(claimLabel(name), name in claims ? claimValue(claims[name]) : t(PresentI18nKeys.NOT_IN_LICENCE))
   const choice = (name: string, locked: boolean) => (
     <Checkbox.Item
       key={name}
@@ -120,19 +121,19 @@ const PresentScreenView = ({
           {phase.query.reason ? (
             <Text style={styles.body}>{t(PresentI18nKeys.REASON, { reason: phase.query.reason })}</Text>
           ) : null}
-          <Text style={styles.types}>{certificateTypeNames(phase.query.types)}</Text>
+          <Text style={styles.types}>{licenceTypeNames(phase.query.types)}</Text>
 
           {candidates.length === 0 ? (
-            <Text style={styles.notice}>{t(PresentI18nKeys.NO_CERTIFICATE)}</Text>
+            <Text style={styles.notice}>{t(PresentI18nKeys.NO_LICENCE)}</Text>
           ) : (
             <>
               {candidates.length > 1 && (
                 <View style={styles.card}>
-                  <Text style={styles.section}>{t(PresentI18nKeys.CERTIFICATE)}</Text>
+                  <Text style={styles.section}>{t(PresentI18nKeys.LICENCE)}</Text>
                   <RadioButton.Group onValueChange={(value) => setChosen(Number(value))} value={String(chosen)}>
-                    {/* A holder may have a hundred certificates: they scroll here, and what is
+                    {/* A holder may have a hundred licences: they scroll here, and what is
 										    shared, the PIN and the buttons stay right below. */}
-                    <ScrollView style={{ maxHeight: chooserHeight }} nestedScrollEnabled testID="present-certificates">
+                    <ScrollView style={{ maxHeight: chooserHeight }} nestedScrollEnabled testID="present-licences">
                       {candidates.map((candidate, index) => {
                         return (
                           <RadioButton.Item
@@ -211,7 +212,7 @@ const PresentScreenView = ({
                 </View>
               )}
               {/* Collected before D34, bound to the wallet's own DID: shown to no one. */}
-              {!certificate?.issuerUri ? (
+              {!licence?.issuerUri ? (
                 <Text style={styles.notice}>{t(PresentI18nKeys.OWN_DID)}</Text>
               ) : (
                 <>

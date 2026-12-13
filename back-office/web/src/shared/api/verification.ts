@@ -28,7 +28,7 @@ export function presentationOffer(scope?: string) {
 
 /**
  * Outcome of a presentation, or `{status: 'pending'}` until one arrives.
- * @param state - Existing proposal, certificate or presentation state identifier.
+ * @param state - Existing proposal, licence or presentation state identifier.
  * @returns The existing pending/progress state or completed verification evidence and disclosure deadline.
  * @throws Backend refusal, request timeout or network errors from the existing request client.
  */
@@ -39,7 +39,7 @@ export function presentationResult(state) {
 }
 
 /**
- * Ask the wallet behind a holder's QR code for the certificate (design decisions
+ * Ask the wallet behind a holder's QR code for the licence (design decisions
  * D35): the Verifier Service connects to the exchange the code names.
  *
  * Returns the state to poll the outcome with, as for a presentation request.

@@ -43,7 +43,7 @@ test('phrases, Unicode, spaces and unpredictable numeric passwords have no chara
 });
 
 test('the documented development default satisfies every seeded account identity', () => {
-  for (const username of ['alice', 'bob', 'supervisor', 'mirri'])
+  for (const username of ['alice', 'bob', 'supervisor', 'tao'])
     assert.deepEqual(passwordPolicyCodes('Atest-2026!Demo', { username }), [], username);
 });
 

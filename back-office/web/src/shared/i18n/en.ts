@@ -7,19 +7,19 @@
 
 export default {
   Vydanie: 'Issuance',
-  'Registrácia certifikátov a odovzdanie ponuky do peňaženky držiteľa.':
-    "Register certificates and hand the offer over to the holder's wallet.",
+  'Registrácia licencií a odovzdanie ponuky do peňaženky držiteľa.':
+    "Register licences and hand the offer over to the holder's wallet.",
   'Životný cyklus': 'Lifecycle',
-  'Pozastavenie, odňatie a obnovenie certifikátov podľa štvor-okého princípu.':
-    'Suspend, revoke and reinstate certificates under the four-eyes principle.',
-  'Niektoré certifikáty sa nedajú zobraziť, lebo ich údaje sa nepodarilo dešifrovať (počet: {0}). KMS je nedostupný alebo stratil kľúč, ktorým boli zašifrované. Kým sa to nevyrieši, tieto certifikáty sa tu nedajú spravovať.':
-    'Some certificates cannot be shown because their data could not be decrypted (count: {0}). The KMS is unavailable or has lost the key they were encrypted with. Until that is resolved, these certificates cannot be managed here.',
+  'Pozastavenie, odňatie a obnovenie licencií podľa štvor-okého princípu.':
+    'Suspend, revoke and reinstate licences under the four-eyes principle.',
+  'Niektoré licencie sa nedajú zobraziť, lebo ich údaje sa nepodarilo dešifrovať (počet: {0}). KMS je nedostupný alebo stratil kľúč, ktorým boli zašifrované. Kým sa to nevyrieši, tieto licencie sa tu nedajú spravovať.':
+    'Some licences cannot be shown because their data could not be decrypted (count: {0}). The KMS is unavailable or has lost the key they were encrypted with. Until that is resolved, these licences cannot be managed here.',
   'Životný cyklus zatiaľ nie je dostupný.': 'Lifecycle is not available yet.',
-  'Zoznam certifikátov sa zobrazí po tom, ako bude back-office pripravený alebo keď vznikne prvý certifikát.':
-    'The certificate list will appear once the back office is ready or after the first certificate exists.',
+  'Zoznam licencií sa zobrazí po tom, ako bude back-office pripravený alebo keď vznikne prvá licencia.':
+    'The licence list will appear once the back office is ready or after the first licence exists.',
   Overenie: 'Verification',
-  'Overenie certifikátu predloženého z peňaženky držiteľa.':
-    "Verify a certificate presented from the holder's wallet.",
+  'Overenie licencie predloženej z peňaženky držiteľa.':
+    "Verify a licence presented from the holder's wallet.",
   Riadenie: 'Governance',
   'Hlasovanie o návrhoch a pravidlách kontraktu riadenia na ledgeri.':
     "Vote on the governance contract's proposals and rules on the ledger.",
@@ -51,7 +51,7 @@ export default {
   'Kopírovanie zlyhalo': 'Copy failed',
   'Back-office konzola pre certifikačné orgány, správcov statusov, overovateľov a audítorov.':
     'The back-office console for certification bodies, status managers, verifiers and auditors.',
-  'Vydávanie certifikátov do peňaženky EBSI': 'Certificates issued to an EBSI wallet',
+  'Vydávanie licencií do peňaženky EBSI': 'Licences issued to an EBSI wallet',
   'Štvor-oký princíp a riadenie na ledgeri': 'The four-eyes principle and governance on the ledger',
   'Overenie a audit každého rozhodnutia': 'Every decision verifiable and audited',
   'Manažér kybernetickej bezpečnosti': 'Cybersecurity manager',
@@ -79,8 +79,8 @@ export default {
   '. Štvor-oký princíp vyžaduje, aby návrh a schválenie robili dvaja rôzni ľudia.':
     '. The four-eyes principle requires the proposal and the approval to come from two different people.',
   'Auditný záznam': 'Audit log',
-  'Záznamy sa nedajú upraviť ani zmazať a sú zreťazené hashmi, takže zásah priamo v databáze je zistiteľný (komponent 1).':
-    'Entries cannot be edited or deleted and are chained by hashes, so tampering directly in the database is detectable (component 1).',
+  'Záznamy sa nedajú upraviť ani zmazať a sú zreťazené hashmi, takže zásah priamo v databáze je zistiteľný.':
+    'Entries cannot be edited or deleted and are chained by hashes, so tampering directly in the database is detectable.',
   'credential_id (voliteľné)': 'credential_id (optional)',
   'napr. urn:uuid:… alebo spis-2026-0001': 'e.g. urn:uuid:… or case-2026-0001',
   'napr. 12': 'e.g. 12',
@@ -93,9 +93,9 @@ export default {
   'Sprístupnenie sa zaznamená do audit logu.': 'The disclosure will be recorded in the audit log.',
   Sprístupniť: 'Disclose',
   'Sprístupňuje sa…': 'Disclosing…',
-  'Audit certifikátu': 'Certificate audit',
-  'Rozhodnutia ukotvené v EBSI Timestamp API (komponent 9) a overenie, že návrh v kontrakte riadenia patrí k tomuto certifikátu (komponent 10.7).':
-    'Decisions anchored in the EBSI Timestamp API (component 9), and a check that the proposal in the governance contract belongs to this certificate (component 10.7).',
+  'Audit licencie': 'Licence audit',
+  'Rozhodnutia ukotvené v EBSI Timestamp API a overenie, že návrh v kontrakte riadenia patrí k tejto licencii.':
+    'Decisions anchored in the EBSI Timestamp API, and a check that the proposal in the governance contract belongs to this licence.',
   'Ukotvené rozhodnutia': 'Anchored decisions',
   'Žiadne ukotvené rozhodnutia.': 'No anchored decisions.',
   Rozhodnutie: 'Decision',
@@ -105,8 +105,8 @@ export default {
   čaká: 'pending',
   'číslo návrhu': 'proposal number',
   'Overiť v kontrakte': 'Verify in the contract',
-  'Zhoda — návrh na chaine patrí k tomuto certifikátu.':
-    'Match — the on-chain proposal belongs to this certificate.',
+  'Zhoda — návrh na chaine patrí k tejto licencii.':
+    'Match — the on-chain proposal belongs to this licence.',
   áno: 'yes',
   nie: 'no',
   'Reťazec hashov je neporušený.': 'The hash chain is intact.',
@@ -126,33 +126,27 @@ export default {
   odňatie: 'revocation',
   obnovenie: 'reinstatement',
   'Podpis je na chaine.': 'The signature is on chain.',
-  'Návrh je vykonaný. Back-office teraz zmení stav certifikátu.':
-    "The proposal has been executed. The back-office now changes the certificate's status.",
-  'Návrh je vetovaný a uzavretý. Certifikát ostáva bez zmeny.':
-    'The proposal has been vetoed and closed. The certificate stays unchanged.',
-  'Návrh je uvoľnený; certifikát je možné navrhnúť znova.':
-    'The proposal has been released; the certificate can be proposed again.',
-  'overuje sa, či kontrakt hlas prijme…': 'checking whether the contract will accept the vote…',
-  'potvrďte transakciu v peňaženke…': 'confirm the transaction in your wallet…',
-  'transakcia je odoslaná, čaká sa na zápis do bloku…':
-    'transaction sent, waiting for it to be included in a block…',
+  'Návrh je vykonaný. Back-office teraz zmení stav licencie.':
+    "The proposal has been executed. The back-office now changes the licence's status.",
+  'Návrh je vetovaný a uzavretý. Licencia ostáva bez zmeny.':
+    'The proposal has been vetoed and closed. The licence stays unchanged.',
+  'Návrh je uvoľnený; licenciu je možné navrhnúť znova.':
+    'The proposal has been released; the licence can be proposed again.',
   'Vetovať návrh #{0} ({1})?': 'Veto proposal #{0} ({1})?',
   'Vetovať návrh': 'Veto proposal',
   'Veto jedného oprávneného signatára návrh okamžite uzavrie.':
     'A veto from one authorized signer closes the proposal immediately.',
-  'Certifikát zostane bez zmeny; rovnakú zmenu možno navrhnúť znova.':
-    'The certificate will remain unchanged; the same change can be proposed again.',
-  ' Back-office sa o hlase zatiaľ nedozvedel — prihláste sa a skúste to znova.':
-    ' The back-office has not learned about the vote yet — sign in and try again.',
+  'Licencia zostane bez zmeny; rovnakú zmenu možno navrhnúť znova.':
+    'The licence will remain unchanged; the same change can be proposed again.',
   'Schválené v back-office ako druhý pracovník (štvor-oký princíp). Podpis roly B sa odosiela na chain.':
     "Approved in the back-office as the second officer (four-eyes principle). Role B's signature is being sent on chain.",
   'Kontrakt riadenia': 'Governance contract',
   'Nie je nakonfigurovaný žiadny kontrakt. Back-office beží len na štvor-okom princípe, čo je pilotný stav pred nasadením kontraktu.':
     'No contract is configured. The back-office runs on the four-eyes principle alone, the pilot state before the contract is deployed.',
-  'Komponent 10.4 označuje obe kontroly za súbežné a chrániace pred odlišnými hrozbami, takže neprítomnosť kontraktu neoslabuje aplikačnú kontrolu. Nasadenie:':
-    'Component 10.4 treats both controls as parallel and protecting against different threats, so the absence of the contract does not weaken the application control. Deployment:',
-  'Čítané priamo z ledgeru, nie z back-office. Kontrakt nemení statusy — zaznamenáva, že zmenu schválilo kvórum (komponent 10.5).':
-    'Read directly from the ledger, not from the back-office. The contract does not change statuses — it records that a quorum approved the change (component 10.5).',
+  'Obe kontroly sú súbežné a chránia pred odlišnými hrozbami, takže neprítomnosť kontraktu neoslabuje aplikačnú kontrolu. Nasadenie:':
+    'Both controls run in parallel and protect against different threats, so the absence of the contract does not weaken the application control. Deployment:',
+  'Čítané priamo z ledgeru, nie z back-office. Kontrakt nemení statusy — zaznamenáva, že zmenu schválilo kvórum.':
+    'Read directly from the ledger, not from the back-office. The contract does not change statuses — it records that a quorum approved the change.',
   adresa: 'address',
   '{0} z {1}': '{0} of {1}',
   signatári: 'signers',
@@ -165,11 +159,8 @@ export default {
   'Načítava sa…': 'Loading…',
   Obnoviť: 'Refresh',
   Hlasovanie: 'Voting',
-  'Návrh na chaine otvorí back-office, keď pracovník navrhne zmenu v Životnom cykle — a jeho rola ho zároveň podpíše. Tu sa pridávajú ďalšie podpisy, návrh sa vykonáva alebo vetuje. Externá peňaženka znamená blockchain peňaženku signatára v prehliadači, nie mobilný Atest Wallet držiteľa.':
-    "The back-office opens an on-chain proposal when an officer proposes a change in Lifecycle — and their role signs it at the same time. Further signatures are added here, and the proposal is executed or vetoed. External wallet means a signer's browser blockchain wallet, not the holder's mobile Atest Wallet.",
-  'Rola cez back-office': 'Role via the back-office',
-  'Externá peňaženka signatára': 'External signer wallet',
-  'Spôsob hlasovania': 'Voting method',
+  'Návrh na chaine otvorí back-office, keď pracovník navrhne zmenu v Životnom cykle — a jeho rola ho zároveň podpíše. Tu sa pridávajú ďalšie podpisy, návrh sa vykonáva alebo vetuje.':
+    'The back-office opens an on-chain proposal when an officer proposes a change in Lifecycle — and their role signs it at the same time. Further signatures are added here, and the proposal is executed or vetoed.',
   'Návrhy na chaine': 'On-chain proposals',
   'Návrh #': 'Proposal #',
   'Zatiaľ žiadne návrhy.': 'No proposals yet.',
@@ -190,36 +181,22 @@ export default {
   'Čaká na dohľad': 'Waiting for the supervisor',
   Podpísať: 'Sign',
   'Back-office nemá nakonfigurovaný kontrakt (': 'The back-office has no contract configured (',
-  '), takže cez back-office hlasovať nemožno. Externou peňaženkou signatára áno.':
-    '), so you cannot vote through the back-office. You can with an external signer wallet.',
+  '), takže hlasovať nemožno.': '), so voting is not possible.',
   'Nemáte pridelenú žiadnu rolu riadenia. Hlasovať za certifikačný orgán môže len ten, koho správca zaradí do skupiny':
     'You have no governance role. Only someone an administrator adds to the group',
   ' alebo ': ' or ',
-  '. Byť prihlásený nestačí — ani ako administrátor.':
-    ' can vote for the certification body. Being signed in is not enough — not even as an administrator.',
+  '. TAO a koreňový orgán (RTAO) hlasujú v role spolupodpisovateľa, keď je ich DID spolupodpisovateľom tejto TI. Byť prihlásený nestačí — ani ako administrátor.':
+    " can vote for the certification body. A TAO and the root authority (RTAO) vote in a cosigner's role when their DID is a cosigner of this TI. Being signed in is not enough — not even as an administrator.",
   'Hlasovať ako': 'Vote as',
-  'V tomto nasadení drží back-office aj kľúč orgánu dohľadu. Na demo to stačí, no nezávislosť tretieho podpisu je potom len simulovaná — v produkcii má tento kľúč výhradne orgán dohľadu.':
-    "In this deployment the back-office also holds the supervisory authority's key. That is enough for a demo, but the independence of the third signature is then only simulated — in production only the supervisory authority holds this key.",
+  'Rolu {0} drží DID vašej organizácie ako spolupodpisovateľ tejto TI. Back-office podpíše ledgerovým kľúčom vašej organizácie v KMS. Spolupodpisovateľ vetuje rozhodnutia o licenciách a podpisuje ich tam, kde pravidlo jeho rolu vyžaduje, alebo keď schválenému rozhodnutiu treba obnoviť kvórum. Pravidlá kontraktu a kľúče A, B si TI spravuje sama.':
+    "Your organization's DID holds role {0} as a cosigner of this TI. The back-office signs with your organization's ledger key in the KMS. A cosigner vetoes decisions about licences and signs them where the rule requires its role, or to restore an approved decision's lost quorum. The TI manages its contract rules and its A and B keys itself.",
+  'na návrhu, ktorý v back-office ešte nikto neschválil, je zároveň tým schválením — preto ho musí urobiť iný človek, než kto zmenu navrhol.':
+    'on a proposal nobody in the back-office has approved yet is that approval as well — so it must be made by someone other than the person who proposed the change.',
   'Kľúč roly je v KMS a nikto ho nevidí — ani konzola, ani back-office. Back-office zostaví transakciu a požiada KMS o podpis, len ak ide presne o schválený úkon. Podpis za rolu':
     "The role's key is in the KMS and nobody sees it — neither the console nor the back-office. The back-office builds the transaction and requests its KMS signature only for the exact approved action. Signing for the role",
-  'na návrhu, ktorý v back-office ešte nikto neschválil, je zároveň tým schválením — preto ho musí urobiť iný človek, než kto zmenu navrhol. Rola orgánu dohľadu tu zámerne nie je: jeho podpis má cenu len vtedy, keď ho urobí vlastným kľúčom mimo systémov certifikačného orgánu (komponent 10.2).':
-    "on a proposal nobody has approved in the back-office yet is that approval as well — so it must be done by someone other than the person who proposed the change. The supervisory authority's role is deliberately not here: its signature is worth something only when it is made with its own key outside the certification body's systems (component 10.2).",
-  'Ide o externú blockchain peňaženku signatára, napríklad MetaMask — nie o mobilnú peňaženku Atest držiteľa certifikátu.':
-    "This means an external signer blockchain wallet, such as MetaMask — not the certificate holder's mobile Atest Wallet.",
-  '(verejne známy testovací kľúč). Sieť: chain': '(a publicly known test key). Network: chain',
-  'Pripojiť peňaženku': 'Connect wallet',
   účet: 'account',
-  sieť: 'network',
   rola: 'role',
-  'signatár ·': 'signer ·',
   'nie je signatár': 'not a signer',
-  'Peňaženka je na sieti': 'The wallet is on network',
-  ', kontrakt je na': ', the contract is on',
-  'Prepnúť sieť': 'Switch network',
-  'Tento účet nie je signatárom. Môže iba uvoľniť expirované návrhy — to kontrakt dovoľuje komukoľvek.':
-    'This account is not a signer. It can only release expired proposals — the contract allows anyone to do that.',
-  'Podpisuje peňaženka; kľúč z nej neodchádza a stránka vidí len adresu a hash transakcie. Tak hlasuje orgán dohľadu — bez prístupu k systémom certifikačného orgánu. Po hlasovaní konzola požiada back-office, aby si stav kontraktu znova prečítal; výsledok hlasu mu tým nediktuje, len ho upozorní.':
-    "The wallet signs; the key never leaves it and the page sees only the address and the transaction hash. This is how the supervisory authority votes — without access to the certification body's systems. After a vote, the console asks the back-office to re-read the contract's state; it does not dictate the outcome, it only notifies it.",
   podpísal: 'signed',
   nepodpísal: 'not signed',
   'Časový zámok platí do {0}': 'Timelock runs until {0}',
@@ -228,56 +205,57 @@ export default {
   Vykonať: 'Execute',
   'Vetuje sa…': 'Vetoing…',
   Vetovať: 'Veto',
-  'Návrh prekročil lehotu, no stále blokuje certifikát pred novým návrhom.':
-    'The proposal has passed its deadline but still blocks the certificate from a new proposal.',
+  'Návrh prekročil lehotu, no stále blokuje licenciu pred novým návrhom.':
+    'The proposal has passed its deadline but still blocks the licence from a new proposal.',
   'Uvoľňuje sa…': 'Releasing…',
   Uvoľniť: 'Release',
   'Auditné overenie': 'Audit check',
   'ID návrhu': 'Proposal ID',
   'DID vydavateľa': 'Issuer DID',
   'Soľ má 64 hex znakov (32 bajtov).': 'The salt is 64 hex characters (32 bytes).',
-  'Platnosť do nemôže byť v minulosti — certifikát by sa nedal vyzdvihnúť.':
-    'Valid until cannot be in the past — the certificate could not be collected.',
-  'Vydať certifikát': 'Issue certificate',
+  'Platnosť do nemôže byť v minulosti — licencia by sa nedala vyzdvihnúť.':
+    'Valid until cannot be in the past — the licence could not be collected.',
+  'Vydať licenciu': 'Issue licence',
   'Interná referencia držiteľa': 'Internal holder reference',
   'napr. spis-2026-0001': 'e.g. file-2026-0001',
-  'Číslo osvedčenia': 'Certificate number',
   'napr. SK-CSM-2026-000123': 'e.g. SK-CSM-2026-000123',
   'Certifikačný orgán': 'Certification body',
   'napr. CertOrg s.r.o.': 'e.g. CertOrg Ltd.',
   'Platnosť do (voliteľné)': 'Valid until (optional)',
   'Vyberte dátum': 'Select a date',
-  'Referencia držiteľa je pseudonymný kľúč do internej evidencie — nikdy nie meno a nikdy nie DID držiteľa (komponent 1.2). Atribúty sa uložia šifrovane a stanú sa z nich':
-    "The holder reference is a pseudonymous key into internal records — never a name and never the holder's DID (component 1.2). The attributes are stored encrypted and become",
+  'Referencia držiteľa je pseudonymný kľúč do internej evidencie — nikdy nie meno a nikdy nie DID držiteľa. Atribúty sa uložia šifrovane a stanú sa z nich':
+    "The holder reference is a pseudonymous key into internal records — never a name and never the holder's DID. The attributes are stored encrypted and become",
   '; DID držiteľa doplní Issuer Service až pri uplatnení ponuky. Stav':
     "; the Issuer Service adds the holder's DID only when the offer is redeemed. The status",
   'sa odvodzuje z': 'is derived from',
   'Vydáva sa…': 'Issuing…',
-  'Platný do': 'Valid until',
-  platný: 'valid',
+  'Platná do': 'Valid until',
   nastavený: 'set',
   Pozastaviť: 'Suspend',
   Odňať: 'Revoke',
   'Obnoviť platnosť': 'Reinstate',
+  pozastavená: 'suspended',
+  platný: 'valid',
   pozastavený: 'suspended',
   odňatý: 'revoked',
-  exspirovaný: 'expired',
+  odňatá: 'revoked',
+  exspirovaná: 'expired',
   'Návrh „{0}“ pre {1} je zaevidovaný. Schváliť ho musí iný správca statusov.':
     'The proposal “{0}” for {1} has been recorded. Another status manager must approve it.',
-  'Schválené a vykonané — certifikát je {0}.': 'Approved and executed — the certificate is {0}.',
-  'Schválené. Zmena nastane, keď ju potvrdí kontrakt riadenia (komponent 10.5).':
-    'Approved. The change takes effect when the governance contract confirms it (component 10.5).',
-  'Návrh je zamietnutý; certifikát ostáva bez zmeny.':
-    'The proposal has been rejected; the certificate stays unchanged.',
-  '{0} je pozastavený.': '{0} is suspended.',
-  Certifikáty: 'Certificates',
+  'Schválené a vykonané — licencia je {0}.': 'Approved and executed — the licence is {0}.',
+  'Schválené. Zmena nastane, keď ju potvrdí kontrakt riadenia.':
+    'Approved. The change takes effect when the governance contract confirms it.',
+  'Návrh je zamietnutý; licencia ostáva bez zmeny.':
+    'The proposal has been rejected; the licence stays unchanged.',
+  'Licencia {0} je pozastavená.': 'Licence {0} is suspended.',
+  Licencie: 'Licences',
   Platné: 'Valid',
   Pozastavené: 'Suspended',
   Odňaté: 'Revoked',
   'Čakajúce návrhy': 'Pending proposals',
-  'Schváliť môže len iný správca statusov než ten, kto zmenu navrhol (štvor-oký princíp, komponent 1).':
-    'Only a status manager other than the one who proposed the change can approve it (four-eyes principle, component 1).',
-  Certifikát: 'Certificate',
+  'Schváliť môže len iný správca statusov než ten, kto zmenu navrhol (štvor-oký princíp).':
+    'Only a status manager other than the one who proposed the change can approve it (four-eyes principle).',
+  Licencia: 'Licence',
   Navrhol: 'Proposed by',
   Dôvod: 'Reason',
   'schválený · na chaine {0}': 'approved · on chain {0}',
@@ -289,7 +267,7 @@ export default {
   'Zobraziť menej': 'Show less',
   'Zobraziť všetky ({0})': 'Show all ({0})',
   'Zobrazených {0} najnovších z {1}.': 'Showing the {0} most recent of {1}.',
-  'Vydané certifikáty': 'Issued certificates',
+  'Vydané licencie': 'Issued licences',
   'Zobrazených {0} z {1}.': 'Showing {0} of {1}.',
   'Načítať ďalšie': 'Load more',
   'Každý riadok ponúka len prechody, ktoré jeho stav a vaše roly dovoľujú. Návrh sám o sebe nič nemení.':
@@ -298,39 +276,39 @@ export default {
   platné: 'valid',
   pozastavené: 'suspended',
   odňaté: 'revoked',
-  'Vyhľadať certifikát': 'Search certificate',
-  'Hľadá v čísle osvedčenia, internej referencii a technickom ID credentialu.':
-    'Searches the certificate number, internal reference and technical credential ID.',
+  'Vyhľadať licenciu': 'Search licence',
+  'Hľadá v čísle licencie, internej referencii a technickom ID credentialu.':
+    'Searches the licence number, internal reference and technical credential ID.',
   'napr. 121 alebo spis-2026-0001': 'e.g. 121 or file-2026-0001',
   Vyhľadať: 'Search',
   Vyčistiť: 'Clear',
-  'Žiadne certifikáty.': 'No certificates.',
-  'Pre tento filter sa nenašiel žiadny certifikát.': 'No certificate matches this filter.',
+  'Žiadne licencie.': 'No licences.',
+  'Pre tento filter sa nenašla žiadna licencia.': 'No licence matches this filter.',
   Referencia: 'Reference',
   'Platnosť do': 'Valid until',
   Akcia: 'Action',
   Akcie: 'Actions',
-  nevyzdvihnutý: 'not collected',
+  nevyzdvihnutá: 'not collected',
   'Núdzovo pozastaviť': 'Emergency suspend',
-  'Núdzovo pozastaviť môžete len certifikáty, ktoré vydala vaša organizácia.':
-    'You can emergency-suspend only the certificates your organization issued.',
-  'Núdzovo pozastaviť môžete certifikáty TI, ktoré ste vybrali.':
-    'You can emergency-suspend the certificates of the TIs you selected.',
-  'Núdzovo pozastaviť môžete ktorýkoľvek certifikát v registri.':
-    'You can emergency-suspend any certificate in the registry.',
-  'Núdzovo pozastavuje len TI, ktorá certifikát vydala, TAO, ktorý túto TI vybral, alebo RootTAO.':
-    'Only the TI that issued a certificate, the TAO that selected that TI, or the RootTAO can emergency-suspend it.',
+  'Núdzovo pozastaviť môžete len licencie, ktoré vydala vaša organizácia.':
+    'You can emergency-suspend only the licences your organization issued.',
+  'Núdzovo pozastaviť môžete licencie TI, ktoré ste vybrali.':
+    'You can emergency-suspend the licences of the TIs you selected.',
+  'Núdzovo pozastaviť môžete ktorúkoľvek licenciu v registri.':
+    'You can emergency-suspend any licence in the registry.',
+  'Núdzovo pozastavuje len TI, ktorá licenciu vydala, TAO, ktorý túto TI vybral, alebo RootTAO.':
+    'Only the TI that issued a licence, the TAO that selected that TI, or the RootTAO can emergency-suspend it.',
   'Nová ponuka': 'New offer',
   'Nová ponuka — {0}': 'New offer — {0}',
   'Odovzdanie do peňaženky': 'Hand over to the wallet',
-  'Ponuka platí pre tento jeden certifikát a dá sa uplatniť raz.':
-    'The offer is for this one certificate and can be redeemed once.',
+  'Ponuka platí pre túto jednu licenciu a dá sa uplatniť raz.':
+    'The offer is for this one licence and can be redeemed once.',
   'Platí do': 'Valid until',
-  'QR kód s ponukou certifikátu': 'QR code with the certificate offer',
+  'QR kód s ponukou licencie': 'QR code with the licence offer',
   'PIN pre držiteľa': 'PIN for the holder',
   'Povedzte ho držiteľovi alebo mu ho pošlite iným kanálom než QR kód. Peňaženka si ho vypýta po naskenovaní. Zobrazí sa len teraz — back-office si ho neuchováva; po piatich zlých pokusoch ponuka prepadne.':
     'Tell it to the holder or send it through a channel other than the QR code. The wallet asks for it after scanning. It is shown only now — the back-office does not keep it; after five wrong attempts the offer lapses.',
-  'Overiť certifikát': 'Verify a certificate',
+  'Overiť licenciu': 'Verify a licence',
   'Vytvorí žiadosť o predloženie a čaká, kým ju držiteľ v peňaženke potvrdí. Peňaženka odpovedá vydavateľovi, nie tejto stránke, takže výsledok sa páruje cez':
     'Creates a presentation request and waits for the holder to confirm it in the wallet. The wallet answers the issuer, not this page, so the result is matched through',
   'žiadosti.': 'of the request.',
@@ -351,21 +329,20 @@ export default {
     'open the “Presentations” tab — it only lists presentations already made, where the holder can withdraw them. You present by scanning this request with the button',
   Skenovať: 'Scan',
   'na karte „Licencie".': 'on the “Licenses” tab.',
-  'Certifikát je platný: všetky podmienky 6.3 sú splnené.':
-    'The certificate is valid: all conditions of 6.3 are met.',
-  'Certifikát je pozastavený. Pozastavenie je vratné, no kým trvá, osvedčenie neplatí.':
-    'The certificate is suspended. Suspension is reversible, but while it lasts the certificate is not valid.',
-  'Certifikát bol odňatý. Odňatie je trvalé.':
-    'The certificate has been revoked. Revocation is permanent.',
-  'Platnosť certifikátu uplynula (validUntil).': 'The certificate has expired (validUntil).',
-  'Certifikát ešte nenadobudol platnosť (validFrom).':
-    'The certificate is not valid yet (validFrom).',
+  'Licencia je platná: všetky podmienky 6.3 sú splnené.':
+    'The licence is valid: all conditions of 6.3 are met.',
+  'Licencia je pozastavená. Pozastavenie je vratné, no kým trvá, licencia neplatí.':
+    'The licence is suspended. Suspension is reversible, but while it lasts the licence is not valid.',
+  'Licencia bola odňatá. Odňatie je trvalé.':
+    'The licence has been revoked. Revocation is permanent.',
+  'Platnosť licencie uplynula (validUntil).': 'The licence has expired (validUntil).',
+  'Licencia ešte nenadobudla platnosť (validFrom).': 'The licence is not valid yet (validFrom).',
   'Vydavateľ nie je dôveryhodný: chýba alebo neplatí akreditačný reťazec v TIR.':
     'The issuer is not trusted: the accreditation chain in the TIR is missing or invalid.',
-  'Podpis certifikátu nie je platný alebo kľúč nepatrí vydavateľovi.':
-    "The certificate's signature is invalid or the key does not belong to the issuer.",
-  'Stav sa nedá s istotou určiť: kontrakt riadenia certifikát ešte nemá zapísaný alebo sa nedá prečítať. Nikdy to neznamená „platný“.':
-    'The status cannot be determined reliably: the governance contract has no record of the certificate yet or cannot be read. This never means “valid”.',
+  'Podpis licencie nie je platný alebo kľúč nepatrí vydavateľovi.':
+    "The licence's signature is invalid or the key does not belong to the issuer.",
+  'Stav sa nedá s istotou určiť: kontrakt riadenia licenciu ešte nemá zapísanú alebo sa nedá prečítať. Nikdy to neznamená „platná“.':
+    'The status cannot be determined reliably: the governance contract has no record of the licence yet or cannot be read. This never means “valid”.',
   'Overenie nemožno dokončiť. Výsledok nie je „platný“.':
     'The verification cannot be completed. The result is not “valid”.',
   'VP je platná (nonce, audience, ochrana proti replay)':
@@ -385,25 +362,25 @@ export default {
   Prijateľné: 'Accepted',
   Typy: 'Types',
   'Podmienky platnosti (6.3)': 'Validity conditions (6.3)',
-  'Pre certifikát, ktorý rozhodol. Výsledok je VALID, len ak platia všetky; „—“ znamená, že sa overenie k podmienke nedostalo.':
-    'For the certificate that decided the outcome. The result is VALID only if all of them hold; “—” means the verification did not reach the condition.',
-  'Z prezentácie sa nikdy neukladá samotná prezentácia ani DID držiteľa (komponent 1.2). Údaje certifikátu sa ukážu len na krátky čas a potom sa zmažú; výsledok a dôkazy k nemu zostávajú.':
-    "Neither the presentation itself nor the holder's DID is ever stored (component 1.2). The certificate's data is shown only briefly and then deleted; the result and its evidence remain.",
+  'Pre licenciu, ktorá rozhodla. Výsledok je VALID, len ak platia všetky; „—“ znamená, že sa overenie k podmienke nedostalo.':
+    'For the licence that decided the outcome. The result is VALID only if all of them hold; “—” means the verification did not reach the condition.',
+  'Z prezentácie sa nikdy neukladá samotná prezentácia ani DID držiteľa. Údaje licencie sa ukážu len na krátky čas a potom sa zmažú; výsledok a dôkazy k nemu zostávajú.':
+    "Neither the presentation itself nor the holder's DID is ever stored. The licence's data is shown only briefly and then deleted; the result and its evidence remain.",
   'Držiteľ {0} odvolal sprístupnenie údajov a tie sa vymazali. Výsledok a dôkazy k nemu zostávajú.':
     'On {0} the holder withdrew access to the data, and they were deleted. The result and its evidence remain.',
   'Predložené údaje': 'Presented data',
   'Zobrazené do': 'Shown until',
-  ', potom sa zmažú (komponent 1.2).': ', then deleted (component 1.2).',
+  ', potom sa zmažú.': ', then deleted.',
   'Nezobrazujú sa — podpis neplatí, údaje nemožno pripísať vydavateľovi.':
     'Not shown — the signature is invalid, so the data cannot be attributed to the issuer.',
-  'Nezobrazujú sa — certifikát nepredložil jeho držiteľ.':
-    'Not shown — the certificate was not presented by its holder.',
-  'Už sa nezobrazujú — uchovávajú sa len krátko po overení (komponent 1.2).':
-    'No longer shown — they are kept only briefly after verification (component 1.2).',
+  'Nezobrazujú sa — licenciu nepredložil jej držiteľ.':
+    'Not shown — the licence was not presented by its holder.',
+  'Už sa nezobrazujú — uchovávajú sa len krátko po overení.':
+    'No longer shown — they are kept only briefly after verification.',
   'Nezobrazujú sa — overenie sa k nim nedostalo.':
     'Not shown — the verification did not reach them.',
   Platnosť: 'Validity',
-  'Platný od': 'Valid from',
+  'Platná od': 'Valid from',
   'Vydavateľ a podpis (DIDR)': 'Issuer and signature (DIDR)',
   Vydavateľ: 'Issuer',
   Kľúč: 'Key',
@@ -434,8 +411,8 @@ export default {
   'Na obrázku sa nenašiel QR kód.': 'No QR code was found in the image.',
   'Obrázok sa nepodarilo načítať.': 'The image could not be loaded.',
   'Overiť z telefónu držiteľa': "Verify from the holder's phone",
-  'Držiteľ v peňaženke stlačí „Preukázať sa overovateľovi“ a ukáže QR kód. Overovacia služba sa spojí priamo s peňaženkou na jeho telefóne, požiada o certifikát a overí ho v registroch EBSI a v kontrakte riadenia. Telefón musí byť v sieti, na ktorú služba dosiahne – v rovnakej Wi-Fi.':
-    "The holder taps “Present to a verifier” in the wallet and shows a QR code. The Verifier Service connects straight to the wallet on their phone, asks for the certificate and checks it in EBSI's registries and the governance contract. The phone must be on a network the service reaches — the same Wi-Fi.",
+  'Držiteľ v peňaženke stlačí „Preukázať sa overovateľovi“ a ukáže QR kód. Overovacia služba sa spojí s peňaženkou na jeho telefóne – priamo v rovnakej Wi-Fi, inak cez relay back-office, ktorý prenáša len šifrované správy – požiada o licenciu a overí ju v registroch EBSI a v kontrakte riadenia.':
+    "The holder taps “Present to a verifier” in the wallet and shows a QR code. The Verifier Service connects to the wallet on their phone — straight on the same Wi-Fi, otherwise through the back-office relay, which carries only encrypted messages — asks for the licence and checks it in EBSI's registries and the governance contract.",
   'Skenovať kamerou': 'Scan with the camera',
   'Zastaviť kameru': 'Stop the camera',
   'Nahrať obrázok QR kódu': 'Upload an image of the QR code',
@@ -453,12 +430,6 @@ export default {
   'bez záznamu': 'no record',
   'Relácia vypršala. Prihláste sa znova.': 'Your session has expired. Please sign in again.',
   'Chyba ledgeru': 'Ledger error',
-  'V prehliadači nie je peňaženka. Nainštalujte napríklad MetaMask a importujte do nej kľúč signatára.':
-    "There is no wallet in the browser. Install MetaMask, for example, and import a signer's key into it.",
-  'PLR Besu (lokálna sieť)': 'PLR Besu (local network)',
-  'Neznámy úkon: {0}': 'Unknown action: {0}',
-  'Peňaženka je na sieti {0}, kontrakt je na {1}.':
-    'The wallet is on network {0}, the contract is on {1}.',
   navrhnutý: 'proposed',
   vykonaný: 'executed',
   vetovaný: 'vetoed',
@@ -471,14 +442,41 @@ export default {
     'The quorum has not been reached yet; the proposal cannot be executed.',
   'Návrh ešte neprekročil lehotu, nedá sa označiť za expirovaný.':
     'The proposal has not passed its deadline yet and cannot be marked as expired.',
-  'Túto rolu z konzoly nemožno použiť. Orgán dohľadu hlasuje vlastnou peňaženkou.':
-    'This role cannot be used from the console. The supervisory authority votes with its own wallet.',
+  'Register DID neuvádza pre tento DID žiadny platný kľúč — v jeho role by nikto nepodpísal ani nevetoval. Skontrolujte DID.':
+    'The DID Registry lists no valid key for this DID — nobody could sign or veto in its role. Check the DID.',
+  'DID {0} nemá tvar did:ebsi:z… — zadajte ho raz, bez zopakovanej predpony did:ebsi:.':
+    'DID {0} is not of the form did:ebsi:z… — enter it once, without repeating the did:ebsi: prefix.',
+  'stiahol vlastný návrh — back-office ho stiahne aj vtedy, keď prípad druhý pracovník zamietne':
+    'withdrew its own proposal — the back-office also withdraws it when the second officer rejects the case',
+  'vetoval — návrh tým skončil': 'vetoed — which ended the proposal',
+  '(predtým podpísal)': '(had signed before)',
+  'bez roly': 'no role',
+  stiahnutý: 'withdrawn',
+  stiahnutá: 'withdrawn',
+  'vetovala rola {0}': 'vetoed by role {0}',
+  'Register licencií': 'Licence registry',
+  'Kopírovať adresu registra licencií': 'Copy the licence registry address',
+  'Otvoriť v prieskumníkovi blokov': 'Open in the block explorer',
+  'DID má nesprávny počet znakov: za did:ebsi:z má mať 22 alebo 23 znakov, tento má {0}.':
+    'The DID has the wrong number of characters: it needs 22 or 23 after did:ebsi:z, this one has {0}.',
+  'Pravidlá a vlastné kľúče (A, B) si TI spravuje sama: jej kľúče otvárajú a podpisujú každú zmenu, aj takú, ktorá pravidlá uvoľňuje alebo mení signatárov. Kľúče orgánu dohľadu sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.':
+    "A TI manages its rules and its own keys (A, B) itself: its keys open and sign every change, also one that loosens the rules or changes the signers. The supervisory authority's keys are in its own DID and only it changes them; the TAO sets a TI's cosigners. Never below 2 roles. One person gives at most one signature for the certification body on one change.",
+  'Zmena uvoľňuje pravidlá ({0}). Certifikačný orgán ju môže navrhnúť a podpísať sám; po vykonaní odloží schválené rozhodnutia tohto druhu o celý časový zámok.':
+    'The change loosens the rules ({0}). The certification body may propose and sign it itself; once executed, it postpones approved decisions of its kind by the full timelock.',
+  'Toto je žiadosť overovateľa (openid4vp) – tú skenuje peňaženka držiteľa, nie konzola. Na overenie z telefónu nech držiteľ v peňaženke stlačí „Preukázať sa overovateľovi“ a ukáže ten QR kód.':
+    "This is a verifier's request (openid4vp) – the holder's wallet scans it, not the console. To verify from the phone, the holder taps “Present to a verifier” in the wallet and shows that QR code.",
+  'Toto je ponuka licencie na vyzdvihnutie – tú skenuje peňaženka držiteľa. Na overenie nech držiteľ v peňaženke stlačí „Preukázať sa overovateľovi“ a ukáže ten QR kód.':
+    "This is a licence offer to collect – the holder's wallet scans it. To verify, the holder taps “Present to a verifier” in the wallet and shows that QR code.",
+  'Kamera vidí iný QR kód – namierte ju na QR kód z obrazovky „Preukázať sa overovateľovi“ v peňaženke držiteľa.':
+    "The camera sees another QR code – point it at the QR code on the “Present to a verifier” screen of the holder's wallet.",
+  'Tento úkon v tejto role z konzoly urobiť nemožno. Spolupodpisovateľ podpisuje a vetuje; vykonáva a uzatvára kľúč TI.':
+    "This action cannot be taken in this role from the console. A cosigner signs and vetoes; the TI's keys execute and close.",
+  'Túto rolu nemáte pridelenú. Rolu A alebo B pridelí správca zaradením do skupiny plr_governance_a alebo plr_governance_b; rolu spolupodpisovateľa má TAO alebo RTAO, ktorého DID je v nej spolupodpisovateľom TI.':
+    "You have not been assigned this role. An administrator assigns role A or B through the group plr_governance_a or plr_governance_b; a cosigner's role belongs to the TAO or RTAO whose DID is the TI's cosigner in it.",
   'Jeden človek môže dať za certifikačný orgán len jeden podpis — štvor-oký princíp. Podpísať musí niekto iný.':
     'One person can give only one signature on behalf of the certification body — the four-eyes principle. Someone else must sign.',
   'Prípad ešte neschválil druhý pracovník v back-office. Vykonať sa dá až potom.':
     'A second officer has not approved the case in the back-office yet. It can be executed only after that.',
-  'Túto rolu nemáte pridelenú. Pridelí ju správca zaradením do skupiny plr_governance_a alebo plr_governance_b.':
-    'You have not been assigned this role. An administrator assigns it by adding you to the group plr_governance_a or plr_governance_b.',
   'Táto adresa nie je platný signatár pre túto zmenu.':
     'This address is not a valid signer for this change.',
   'Táto adresa už je signatárom.': 'This address is already a signer.',
@@ -490,17 +488,16 @@ export default {
     'There is no registry governance contract at this address. Check the contract address in the status bar.',
   'back-office alebo ledger je nedostupný. Hlas sa nezaznamenal — skúste to znova.':
     'The back-office or the ledger is unavailable. The vote was not recorded — please try again.',
-  'Transakciu ste v peňaženke zamietli.': 'You rejected the transaction in your wallet.',
-  // The trust chain and the certificate scheme (accreditation and schema feature modules; design decisions D15, D16).
+  // The trust chain and the licence scheme (accreditation and schema feature modules; design decisions D15, D16).
   Akreditácia: 'Accreditation',
-  'Reťazec dôvery: RootTAO vyberá TAO, TAO vyberá TI, ktoré smú vydávať certifikáty.':
-    'The trust chain: the RootTAO selects TAOs, a TAO selects the TIs that may issue certificates.',
+  'Reťazec dôvery: RootTAO vyberá TAO, TAO vyberá TI, ktoré smú vydávať licencie.':
+    'The trust chain: the RootTAO selects TAOs, a TAO selects the TIs that may issue licences.',
   'Reťazec dôvery': 'Trust chain',
   Ste: 'You are',
-  'Vyberáte TAO; každý TAO potom vyberá TI — organizácie, ktoré smú vydávať certifikáty.':
-    'You select TAOs; each TAO then selects TIs — the organisations that may issue certificates.',
-  'Vyberáte TI — organizácie, ktoré smú vydávať certifikáty z aplikácie alebo z back-office.':
-    'You select TIs — the organisations that may issue certificates from the app or from the back office.',
+  'Vyberáte TAO; každý TAO potom vyberá TI — organizácie, ktoré smú vydávať licencie.':
+    'You select TAOs; each TAO then selects TIs — the organisations that may issue licences.',
+  'Vyberáte TI — organizácie, ktoré smú vydávať licencie z aplikácie alebo z back-office.':
+    'You select TIs — the organisations that may issue licences from the app or from the back office.',
   'Tento účet nie je registrovaný za RootTAO ani TAO v reťazci dôvery.':
     'This account is not registered for the RootTAO or a TAO in the trust chain.',
   'Kontaktný e-mail nie je platný.': 'The contact e-mail is not valid.',
@@ -529,8 +526,8 @@ export default {
   'pozvánka vypršala': 'invitation expired',
   'čaká na registráciu': 'awaiting registration',
   'pozvánka platí do': 'invitation valid until',
-  'Každý výber, nová pozvánka aj registrácia sa zapíše do auditného záznamu. Pozvánka je jednorazová; register uchováva len jej odtlačok. TI vydáva pod jediným DID registra a rozozná sa podľa účtu a vydavateľa uvedeného v certifikáte.':
-    "Every selection, new invitation and registration goes into the audit log. An invitation works once; the registry keeps only its digest. A TI issues under the registry's single DID and is told apart by its account and the issuer the certificate names.",
+  'Každý výber, nová pozvánka aj registrácia sa zapíše do auditného záznamu. Pozvánka je jednorazová; register uchováva len jej odtlačok. TI vydáva pod jediným DID registra a rozozná sa podľa účtu a vydavateľa uvedeného v licencii.':
+    "Every selection, new invitation and registration goes into the audit log. An invitation works once; the registry keeps only its digest. A TI issues under the registry's single DID and is told apart by its account and the issuer the licence names.",
   'Organizácia {0} je registrovaná. Prihláste sa.':
     'The organisation {0} is registered. Please sign in.',
   'Registrácia organizácie s pozvánkou': 'Register an organisation with an invitation',
@@ -557,24 +554,23 @@ export default {
   'Skontrolujte pozvánku a používateľské meno (písmená, číslice a znaky @.+-_).':
     'Check the invitation and the username (letters, digits and @.+-_).',
   'Heslá sa nezhodujú.': 'The passwords do not match.',
-  'Certifikát nezodpovedá schéme. Skontrolujte vyznačené polia.':
-    'The certificate does not fit the scheme. Check the highlighted fields.',
+  'Licencia nezodpovedá schéme. Skontrolujte vyznačené polia.':
+    'The licence does not fit the scheme. Check the highlighted fields.',
   'Vydávať môže len TI, ktorú vybral TAO. Tento účet nie je TI v reťazci dôvery.':
     'Only a TI selected by a TAO may issue. This account is not a TI in the trust chain.',
   '(voliteľné)': '(optional)',
   Financovanie: 'Funding',
   Držiteľ: 'Holder',
   Školenie: 'Training',
-  Osvedčenie: 'Certificate',
-  // Certificate schemas (design decisions D17).
+  // Licence schemas (design decisions D17).
   Atribút: 'Attribute',
   Atribúty: 'Attributes',
   'Celé číslo': 'Whole number',
-  'Certifikačné schémy': 'Certificate schemas',
-  'Druh certifikátu': 'Kind of certificate',
+  'Certifikačné schémy': 'Licence schemas',
+  'Druh licencie': 'Kind of licence',
   Dátum: 'Date',
-  'Každý výber, zmena schém, nová pozvánka aj registrácia sa zapíše do auditného záznamu. Pozvánka je jednorazová; register uchováva len jej odtlačok. Každá TI vydáva pod vlastným DID a vlastnými kľúčmi, stav jej certifikátov vedie kontrakt riadenia; v EBSI ju akredituje TAO, ktorý ju vybral.':
-    'Every selection, change of schemas, new invitation and registration is written to the audit log. An invitation works once; the registry keeps only its digest. Each TI issues under its own DID and with its own keys, and the governance contract keeps the standing of its certificates; in EBSI it is accredited by the TAO that selected it.',
+  'Každý výber, zmena schém, nová pozvánka aj registrácia sa zapíše do auditného záznamu. Pozvánka je jednorazová; register uchováva len jej odtlačok. Každá TI vydáva pod vlastným DID a vlastnými kľúčmi, stav jej licencií vedie kontrakt riadenia; v EBSI ju akredituje TAO, ktorý ju vybral.':
+    'Every selection, change of schemas, new invitation and registration is written to the audit log. An invitation works once; the registry keeps only its digest. Each TI issues under its own DID and with its own keys, and the governance contract keeps the standing of its licences; in EBSI it is accredited by the TAO that selected it.',
   Odstrániť: 'Remove',
   Organizácie: 'Organizations',
   Povinný: 'Required',
@@ -597,8 +593,8 @@ export default {
   Upraviť: 'Edit',
   'Vaša TI nie je akreditovaná na vydávanie tejto schémy. Pridelí vám ju váš TAO.':
     'Your TI is not accredited to issue this schema. Your TAO can give it to you.',
-  'Vaša organizácia zatiaľ nesmie vydávať žiadnu schému certifikátu. Pridelí vám ju váš TAO v back-office.':
-    'Your organization may not issue any certificate schema yet. Your TAO gives you schemas in the back-office.',
+  'Vaša organizácia zatiaľ nesmie vydávať žiadnu schému licencie. Pridelí vám ju váš TAO v back-office.':
+    'Your organization may not issue any licence schema yet. Your TAO gives you schemas in the back-office.',
   Verzia: 'Version',
   'Verzia {0}': 'Version {0}',
   Vyradiť: 'Retire',
@@ -625,8 +621,8 @@ export default {
   pravidlá: 'rules',
   '{0} dní': '{0} days',
   'verzia pravidiel': 'rules version',
-  'Podpisy sa agregujú priamo na chaine, takže každý je samostatne a časovo overiteľný (komponent 10.4). Kvórum počíta roly, nie kľúče; hviezdička označuje rolu, ktorej podpis pravidlo vyžaduje.':
-    'Signatures are aggregated on-chain, so each one is attributable and timestamped on its own (component 10.4). The quorum counts roles, not keys; an asterisk marks a role whose signature the rule requires.',
+  'Podpisy sa agregujú priamo na chaine, takže každý je samostatne a časovo overiteľný. Kvórum počíta roly, nie kľúče; hviezdička označuje rolu, ktorej podpis pravidlo vyžaduje.':
+    'Signatures are aggregated on-chain, so each one is attributable and timestamped on its own. The quorum counts roles, not keys; an asterisk marks a role whose signature the rule requires.',
   'Doplňte prah a časový zámok.': 'Fill in the threshold and the timelock.',
   'Zvoľte aspoň jednu rolu s právom veta.': 'Choose at least one role that may veto.',
   'Zadajte adresu nového kľúča.': "Enter the new key's address.",
@@ -635,8 +631,6 @@ export default {
   'Zadajte platnosť v dňoch.': 'Enter the validity in days.',
   'Certifikačný orgán môže túto zmenu navrhnúť sám.':
     'The certification body may propose this change on its own.',
-  'Orgán dohľadu už podpísal ({0}), certifikačný orgán sa môže pripojiť.':
-    'The supervisory authority has signed ({0}); the certification body may co-sign.',
   'Vetovať zmenu pravidiel #{0}?': 'Veto rule change #{0}?',
   'Vetovať zmenu': 'Veto change',
   'Veto jedného oprávneného signatára zmenu pravidiel okamžite uzavrie.':
@@ -665,15 +659,15 @@ export default {
   'Kľúč nemôže vetovať vlastné odobratie ani výmenu.':
     'A key cannot veto its own removal or replacement.',
   'povinná rola': 'required role',
-  'Pre tento certifikát už je na chaine otvorený iný návrh.':
-    'Another proposal for this certificate is already open on chain.',
+  'Pre túto licenciu už je na chaine otvorený iný návrh.':
+    'Another proposal for this licence is already open on chain.',
   'Časový zámok ešte platí. Vykonať sa dá až po jeho uplynutí.':
     'The timelock is still running. It can be executed only once it has elapsed.',
   'Neznáma rola.': 'Unknown role.',
   'Platnosť návrhu je mimo rozsahu, ktorý kontrakt pripúšťa: aspoň o deň dlhšia než najdlhší časový zámok TI a najviac 365 dní.':
     "The proposal validity is outside the range the contract allows: at least a day longer than the TI's longest timelock, and at most 365 days.",
-  'Kľúč nemôže vetovať vlastné odobratie ani výmenu — inak by kompromitovaný kľúč zablokoval rotáciu (komponent 10.9).':
-    'A key cannot veto its own removal or replacement — otherwise a compromised key would block rotation (component 10.9).',
+  'Kľúč nemôže vetovať vlastné odobratie ani výmenu — inak by kompromitovaný kľúč zablokoval rotáciu.':
+    'A key cannot veto its own removal or replacement — otherwise a compromised key would block rotation.',
   'Rola tohto kľúča nemá podľa pravidla právo veta. Stiahnuť návrh môže len kľúč, ktorý ho otvoril.':
     "This key's role may not veto under the rule. Only the key that opened a proposal may withdraw it.",
   'Tento kľúč už signatárom bol a bol odobratý alebo vymenený; znova pridať ho nemožno. Použite nový kľúč.':
@@ -684,10 +678,10 @@ export default {
     'The threshold cannot exceed the number of roles that hold a key.',
   'Povinná rola nemá žiadny kľúč — každé také rozhodnutie by sa zablokovalo.':
     'A required role holds no key — every such decision would be blocked.',
-  'Právo veta musí mať aspoň jedna rola s kľúčom — časový zámok, ktorý nikto nemôže prerušiť, nechráni pred ničím (komponent 10.4).':
-    'At least one role that holds a key must be able to veto — a timelock nobody can interrupt protects against nothing (component 10.4).',
-  'Časový zámok je mimo povoleného rozsahu: trvalé odňatie 24 – 48 h (komponent 10.4), pozastavenie a obnovenie bez časového zámku.':
-    'The timelock is outside the allowed range: 24 – 48 h for permanent revocation (component 10.4), none for suspension and reinstatement.',
+  'Právo veta musí mať aspoň jedna rola s kľúčom — časový zámok, ktorý nikto nemôže prerušiť, nechráni pred ničím.':
+    'At least one role that holds a key must be able to veto — a timelock nobody can interrupt protects against nothing.',
+  'Časový zámok je mimo povoleného rozsahu: trvalé odňatie 24 – 48 h, pozastavenie a obnovenie bez časového zámku.':
+    'The timelock is outside the allowed range: 24 – 48 h for permanent revocation, none for suspension and reinstatement.',
   'Platnosť návrhu je mimo rozsahu, ktorý back-office podpíše.':
     'The proposal validity is outside the range the back-office will sign.',
   'Posledný kľúč orgánu dohľadu kľúčmi certifikačného orgánu odobrať nemožno.':
@@ -711,7 +705,7 @@ export default {
   'kompromitácia kľúča alebo peňaženky držiteľa': "the holder's key or wallet was compromised",
   'na žiadosť držiteľa': "at the holder's request",
   'chyba pri vydaní': 'issued in error',
-  'nahradený novým certifikátom': 'superseded by a new certificate',
+  'nahradená novou licenciou': 'superseded by a new licence',
   'držiteľ prestal spĺňať podmienky': 'the holder no longer meets the conditions',
   'rozhodnutie orgánu dohľadu': 'decision of the supervisory authority',
   'prebieha prešetrovanie': 'under investigation',
@@ -729,31 +723,31 @@ export default {
     "A TI's accreditation is extended or ended by the TAO that selected it.",
   'akreditácia bez obmedzenia': 'accreditation without an end',
   'akreditácia skončila': 'accreditation ended',
-  'nové certifikáty nevydá; vydané predtým platia ďalej':
-    'issues no new certificates; those issued before stay valid',
+  'nové licencie nevydá; vydané predtým platia ďalej':
+    'issues no new licences; those issued before stay valid',
   'akreditácia skončí o {0} dní': 'accreditation ends in {0} days',
   'akreditácia platí do': 'accredited until',
   'Ukončiť akreditáciu pre {0}?': 'End accreditation for {0}?',
   'Ukončiť akreditáciu': 'End accreditation',
   'Ukončuje sa…': 'Ending…',
-  'Organizácia okamžite stratí možnosť vydávať nové certifikáty.':
-    'The organization will immediately lose the ability to issue new certificates.',
-  'Už vydané certifikáty zostanú platné do konca svojej platnosti. Akreditáciu môžete neskôr obnoviť novým dátumom.':
-    'Certificates already issued will remain valid until their expiry. You can renew the accreditation later with a new date.',
+  'Organizácia okamžite stratí možnosť vydávať nové licencie.':
+    'The organization will immediately lose the ability to issue new licences.',
+  'Už vydané licencie zostanú platné do konca svojej platnosti. Akreditáciu môžete neskôr obnoviť novým dátumom.':
+    'Licences already issued will remain valid until their expiry. You can renew the accreditation later with a new date.',
   'Akreditácia TI platí do {0}.': 'The TI is accredited until {0}.',
   'Akreditácia platí do': 'Accredited until',
   'Nový koniec akreditácie pre {0}': 'New accreditation end for {0}',
-  'Predĺžiť, skrátiť alebo po skončení obnoviť. Certifikáty, ktoré TI vydal počas akreditácie, platia do konca svojej platnosti bez ohľadu na to, kedy akreditácia skončí.':
-    'Extend, shorten, or renew after it ended. Certificates the TI issued while accredited stay valid until their own expiry, whenever the accreditation ends.',
+  'Predĺžiť, skrátiť alebo po skončení obnoviť. Licencie, ktoré TI vydal počas akreditácie, platia do konca svojej platnosti bez ohľadu na to, kedy akreditácia skončí.':
+    'Extend, shorten, or renew after it ended. Licences the TI issued while accredited stay valid until their own expiry, whenever the accreditation ends.',
   'Uložiť dátum': 'Save date',
   'Ukončiť teraz': 'End now',
-  'Akreditácia TI má koniec, ktorý určuje jeho TAO a môže ho predĺžiť alebo akreditáciu ukončiť. Po konci TI nevydá nový certifikát; tie, ktoré vydal počas akreditácie, ostávajú platné do konca svojej platnosti (design decisions D23).':
-    "A TI's accreditation has an end, set by its TAO, which may extend it or end the accreditation. After the end the TI issues no new certificates; those it issued while accredited stay valid until their own expiry (design decisions D23).",
+  'Akreditácia TI má koniec, ktorý určuje jeho TAO a môže ho predĺžiť alebo akreditáciu ukončiť. Po konci TI nevydá novú licenciu; tie, ktoré vydal počas akreditácie, ostávajú platné do konca svojej platnosti.':
+    "A TI's accreditation has an end, set by its TAO, which may extend it or end the accreditation. After the end the TI issues no new licences; those it issued while accredited stay valid until their own expiry.",
   'Sprístupniť dôvod návrhu #{0}?': 'Disclose the reason for proposal #{0}?',
   'Zobrazí sa kategória dôvodu, interná poznámka a kryptografická soľ.':
     'The reason category, internal note, and cryptographic salt will be shown.',
-  'Na chaine je dôvod návrhu len ako solený commitment. Audítor získa z back-office kategóriu, poznámku a soľ a kontrakt z nich commitment prepočíta (design decisions D22).':
-    "On chain a proposal's reason is only a salted commitment. The auditor obtains the category, the note and the salt from the back-office, and the contract recomputes the commitment from them (design decisions D22).",
+  'Na chaine je dôvod návrhu len ako solený commitment. Audítor získa z back-office kategóriu, poznámku a soľ a kontrakt z nich commitment prepočíta.':
+    "On chain a proposal's reason is only a salted commitment. The auditor obtains the category, the note and the salt from the back-office, and the contract recomputes the commitment from them.",
   'Dôvod návrhu': 'Proposal reason',
   'Overiť dôvod': 'Verify the reason',
   dôvod: 'reason',
@@ -764,31 +758,31 @@ export default {
     "Mismatch — this reason does not match the proposal's commitment.",
   'Každé sprístupnenie je v audit logu ako': 'Every disclosure is in the audit log as',
   '— bez poznámky a soli.': '— without the note or the salt.',
-  'Akreditácia vašej organizácie skončila {0}. Nové certifikáty vydávať nemôžete; certifikáty, ktoré ste vydali počas akreditácie, ostávajú platné do konca svojej platnosti. Obnovenie udeľuje váš TAO.':
-    "Your organization's accreditation ended on {0}. You cannot issue new certificates; the certificates you issued while accredited stay valid until their own expiry. Your TAO grants a renewal.",
+  'Akreditácia vašej organizácie skončila {0}. Nové licencie vydávať nemôžete; licencie, ktoré ste vydali počas akreditácie, ostávajú platné do konca svojej platnosti. Obnovenie udeľuje váš TAO.':
+    "Your organization's accreditation ended on {0}. You cannot issue new licences; the licences you issued while accredited stay valid until their own expiry. Your TAO grants a renewal.",
   'Akreditácia vašej organizácie skončí {0} (o {1} dní). O predĺženie požiadajte svoj TAO.':
     "Your organization's accreditation ends on {0} (in {1} days). Ask your TAO to extend it.",
   'Akreditácia vašej organizácie platí do {0}.': 'Your organization is accredited until {0}.',
-  'Pozastavenie nastane hneď, na rozhodnutie jedného človeka (komponent 10.6) — pre nahlásené kompromitovanie kľúča. Je vratné; trvalé odňatie potom potrebuje riadne schválenie.':
-    "The suspension takes effect at once, on one person's decision (component 10.6) — for a reported key compromise. It is reversible; a permanent revocation afterwards needs the regular approval.",
+  'Pozastavenie nastane hneď, na rozhodnutie jedného človeka — pre nahlásené kompromitovanie kľúča. Je vratné; trvalé odňatie potom potrebuje riadne schválenie.':
+    "The suspension takes effect at once, on one person's decision — for a reported key compromise. It is reversible; a permanent revocation afterwards needs the regular approval.",
   'Poznámka (povinná)': 'Note (required)',
   'Poznámka (voliteľná)': 'Note (optional)',
   'napr. číslo rozhodnutia alebo spisu': 'e.g. a decision or case number',
   'Pozastaviť teraz': 'Suspend now',
   Navrhnúť: 'Propose',
-  'Dôvod a poznámka ostávajú v back-office. Na chain ide s návrhom len ich solený commitment — dôvod je tak pevne daný už pri otvorení návrhu a audítor ho vie overiť, no z ledgeru sa nedá vyčítať (komponent 10.3).':
-    'The reason and the note stay in the back-office. Only their salted commitment goes on chain with the proposal — so the reason is fixed when the proposal is opened and an auditor can verify it, but it cannot be read from the ledger (component 10.3).',
+  'Dôvod a poznámka ostávajú v back-office. Na chain ide s návrhom len ich solený commitment — dôvod je tak pevne daný už pri otvorení návrhu a audítor ho vie overiť, no z ledgeru sa nedá vyčítať.':
+    'The reason and the note stay in the back-office. Only their salted commitment goes on chain with the proposal — so the reason is fixed when the proposal is opened and an auditor can verify it, but it cannot be read from the ledger.',
   'Certifikačný orgán (TI)': 'Certification body (TI)',
-  'Nezistený — certifikát bol vydaný pred evidenciou TI, jeho akreditácia sa preto neposudzuje.':
-    'Unknown — the certificate was issued before TIs were recorded, so its accreditation is not judged.',
+  'Nezistený — licencia bola vydaná pred evidenciou TI, akreditácia sa preto neposudzuje.':
+    'Unknown — the licence was issued before TIs were recorded, so its accreditation is not judged.',
   Vydal: 'Issued',
   'Akreditácia pri vydaní': 'Accreditation at issuance',
   platila: 'in force',
   neplatila: 'not in force',
   'do {0}': 'until {0}',
   Dnes: 'Today',
-  'akreditácia skončila {0} — certifikáty vydané počas nej platia do konca svojej platnosti':
-    'the accreditation ended on {0} — certificates issued while it was in force stay valid until their own expiry',
+  'akreditácia skončila {0} — licencie vydané počas nej platia do konca svojej platnosti':
+    'the accreditation ended on {0} — licences issued while it was in force stay valid until their own expiry',
   'dôvod zapečatený': 'reason sealed',
   'bez dôvodu': 'no reason',
   // Revoking an organization's accreditation (design decisions D24).
@@ -803,36 +797,36 @@ export default {
   'bez oprávnenia': 'no authority',
   'akreditácia {0} ({1}) bola odňatá {2}': 'the accreditation of {0} ({1}) was revoked on {2}',
   'akreditácia odňatá': 'accreditation revoked',
-  'jeho TI stratili oprávnenie a ich certifikáty boli stiahnuté':
-    'its TIs lost their authority and their certificates were withdrawn',
-  'jeho certifikáty boli stiahnuté': 'its certificates were withdrawn',
+  'jeho TI stratili oprávnenie a ich licencie boli stiahnuté':
+    'its TIs lost their authority and their licences were withdrawn',
+  'jeho licencie boli stiahnuté': 'its licences were withdrawn',
   'Odňať akreditáciu — {0}': 'Revoke accreditation — {0}',
-  'TAO stratí akreditáciu natrvalo a s ním aj všetky TI, ktoré vybral. Ich účty sa už neprihlásia a každý certifikát, ktorý tieto TI vydali, sa hneď pozastaví a navrhne na odňatie (to ešte schváli druhá osoba a kvórum na ledgeri).':
-    'The TAO loses its accreditation for good, and with it every TI it selected. Their accounts can no longer sign in, and every certificate those TIs issued is suspended at once and proposed for revocation (which a second person and the on-chain quorum still approve).',
-  'TI stratí akreditáciu natrvalo. Jeho účet sa už neprihlási — ani v aplikácii — a každý certifikát, ktorý vydal, sa hneď pozastaví a navrhne na odňatie (to ešte schváli druhá osoba a kvórum na ledgeri).':
-    'The TI loses its accreditation for good. Its account can no longer sign in — not in the app either — and every certificate it issued is suspended at once and proposed for revocation (which a second person and the on-chain quorum still approve).',
+  'TAO stratí akreditáciu natrvalo a s ním aj všetky TI, ktoré vybral. Ich účty sa už neprihlásia a každá licencia, ktorú tieto TI vydali, sa hneď pozastaví a navrhne na odňatie (to ešte schváli druhá osoba a kvórum na ledgeri).':
+    'The TAO loses its accreditation for good, and with it every TI it selected. Their accounts can no longer sign in, and every licence those TIs issued is suspended at once and proposed for revocation (which a second person and the on-chain quorum still approve).',
+  'TI stratí akreditáciu natrvalo. Jeho účet sa už neprihlási — ani v aplikácii — a každá licencia, ktorú vydal, sa hneď pozastaví a navrhne na odňatie (to ešte schváli druhá osoba a kvórum na ledgeri).':
+    'The TI loses its accreditation for good. Its account can no longer sign in — not in the app either — and every licence it issued is suspended at once and proposed for revocation (which a second person and the on-chain quorum still approve).',
   'Rozumiem, že odňatie je nevratné: akreditáciu nemožno obnoviť, organizáciu možno len vybrať nanovo.':
     'I understand that revocation cannot be undone: the accreditation cannot be restored, the organization can only be selected anew.',
   'Odníma sa…': 'Revoking…',
   'Odňať akreditáciu': 'Revoke accreditation',
-  'Akreditácia organizácie {0} bola odňatá. Pozastavených certifikátov: {1}; navrhnutých na odňatie: {2} — schváli ich druhá osoba v Životnom cykle.':
-    'The accreditation of {0} was revoked. Certificates suspended: {1}; proposed for revocation: {2} — a second person approves them in Lifecycle.',
-  'Odňatie akreditácie je iné: je natrvalo, účty organizácie (a pri TAO aj jeho TI) sa už neprihlásia a všetky ich certifikáty sa stiahnu — hneď sa pozastavia a navrhnú na odňatie (design decisions D24).':
-    "Revoking an accreditation is different: it is for good, the organization's accounts (and for a TAO, its TIs' too) can no longer sign in, and all their certificates are withdrawn — suspended at once and proposed for revocation (design decisions D24).",
-  'akreditácia {0} ({1}) bola odňatá {2} — certifikáty, ktoré TI vydal, sú stiahnuté':
-    'the accreditation of {0} ({1}) was revoked on {2} — the certificates the TI issued are withdrawn',
+  'Akreditácia organizácie {0} bola odňatá. Pozastavených licencií: {1}; navrhnutých na odňatie: {2} — schváli ich druhá osoba v Životnom cykle.':
+    'The accreditation of {0} was revoked. Licences suspended: {1}; proposed for revocation: {2} — a second person approves them in Lifecycle.',
+  'Odňatie akreditácie je iné: je natrvalo, účty organizácie (a pri TAO aj jeho TI) sa už neprihlásia a všetky ich licencie sa stiahnu — hneď sa pozastavia a navrhnú na odňatie.':
+    "Revoking an accreditation is different: it is for good, the organization's accounts (and for a TAO, its TIs' too) can no longer sign in, and all their licences are withdrawn — suspended at once and proposed for revocation.",
+  'akreditácia {0} ({1}) bola odňatá {2} — licencie, ktoré TI vydal, sú stiahnuté':
+    'the accreditation of {0} ({1}) was revoked on {2} — the licences the TI issued are withdrawn',
   'DID TI': "TI's DID",
-  'Číslo certifikátu': 'Certificate number',
+  'Číslo licencie': 'Licence number',
   Zapísaný: 'Recorded',
   'zdieľané údaje zodpovedajú tomu, čo vydavateľ podpísal':
     'what was shared matches what the issuer signed',
-  'záznam certifikátu v kontrakte riadenia je dostupný':
-    "the certificate's record on the governance contract is available",
-  'záznam v kontrakte patrí tomuto certifikátu (TI, číslo, id, platnosť)':
-    "the contract's record is this certificate's (TI, number, id, validity)",
-  'kontrakt vedie certifikát ako platný': 'the contract records the certificate as valid',
-  '. Stav certifikátu je len jeho záznam v kontrakte riadenia; status listy sa nepoužívajú (D36).':
-    ". A certificate's standing is its record on the governance contract alone; there are no status lists (D36).",
+  'záznam licencie v kontrakte riadenia je dostupný':
+    "the licence's record on the governance contract is available",
+  'záznam v kontrakte patrí tejto licencii (TI, číslo, id, platnosť)':
+    "the contract's record is this licence's (TI, number, id, validity)",
+  'kontrakt vedie licenciu ako platnú': 'the contract records the licence as valid',
+  '. Stav licencie je len jej záznam v kontrakte riadenia; status listy sa nepoužívajú (D36).':
+    ". A licence's standing is its record on the governance contract alone; there are no status lists (D36).",
   // What awaits the user at sign-in.
   Pozastavenie: 'Suspension',
   Odňatie: 'Revocation',
@@ -841,10 +835,10 @@ export default {
   'čaká na vaše schválenie': 'awaits your approval',
   'hlasovanie na chaine #{0}': 'vote on chain #{0}',
   'čaká na druhého schvaľovateľa': 'awaits a second approver',
-  'Na vaše schválenie čakajú žiadosti o zmenu stavu certifikátov: {0}':
-    "Requests to change a certificate's status awaiting your approval: {0}",
-  'Otvorené žiadosti o zmenu stavu certifikátov: {0}':
-    "Open requests to change a certificate's status: {0}",
+  'Na vaše schválenie čakajú žiadosti o zmenu stavu licencií: {0}':
+    "Requests to change a licence's status awaiting your approval: {0}",
+  'Otvorené žiadosti o zmenu stavu licencií: {0}':
+    "Open requests to change a licence's status: {0}",
   'navrhol {0}, {1}': 'proposed by {0}, {1}',
   '…a ďalšie: {0}. Všetky sú v Životnom cykle.': '…and {0} more. All of them are in Lifecycle.',
   'Obnova hesla': 'Password recovery',
@@ -909,33 +903,33 @@ export default {
   'Obnova hesla sa nepodarila.': 'Password recovery failed.',
   'Odkaz na obnovu hesla je neplatný alebo vypršal.':
     'The password recovery link is invalid or expired.',
-  // Per-TI governance, the certificate registry and its record keys.
+  // Per-TI governance, the licence registry and its record keys.
   'Auditný záznam, ukotvené rozhodnutia a overenie návrhov na chaine.':
     'Audit log, anchored decisions and verification of on-chain proposals.',
   schválený: 'approved',
   'Tento účet nie je signatárom kontraktu pre túto TI.':
     'This account is not a signer of the contract for this TI.',
-  'Register certifikátov tento certifikát nepozná — záznam vzniká až po vyzdvihnutí licencie.':
-    'The certificate registry does not know this certificate — its record is created only once the licence is collected.',
-  'Certifikát vydala iná TI.': 'Another TI issued the certificate.',
-  'Odňatý certifikát zostáva odňatý.': 'A revoked certificate stays revoked.',
+  'Register licencií túto licenciu nepozná — záznam vzniká až po jej vyzdvihnutí.':
+    'The licence registry does not know this licence — its record is created only once the holder collects it.',
+  'Licenciu vydala iná TI.': 'Another TI issued the licence.',
+  'Odňatá licencia zostáva odňatá.': 'A revoked licence stays revoked.',
   'Táto TI nie je v kontrakte nastavená.': 'This TI is not set up on the contract.',
   'Kľúč nie je platným kľúčom DID v registri DID.':
     'The key is not a valid key of the DID in the DID Registry.',
-  'Kľúč záznamu v registri certifikátov': 'Record key in the certificate registry',
-  'Certifikát má jeden záznam a jeden kľúč pre všetky návrhy — pozastavenie, odňatie aj obnovenie — z TI, ktorá ho vydala, a identifikátora vyzdvihnutej licencie.':
-    'A certificate has one record and one key for all its proposals — suspension, revocation and reinstatement — from the TI that issued it and the identifier of the collected licence.',
+  'Kľúč záznamu v registri licencií': 'Record key in the licence registry',
+  'Licencia má jeden záznam a jeden kľúč pre všetky návrhy — pozastavenie, odňatie aj obnovenie — z TI, ktorá ju vydala, a z identifikátora vyzdvihnutej licencie.':
+    'A licence has one record and one key for all its proposals — suspension, revocation and reinstatement — from the TI that issued it and the identifier of the collected licence.',
   'Získať identifikátor licencie': 'Get the licence identifier',
   '— licencia ešte nebola vyzdvihnutá': '— the licence has not been collected yet',
   'Nezhoda — návrh na chaine sa týka iného záznamu.':
     'Mismatch — the on-chain proposal concerns a different record.',
-  'Kľúč vypočíta register certifikátov, teda rovnaká cesta, akú by použil nezávislý audítor. Každé sprístupnenie je v audit logu ako':
-    'The certificate registry computes the key — the same path an independent auditor would use. Every disclosure is in the audit log as',
+  'Kľúč vypočíta register licencií, teda rovnaká cesta, akú by použil nezávislý audítor. Každé sprístupnenie je v audit logu ako':
+    'The licence registry computes the key — the same path an independent auditor would use. Every disclosure is in the audit log as',
   'Sprístupniť identifikátor licencie?': 'Disclose the licence identifier?',
-  'Kto pozná DID vydavateľa a identifikátor licencie, dokáže spojiť návrh na chaine s týmto certifikátom.':
-    "Whoever knows the issuer's DID and the licence identifier can link the on-chain proposal to this certificate.",
-  'Audítor získa z back-office DID vydavateľa a identifikátor vyzdvihnutej licencie, nechá register certifikátov vypočítať kľúč záznamu a porovná ho s návrhom na chaine (komponent 10.7). Výpočet robí kontrakt, teda rovnaká cesta, akú by použil nezávislý audítor.':
-    "The auditor gets the issuer's DID and the collected licence's identifier from the back-office, has the certificate registry compute the record key and compares it with the on-chain proposal (component 10.7). The contract does the computation — the same path an independent auditor would use.",
+  'Kto pozná DID vydavateľa a identifikátor licencie, dokáže spojiť návrh na chaine s touto licenciou.':
+    "Whoever knows the issuer's DID and the licence identifier can link the on-chain proposal to this licence.",
+  'Audítor získa z back-office DID vydavateľa a identifikátor vyzdvihnutej licencie, nechá register licencií vypočítať kľúč záznamu a porovná ho s návrhom na chaine. Výpočet robí kontrakt, teda rovnaká cesta, akú by použil nezávislý audítor.':
+    "The auditor gets the issuer's DID and the collected licence's identifier from the back-office, has the licence registry compute the record key and compares it with the on-chain proposal. The contract does the computation — the same path an independent auditor would use.",
   'Identifikátor licencie': 'Licence identifier',
   'napr. urn:uuid:…': 'e.g. urn:uuid:…',
   'Overiť kľúč záznamu': 'Verify the record key',
@@ -945,40 +939,37 @@ export default {
     'No TI has signers and rules set up on the contract yet. The TAO sets them up after accrediting the TI.',
   spolupodpisovatelia: 'cosigners',
   'ktorýkoľvek platný kľúč tohto DID': 'any valid key of this DID',
-  'Na chaine je výhradne kľúč záznamu certifikátu, solený commitment dôvodu a neosobné metadáta — žiadne meno, číslo licencie, DID držiteľa ani čitateľný dôvod (komponent 10.3). Kľúč sa nedá spätne prepočítať bez identifikátora licencie, ktorý pozná len držiteľ, ten, komu ju ukázal, a back-office. Dôvod je pevne daný pod každým podpisom a audítor ho overí v záložke Audit. Kľúč záznamu zobrazí podržanie myši nad číslom návrhu.':
-    "On chain there is only the certificate's record key, the reason's salted commitment and non-personal metadata — no name, licence number, holder DID or readable reason (component 10.3). The key cannot be traced back without the licence identifier, which only the holder, those they showed the licence to, and the back-office know. The reason is fixed under every signature, and an auditor verifies it in the Audit tab. Hover over a proposal's number to see its record key.",
-  'V prehliadači nie je peňaženka. Nainštalujte napríklad MetaMask a importujte do nej kľúč signatára — pre lokálnu sieť je kľúčom DID orgánu dohľadu vývojový účet č. 5 z':
-    "There is no wallet in the browser. Install MetaMask, for example, and import a signer's key into it — for the local network, the key of the supervisory authority's DID is development account no. 5 in",
+  'Na chaine je výhradne kľúč záznamu licencie, solený commitment dôvodu a neosobné metadáta — žiadne meno, číslo licencie, DID držiteľa ani čitateľný dôvod. Kľúč sa nedá spätne prepočítať bez identifikátora licencie, ktorý pozná len držiteľ, ten, komu ju ukázal, a back-office. Dôvod je pevne daný pod každým podpisom a audítor ho overí v záložke Audit. Kľúč záznamu zobrazí podržanie myši nad číslom návrhu.':
+    "On chain there is only the licence's record key, the reason's salted commitment and non-personal metadata — no name, licence number, holder DID or readable reason. The key cannot be traced back without the licence identifier, which only the holder, those they showed the licence to, and the back-office know. The reason is fixed under every signature, and an auditor verifies it in the Audit tab. Hover over a proposal's number to see its record key.",
   'Musí to byť platný kľúč DID tejto TI v registri DID.':
     "It must be a valid key of this TI's DID in the DID Registry.",
-  'Každá TI má v kontrakte vlastné kľúče a pravidlá. Každý kľúč patrí jednej role — A a B sú kľúče DID samotnej TI, C podpisuje ktorýkoľvek platný kľúč DID orgánu dohľadu — a kvórum počíta roly, nie kľúče. Každý druh rozhodnutia má vlastné pravidlo: koľko rolí, ktoré z nich povinne, ktoré môžu vetovať a aký časový zámok. Pravidlá mení kontrakt vlastným kvórom podľa pravidla zmeny pravidiel (komponent 10.4).':
-    "Each TI has its own keys and rules on the contract. Every key holds one role — A and B are keys of the TI's own DID, and any valid key of the supervisory authority's DID signs as C — and the quorum counts roles, not keys. Each kind of decision has its own rule: how many roles, which of them are required, which may veto, and what timelock. The contract changes its rules through its own quorum, under the rule for rule changes (component 10.4).",
-  'Certifikát s týmto číslom ste už vydali. Každý certifikát TI má vlastné číslo.':
-    'You have already issued a certificate with this number. Every certificate of a TI has its own number.',
-  'Certifikát potrebuje číslo.': 'The certificate needs a number.',
-  'Vaša TI alebo jej schéma sa počas vydávania zmenila. Vydajte certifikát znova.':
-    'Your TI or its schema changed while the certificate was being issued. Issue it again.',
-  'Zaregistruje certifikát s jeho atribútmi pod číslom, ktoré mu TI dáva — každé číslo raz — a vráti ponuku OpenID4VCI pre peňaženku držiteľa (komponent 5). Keď si ho držiteľ vyzdvihne, zapíše sa do registra certifikátov.':
-    "Registers the certificate with its attributes under the number the TI gives it — each number once — and returns an OpenID4VCI offer for the holder's wallet (component 5). When the holder collects it, it is recorded in the certificate registry.",
-  'a záznam v registri certifikátov ho uvádza (komponent 1.1).':
-    'and the record in the certificate registry states it (component 1.1).',
-  'Jediný zdroj pravdy o certifikáte: jeho záznam v registri certifikátov — TI, platnosť, odtlačok licencie a stav. Overovateľ ho nájde z licencie, ktorú mu držiteľ ukáže, bez back-office.':
-    "The only source of truth about the certificate: its record in the certificate registry — TI, validity, the licence's fingerprint and standing. A verifier finds it from the licence the holder shows them, without the back-office.",
-  'Záznam v registri certifikátov': 'Record in the certificate registry',
+  'Každá TI má v kontrakte vlastné kľúče a pravidlá. Každý kľúč patrí jednej role — A a B sú kľúče DID samotnej TI, C podpisuje ktorýkoľvek platný kľúč DID orgánu dohľadu — a kvórum počíta roly, nie kľúče. Každý druh rozhodnutia má vlastné pravidlo: koľko rolí, ktoré z nich povinne, ktoré môžu vetovať a aký časový zámok. Pravidlá mení kontrakt vlastným kvórom podľa pravidla zmeny pravidiel.':
+    "Each TI has its own keys and rules on the contract. Every key holds one role — A and B are keys of the TI's own DID, and any valid key of the supervisory authority's DID signs as C — and the quorum counts roles, not keys. Each kind of decision has its own rule: how many roles, which of them are required, which may veto, and what timelock. The contract changes its rules through its own quorum, under the rule for rule changes.",
+  'Licenciu s týmto číslom ste už vydali. Každá licencia TI má vlastné číslo.':
+    'You have already issued a licence with this number. Every licence of a TI has its own number.',
+  'Licencia potrebuje číslo.': 'The licence needs a number.',
+  'Vaša TI alebo jej schéma sa počas vydávania zmenila. Vydajte licenciu znova.':
+    'Your TI or its schema changed while the licence was being issued. Issue it again.',
+  'Zaregistruje licenciu s jej atribútmi pod číslom, ktoré jej TI dáva — každé číslo raz — a vráti ponuku OpenID4VCI pre peňaženku držiteľa. Keď si ju držiteľ vyzdvihne, zapíše sa do registra licencií.':
+    "Registers the licence with its attributes under the number the TI gives it — each number once — and returns an OpenID4VCI offer for the holder's wallet. When the holder collects it, it is recorded in the licence registry.",
+  'a záznam v registri licencií ho uvádza.': 'and the record in the licence registry states it.',
+  'Jediný zdroj pravdy o licencii: jej záznam v registri licencií — TI, platnosť, odtlačok licencie a stav. Overovateľ ho nájde z licencie, ktorú mu držiteľ ukáže, bez back-office.':
+    'The only source of truth about the licence: its record in the licence registry — TI, validity, its fingerprint and standing. A verifier finds it from the licence the holder shows them, without the back-office.',
+  'Záznam v registri licencií': 'Record in the licence registry',
   'Záznam vznikne, keď si držiteľ licenciu vyzdvihne — pod kľúčom z DID TI a identifikátora vyzdvihnutej licencie. Jeho stav potom ukazuje Životný cyklus a audítor ho overí v záložke Audit.':
     "The record is created when the holder collects the licence — under a key from the TI's DID and the collected licence's identifier. Lifecycle then shows its standing, and an auditor verifies it in the Audit tab.",
-  'a záznam v registri certifikátov ho uvádza (komponent 1.1). Záznam vzniká, keď si držiteľ licenciu vyzdvihne. Identifikátor vyzdvihnutej licencie sa tu nezobrazuje — spája návrhy na chaine s certifikátom (komponent 1.2). Nová ponuka zruší predchádzajúcu a má vlastný PIN.':
-    "and the record in the certificate registry states it (component 1.1). The record is created when the holder collects the licence. The collected licence's identifier is not shown here — it links the proposals on chain to the certificate (component 1.2). A new offer cancels the previous one and has its own PIN.",
-  'Druhy certifikátov a ich atribúty, z registra schém EBSI (TSR).':
-    "Certificate kinds and their attributes, from EBSI's Trusted Schemas Registry (TSR).",
-  'Druhy certifikátov z registra schém EBSI (TSR). Schémy v ňom registruje Support Office EBSI; táto inštalácia používa tie, ktoré má nastavené. TAO ich v Akreditácii prideľuje TI a TI vydáva len tie, ktoré dostala.':
-    "Certificate kinds from EBSI's Trusted Schemas Registry (TSR). EBSI's Support Office registers schemas there; this installation uses the ones it is configured with. A TAO hands them to TIs in Accreditation, and a TI issues only those it was given.",
+  'a záznam v registri licencií ho uvádza. Záznam vzniká, keď si držiteľ licenciu vyzdvihne. Identifikátor vyzdvihnutej licencie sa tu nezobrazuje — spája návrhy na chaine s licenciou. Nová ponuka zruší predchádzajúcu a má vlastný PIN.':
+    "and the record in the licence registry states it. The record is created when the holder collects the licence. The collected licence's identifier is not shown here — it links the proposals on chain to the licence. A new offer cancels the previous one and has its own PIN.",
+  'Druhy licencií a ich atribúty, z registra schém EBSI (TSR).':
+    "Licence kinds and their attributes, from EBSI's Trusted Schemas Registry (TSR).",
+  'Druhy licencií z registra schém EBSI (TSR). Schémy v ňom registruje Support Office EBSI; táto inštalácia používa tie, ktoré má nastavené. TAO ich v Akreditácii prideľuje TI a TI vydáva len tie, ktoré dostala.':
+    "Licence kinds from EBSI's Trusted Schemas Registry (TSR). EBSI's Support Office registers schemas there; this installation uses the ones it is configured with. A TAO hands them to TIs in Accreditation, and a TI issues only those it was given.",
   'Inštalácia zatiaľ nepoužíva žiadnu schému z TSR.':
     'The installation uses no schema from the TSR yet.',
   'v TSR': 'in the TSR',
   načítaná: 'read',
-  'Vyradená schéma už nie je nastavená: nové certifikáty podľa nej vydať nemožno, doteraz vydané zostávajú platné.':
-    'A retired schema is no longer configured: no new certificates can be issued under it, and those already issued stay valid.',
+  'Vyradená schéma už nie je nastavená: nové licencie podľa nej vydať nemožno, doteraz vydané zostávajú platné.':
+    'A retired schema is no longer configured: no new licences can be issued under it, and those already issued stay valid.',
   'DID nie je platný; má tvar did:ebsi:z….': 'The DID is not valid; it has the form did:ebsi:z….',
   'DID organizácie': "Organization's DID",
   EBSI: 'EBSI',
@@ -1037,16 +1028,14 @@ export default {
     "The cosigners alone would reach the quorum. The policy's threshold must be higher than the number of their roles.",
   'Koniec akreditácie TI musí byť v budúcnosti. Nastavuje ho TAO, rovnaký ako v osvedčení o akreditácii.':
     "The end of the TI's accreditation must be in the future. The TAO sets it, the same as in the accreditation credential.",
-  'Pozastaviť možno iba platný certifikát.': 'Only a valid certificate can be suspended.',
-  'Obnoviť možno iba pozastavený certifikát.': 'Only a suspended certificate can be reinstated.',
-  'Táto zmena uvoľňuje pravidlá alebo mení signatárov: druhý kľúč certifikačného orgánu ju podpíše až po orgáne dohľadu.':
-    "This change loosens the rules or changes the signers: the certification body's second key signs it only after the supervisory authority.",
+  'Pozastaviť možno iba platnú licenciu.': 'Only a valid licence can be suspended.',
+  'Obnoviť možno iba pozastavenú licenciu.': 'Only a suspended licence can be reinstated.',
   'Rolu C (orgán dohľadu) drží DID {0}, nie nakonfigurovaný orgán dohľadu {1}. Kto ovláda tento DID, má hlas a veto orgánu dohľadu — overte to s TAO.':
     "Role C (supervisory authority) is held by DID {0}, not by the configured supervisory authority {1}. Whoever controls that DID has the supervisory authority's vote and veto — check this with the TAO.",
   'Orgán dohľadu ({0}) nie je spolupodpisovateľom tejto TI.':
     'The supervisory authority ({0}) is not a cosigner of this TI.',
-  'Akreditácia TI na kontrakte končí {0}. Po tomto dátume TI nezapíše certifikát ani ho neobnoví, kým ju TAO nepredĺži.':
-    "The TI's accreditation on the contract ends {0}. After that date the TI registers and reinstates no certificate until the TAO renews it.",
+  'Akreditácia TI na kontrakte končí {0}. Po tomto dátume TI nezapíše ani neobnoví žiadnu licenciu, kým TAO akreditáciu nepredĺži.':
+    "The TI's accreditation on the contract ends {0}. After that date the TI registers and reinstates no licence until the TAO renews it.",
   akreditácia: 'accreditation',
   'nedá sa overiť': 'cannot be checked',
   platná: 'valid',
@@ -1059,8 +1048,8 @@ export default {
     'Another key has already signed the proposal for role {0}; a role signs once.',
   'Rola podpísala': 'Role signed',
   'ukončený pred lehotou': 'ended early',
-  'Návrh skončil skôr, než mu uplynula lehota: certifikát už má iný stav, to isté pravidlo neskôr zmenila iná zmena, TAO zmenil spolupodpisovateľov alebo TI znova získala akreditáciu. Rozhodnúť treba znova, novým návrhom.':
-    "The proposal ended before its lifetime did: the certificate's standing changed, a later change set the same rule, the TAO changed the cosigners, or the TI was accredited again. Decide again with a new proposal.",
+  'Návrh skončil skôr, než mu uplynula lehota: licencia už má iný stav, to isté pravidlo neskôr zmenila iná zmena, TAO zmenil spolupodpisovateľov alebo TI znova získala akreditáciu. Rozhodnúť treba znova, novým návrhom.':
+    "The proposal ended before its lifetime did: the licence's standing changed, a later change set the same rule, the TAO changed the cosigners, or the TI was accredited again. Decide again with a new proposal.",
   'predĺžený do {0}': 'extended until {0}',
   'platný do {0}': 'open until {0}',
   'Lehota návrhu čoskoro uplynie; potom sa už nedá podpísať ani vykonať.':
@@ -1071,25 +1060,15 @@ export default {
     'A change of the same rule is already open (#{0}). Whichever is executed overtakes the other: the older one can then no longer be executed.',
   'Uvoľnenie odloží {0} schválených rozhodnutí tohto druhu (#{1}): po vykonaní zmeny čakajú celý časový zámok odznova a ich lehota sa predĺži s ním.':
     'Loosening postpones {0} approved decisions of this kind (#{1}): once the change runs, they wait out a full timelock again and their lifetime is extended with it.',
-  'Pravidlo pre kľúče certifikačného orgánu: sprísniť multisig môže sám; zmenu, ktorá ho uvoľňuje alebo mení signatárov, otvorí jeho kľúč, no druhý kľúč certifikačného orgánu sa k nej pripojí až po podpise orgánu dohľadu — ten istý princíp ako pri vete, kde je zastavenie ľahké a rozhodnutie ťažké. Zmeny pravidiel otvárajú len vlastné kľúče TI; orgán dohľadu ich podpisuje alebo vetuje. Vlastné kľúče (A, B) môže vymeniť sám. Kľúče orgánu dohľadu sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.':
-    "The rule for the certification body's keys: it may tighten the multisig on its own; a change that loosens it or changes the signers is opened by its key, but its second key joins only after the supervisory authority has signed — the same principle as the veto, where stopping is easy and deciding is hard. Only the TI's own keys open rule changes; the supervisory authority signs or vetoes them. It may rotate its own keys (A, B) on its own. The supervisory authority's keys are in its own DID and only it changes them; the TAO sets the TI's cosigners. Never below 2 roles. One person gives at most one of the certification body's signatures on a change.",
-  ' Hlasujete ako orgán dohľadu: zmeny pravidiel podpisujete alebo vetujete, otvára ich kľúč certifikačného orgánu.':
-    " You vote as the supervisory authority: you sign or veto rule changes; the certification body's key opens them.",
-  'Zmena pravidiel čaká po dosiahnutí kvóra aspoň tak dlho ako rozhodnutia, ktorých sa týka (v pilote 24 h), a vetovať ju môže signatár roly s právom veta alebo ten, kto ju navrhol — okrem kľúča, ktorý sa odoberá alebo vymieňa. Vykoná ju ktorýkoľvek signatár po uplynutí časového zámku. Pri vykonaní sa kvórum overuje znova podľa platných pravidiel a počítajú sa len podpisy kľúčov, ktoré sú stále signatármi; odobratý kľúč sa signatárom už nestane. Kvórum, ktoré sa stratí a znova obnoví podpisom, spustí časový zámok odznova, rovnako ako uvoľnenie pravidla. Schválené rozhodnutie si drží aj časový zámok a veto pravidla, ktoré platilo pri jeho kvóre. Neskoršia zmena toho istého pravidla prekoná staršiu, ešte nevykonanú. Štvor-oký princíp v back-office ostáva dvaja ľudia bez ohľadu na pravidlá na chaine — je to iná kontrola (komponent 10.4).':
-    "Once its quorum is reached, a rule change waits at least as long as the decisions it governs (24 h in the pilot), and a signer of a role with the veto, or the key that proposed it, may veto it — except the key being removed or replaced. Any signer executes it once the timelock has passed. At execution the quorum is checked again under the current rules, and only signatures of keys that are still signers count; a removed key never becomes a signer again. A quorum lost and regained by a signature restarts the timelock, as does a loosened rule. An approved decision also keeps the timelock and the veto of the rule in force at its quorum. A later change of the same rule overtakes an earlier one not yet executed. The back office's four-eyes principle stays two people whatever the rules on chain — it is a different control (component 10.4).",
-  'Orgán dohľadu zmenu pravidiel neotvára — otvorí ju kľúč certifikačného orgánu a orgán dohľadu ju potom podpíše alebo vetuje.':
-    "The supervisory authority does not open rule changes — the certification body's key opens one, and the supervisory authority then signs or vetoes it.",
-  'Zmena uvoľňuje pravidlá ({0}). Kľúč certifikačného orgánu ju môže otvoriť; druhý kľúč certifikačného orgánu ju podpíše až po orgáne dohľadu.':
-    "The change loosens the rules ({0}). The certification body's key may open it; the certification body's second key signs it only after the supervisory authority.",
-  'Zmena uvoľňuje pravidlá — {0}. Druhý kľúč certifikačného orgánu ju podpíše až po orgáne dohľadu.':
-    "The change loosens the rules — {0}. The certification body's second key signs it only after the supervisory authority.",
+  'Zmena pravidiel čaká po dosiahnutí kvóra aspoň tak dlho ako rozhodnutia, ktorých sa týka (v pilote 24 h), a vetovať ju môže signatár roly s právom veta alebo ten, kto ju navrhol — okrem kľúča, ktorý sa odoberá alebo vymieňa. Vykoná ju ktorýkoľvek signatár po uplynutí časového zámku. Pri vykonaní sa kvórum overuje znova podľa platných pravidiel a počítajú sa len podpisy kľúčov, ktoré sú stále signatármi; odobratý kľúč sa signatárom už nestane. Kvórum, ktoré sa stratí a znova obnoví podpisom, spustí časový zámok odznova, rovnako ako uvoľnenie pravidla. Schválené rozhodnutie si drží aj časový zámok a veto pravidla, ktoré platilo pri jeho kvóre. Neskoršia zmena toho istého pravidla prekoná staršiu, ešte nevykonanú. Štvor-oký princíp v back-office ostáva dvaja ľudia bez ohľadu na pravidlá na chaine — je to iná kontrola.':
+    "Once its quorum is reached, a rule change waits at least as long as the decisions it governs (24 h in the pilot), and a signer of a role with the veto, or the key that proposed it, may veto it — except the key being removed or replaced. Any signer executes it once the timelock has passed. At execution the quorum is checked again under the current rules, and only signatures of keys that are still signers count; a removed key never becomes a signer again. A quorum lost and regained by a signature restarts the timelock, as does a loosened rule. An approved decision also keeps the timelock and the veto of the rule in force at its quorum. A later change of the same rule overtakes an earlier one not yet executed. The back office's four-eyes principle stays two people whatever the rules on chain — it is a different control.",
   'Zmena uvoľňuje pravidlo: po vykonaní odloží schválené rozhodnutia tohto druhu o celý časový zámok. Vetovať ju možno do jej vykonania.':
     'The change loosens a rule: once executed it postpones the approved decisions of its kind by a full timelock. It can be vetoed until it is executed.',
   'uvoľňuje pravidlo': 'loosens a rule',
-  ' Obnova po skončení ukončí na kontrakte riadenia otvorené návrhy TI na obnovenie certifikátov a jej otvorené zmeny pravidiel; rozhodnúť o nich treba znova. Pozastavenia a odňatia pokračujú.':
+  ' Obnova po skončení ukončí na kontrakte riadenia otvorené návrhy TI na obnovenie licencií a jej otvorené zmeny pravidiel; rozhodnúť o nich treba znova. Pozastavenia a odňatia pokračujú.':
     " Renewing after the end ends the TI's open reinstatement proposals and its open rule changes on the governance contract; they must be decided again. Suspensions and revocations go on.",
-  'Licencia bola odňatá pred vyzdvihnutím. Záznam v registri certifikátov začína ako pozastavený a odňatie prechádza kvórom a časovým zámkom kontraktu.':
-    "The licence was revoked before it was collected. Its record in the certificate registry starts suspended, and the revocation goes through the contract's quorum and timelock.",
+  'Licencia bola odňatá pred vyzdvihnutím. Záznam v registri licencií začína ako pozastavený a odňatie prechádza kvórom a časovým zámkom kontraktu.':
+    "The licence was revoked before it was collected. Its record in the licence registry starts suspended, and the revocation goes through the contract's quorum and timelock.",
   'odňatie čaká na ledger': 'revocation pending on the ledger',
   'Spolupodpisovatelia TI {0} sa zmenili. Zmena ukončila otvorené návrhy: {1}, zmeny pravidiel: {2}, z toho schválené odňatia: {3}.':
     'The cosigners of TI {0} changed. The change ended open proposals: {1}, rule changes: {2}, approved revocations among them: {3}.',
@@ -1106,28 +1085,28 @@ export default {
     'Approved decision #{0} lapses on {1} unless it is executed before then.',
   'Zmena pravidiel #{0} pre TI {1} uvoľňuje pravidlo. Vetovať ju možno, kým sa nevykoná.':
     'Rule change #{0} for TI {1} loosens a rule. It can be vetoed until it is executed.',
-  'Odňatie na ledgeri pre certifikát {0}, odňatý pred vyzdvihnutím, bolo vetované (návrh #{1}). Záznam zostáva pozastavený, kým ho niekto neotvorí znova.':
-    'The ledger revocation of certificate {0}, revoked before it was collected, was vetoed (proposal #{1}). The record stays suspended until someone opens it again.',
-  'Rozhodnutie #{0} ({1}) o certifikáte {2} bolo na ledgeri vetované.':
-    'Decision #{0} ({1}) on certificate {2} was vetoed on the ledger.',
-  'Odňatie na ledgeri pre certifikát {0}, odňatý pred vyzdvihnutím, vypršalo (návrh #{1}). Navrhlo sa znova.':
-    'The ledger revocation of certificate {0}, revoked before it was collected, lapsed (proposal #{1}). It has been proposed again.',
-  'Rozhodnutie #{0} ({1}) o certifikáte {2} na ledgeri vypršalo; rozhodnúť treba znova.':
-    'Decision #{0} ({1}) on certificate {2} lapsed on the ledger; it must be decided again.',
-  'Rozhodnutie #{0} ({1}) o certifikáte {2} sa na ledgeri vykonalo skôr, než ho zastavilo zamietnutie alebo stiahnutie v back-office. Platí; zmení ho len nové rozhodnutie.':
-    'Decision #{0} ({1}) on certificate {2} was executed on the ledger before its rejection or withdrawal in the back office could stop it. It is in force; only a new decision changes it.',
-  'Rozhodnutie #{0} ({1}) o certifikáte {2} sa na ledgeri vykonalo podpismi kvóra bez schválenia druhým správcom statusov v back-office. Platí; zmení ho len nové rozhodnutie.':
-    'Decision #{0} ({1}) on certificate {2} was executed on the ledger by the signatures of its quorum, without the approval of a second status manager in the back office. It is in force; only a new decision changes it.',
+  'Odňatie na ledgeri pre licenciu {0}, odňatú pred vyzdvihnutím, bolo vetované (návrh #{1}). Záznam zostáva pozastavený, kým ho niekto neotvorí znova.':
+    'The ledger revocation of licence {0}, revoked before it was collected, was vetoed (proposal #{1}). The record stays suspended until someone opens it again.',
+  'Rozhodnutie #{0} ({1}) o licencii {2} bolo na ledgeri vetované.':
+    'Decision #{0} ({1}) on licence {2} was vetoed on the ledger.',
+  'Odňatie na ledgeri pre licenciu {0}, odňatú pred vyzdvihnutím, vypršalo (návrh #{1}). Navrhlo sa znova.':
+    'The ledger revocation of licence {0}, revoked before it was collected, lapsed (proposal #{1}). It has been proposed again.',
+  'Rozhodnutie #{0} ({1}) o licencii {2} na ledgeri vypršalo; rozhodnúť treba znova.':
+    'Decision #{0} ({1}) on licence {2} lapsed on the ledger; it must be decided again.',
+  'Rozhodnutie #{0} ({1}) o licencii {2} sa na ledgeri vykonalo skôr, než ho zastavilo zamietnutie alebo stiahnutie v back-office. Platí; zmení ho len nové rozhodnutie.':
+    'Decision #{0} ({1}) on licence {2} was executed on the ledger before its rejection or withdrawal in the back office could stop it. It is in force; only a new decision changes it.',
+  'Rozhodnutie #{0} ({1}) o licencii {2} sa na ledgeri vykonalo podpismi kvóra bez schválenia druhým správcom statusov v back-office. Platí; zmení ho len nové rozhodnutie.':
+    'Decision #{0} ({1}) on licence {2} was executed on the ledger by the signatures of its quorum, without the approval of a second status manager in the back office. It is in force; only a new decision changes it.',
   'Rozhodnutie sa navrhlo znova súčasnými kľúčmi TI.':
     "The decision was proposed again with the TI's current keys.",
   'Akreditácia TI {0} končí {1}. Potom ju kontrakt riadenia nepovažuje za akreditovanú.':
     'The accreditation of TI {0} ends on {1}. After that the governance contract does not treat it as accredited.',
-  'Dozorný orgán žiada {0} certifikátu {1}.':
-    'The supervisory authority asks for the {0} of certificate {1}.',
-  'TI odmietla žiadosť dozorného orgánu o {0} certifikátu {1}.':
-    "The TI declined the supervisory authority's request for the {0} of certificate {1}.",
-  'TI otvorila konanie o {0} certifikátu {1} podľa žiadosti dozorného orgánu.':
-    "The TI opened a case for the {0} of certificate {1} at the supervisory authority's request.",
+  'Dozorný orgán žiada {0} licencie {1}.':
+    'The supervisory authority asks for the {0} of licence {1}.',
+  'TI odmietla žiadosť dozorného orgánu o {0} licencie {1}.':
+    "The TI declined the supervisory authority's request for the {0} of licence {1}.",
+  'TI otvorila konanie o {0} licencie {1} podľa žiadosti dozorného orgánu.':
+    "The TI opened a case for the {0} of licence {1} at the supervisory authority's request.",
   'Transakcia {0} potrebuje viac plynu ({1}), než zvyčajne potrebuje ({2}).':
     'Transaction {0} needs more gas ({1}) than it usually does ({2}).',
   'Upozornenia z riadenia: {0}': 'Governance alerts: {0}',
@@ -1177,8 +1156,8 @@ export default {
     'The case is open. Another status manager must approve it.',
   'Otvoriť konanie': 'Open a case',
   'Odmietnuť…': 'Decline…',
-  'Odňatie, ktoré na ledgeri nasleduje po odňatí pred vyzdvihnutím, bolo vetované. Záznam v registri certifikátov ostáva pozastavený, kým odňatie neprejde.':
-    'The ledger revocation that follows a revocation before collection was vetoed. The record in the certificate registry stays suspended until a revocation goes through.',
+  'Odňatie, ktoré na ledgeri nasleduje po odňatí pred vyzdvihnutím, bolo vetované. Záznam v registri licencií ostáva pozastavený, kým odňatie neprejde.':
+    'The ledger revocation that follows a revocation before collection was vetoed. The record in the licence registry stays suspended until a revocation goes through.',
   'odňatie na ledgeri zastavené': 'ledger revocation stopped',
   'Otvoriť odňatie znova': 'Open the revocation again',
   'Požiadať TI o pozastavenie': 'Ask the TI to suspend',
@@ -1202,12 +1181,12 @@ export default {
   'zmena platnosti návrhov': 'changing how long proposals stay open',
   'Návrh #{0}, ktorý otvoril kľúč bez roly (vymenený, odobratý alebo vypršaný), bol uzavretý.':
     'Proposal #{0}, opened by a key that no longer holds a role (replaced, removed or expired), was closed.',
-  'TAO ({1}) stratil akreditáciu: jeho kontrakt dobieha. Certifikáty TI {0} sa na ňom už len pozastavujú a odnímajú.':
-    'The TAO ({1}) lost its accreditation: its contract winds down. The certificates of the TI {0} are only suspended and revoked there from now on.',
-  'TI {0} bola odňatá akreditácia v registri dôveryhodných vydavateľov: jej certifikáty neplatia, na kontrakte sa už len pozastavujú a odnímajú.':
-    'The TI {0} had its accreditation revoked in the Trusted Issuers Registry: its certificates are not valid, and on the contract they are only suspended and revoked from now on.',
-  'Akreditácia TI {0} na kontrakte skončila: kým ju TAO nepredĺži, jej certifikáty neplatia a na kontrakte sa len pozastavujú a odnímajú.':
-    'The accreditation of the TI {0} on the contract ended: until its TAO renews it, its certificates are not valid, and on the contract they are only suspended and revoked.',
+  'TAO ({1}) stratil akreditáciu: jeho kontrakt dobieha. Licencie TI {0} sa na ňom už len pozastavujú a odnímajú.':
+    'The TAO ({1}) lost its accreditation: its contract winds down. The licences of the TI {0} are only suspended and revoked there from now on.',
+  'TI {0} bola odňatá akreditácia v registri dôveryhodných vydavateľov: jej licencie neplatia, na kontrakte sa už len pozastavujú a odnímajú.':
+    'The TI {0} had its accreditation revoked in the Trusted Issuers Registry: its licences are not valid, and on the contract they are only suspended and revoked from now on.',
+  'Akreditácia TI {0} na kontrakte skončila: kým ju TAO nepredĺži, jej licencie neplatia a na kontrakte sa len pozastavujú a odnímajú.':
+    'The accreditation of the TI {0} on the contract ended: until its TAO renews it, its licences are not valid, and on the contract they are only suspended and revoked.',
   'Kľúču roly {0} TI {1} ({2}) končí platnosť v registri DID {3}. Potom stratí rolu.':
     'The key of role {0} of the TI {1} ({2}) expires in the DID Registry on {3}. It then loses its role.',
   'Je to posledný platný kľúč tejto roly.': 'It is the last live key of this role.',
@@ -1227,16 +1206,16 @@ export default {
     'The entry must be removed from that DID; sign with another key until then.',
   'Podpis kľúča {0} na návrhu #{1} TI {2} sa počíta v role {3}, hoci kľúč uvádzajú DID viacerých spolupodpisovateľov ({4}). Podpisujte kľúčom, ktorý uvádza len vaše DID.':
     'The signature of the key {0} on proposal #{1} of the TI {2} counts in role {3}, though the DIDs of several cosigners list the key ({4}). Sign with a key only your own DID lists.',
-  'Rozhodnutie ({0}) o certifikáte {1} čaká: jediné miesto na návrh drží na kontrakte návrh #{2}, ktorý otvoril kľúč {3} mimo back-office. Ak nemá čo rozhodovať, nechajte ho vetovať.':
-    'The decision ({0}) on the certificate {1} waits: the only proposal slot on the contract is held by proposal #{2}, which the key {3} opened outside the back-office. If it has nothing to decide, have it vetoed.',
+  'Rozhodnutie ({0}) o licencii {1} čaká: jediné miesto na návrh drží na kontrakte návrh #{2}, ktorý otvoril kľúč {3} mimo back-office. Ak nemá čo rozhodovať, nechajte ho vetovať.':
+    'The decision ({0}) on the licence {1} waits: the only proposal slot on the contract is held by proposal #{2}, which the key {3} opened outside the back-office. If it has nothing to decide, have it vetoed.',
   'Takéto pravidlo sa nedá splniť — prah je nižší než 2 (TI potrebuje aspoň dve roly), povinných rolí je viac než prah, rola nemá žiadny platný kľúč (ak mu počas časového zámku skončila platnosť v registri DID, obnovte ho a zmenu vykonajte znova), alebo časový zámok nenechá v platnosti návrhu aspoň deň na podpisy a vykonanie.':
     'Such a rule cannot be met — the threshold is below 2 (a TI needs at least two roles), more roles are required than the threshold, a role holds no live key (if one expired in the DID Registry during the timelock, renew it and execute the change again), or the timelock leaves the proposal less than a day to be signed and executed.',
   'Kľúč nemôže byť zároveň kľúčom TI a kľúčom spolupodpisovateľa. Uvádza ho DID spolupodpisovateľa, alebo má toto DID za správcu DID tejto TI; najprv treba záznam odtiaľ odstrániť.':
     "A key cannot be both a key of the TI and a key of a cosigner. The cosigner's DID lists it, or names this TI's DID as its controller; that entry must be removed there first.",
   'Bez tohto kľúča by sa niektoré pravidlo už nedalo splniť: počítajú sa len roly, ktorých kľúč register DID ešte uvádza. Ak počas časového zámku niektorému kľúču TI skončila platnosť, obnovte ho v DID dokumente a zmenu vykonajte znova — ostáva otvorená do konca svojej lehoty.':
     'Without this key some rule could no longer be met: only roles with a key the DID Registry still lists count. If a key of the TI expired during the timelock, renew it in the DID document and execute the change again — it stays open until its lifetime ends.',
-  'Akreditácia TI v registri dôveryhodných vydavateľov nie je platná alebo uplynula — TI nemôže zapisovať certifikáty, obnovovať ich, meniť pravidlá ani spolupodpisovateľov, kým ju TAO nepredĺži. Pozastaviť a odňať ich môže aj bez akreditácie.':
-    "The TI's accreditation in the Trusted Issuers Registry is not valid or has ended — certificates cannot be recorded or reinstated, and neither rules nor cosigners changed, until its TAO renews it. Without accreditation the TI can still suspend and revoke them.",
+  'Akreditácia TI v registri dôveryhodných vydavateľov nie je platná alebo uplynula — TI nemôže zapisovať licencie, obnovovať ich, meniť pravidlá ani spolupodpisovateľov, kým ju TAO nepredĺži. Pozastaviť a odňať ich môže aj bez akreditácie.':
+    "The TI's accreditation in the Trusted Issuers Registry is not valid or has ended — licences cannot be recorded or reinstated, and neither rules nor cosigners changed, until its TAO renews it. Without accreditation the TI can still suspend and revoke them.",
   'DID spolupodpisovateľa {0} (rola {1}) má za správcu DID {2}, takže ho ovláda aj kľúč {3}. Odstráňte správcu v registri DID: revokeController({0}, {2}), aj kľúčom TI.':
     "The DID of the cosigner {0} (role {1}) names {2} as its controller, so the key {3} controls it too. Remove the controller in the DID Registry: revokeController({0}, {2}), with the TI's key as well.",
   'DID spolupodpisovateľa {0} (rola {1}) uvádza kľúč {2}. Odstráňte ho z jeho DID dokumentu v registri DID: revokeVerificationMethod pre {0}, aj kľúčom TI.':
@@ -1265,8 +1244,8 @@ export default {
   'Kompromitovaný kľúč TI': 'A compromised key of the TI',
   'Bez akreditácie TI kvórum kľúč nevymení ani neodoberie. Odstráňte ho z DID dokumentu TI v registri DID: rolu tým stratí okamžite. Čo otvoril, môže potom uzavrieť ktorýkoľvek signatár.':
     "Without accreditation the quorum replaces and removes no key of the TI. Drop it from the TI's DID document in the DID Registry: it loses its role at once. What it opened can then be closed by any signer.",
-  'Najrýchlejšie ho odstavíte v registri DID: odstráňte ho z DID dokumentu TI a rolu stratí okamžite. Zároveň hneď navrhnite jeho odobratie alebo výmenu a požiadajte niektorú rolu s právom veta, aby zrušila návrhy, ktoré otvoril: kým rolu má, môže držať jediné miesto na návrh o certifikáte.':
-    "The quickest way to stop it is the DID Registry: drop it from the TI's DID document and it loses its role at once. Propose its removal or replacement at once as well, and ask a role with the veto to cancel the proposals it opened: while it holds its role it can keep a certificate's only proposal slot.",
+  'Najrýchlejšie ho odstavíte v registri DID: odstráňte ho z DID dokumentu TI a rolu stratí okamžite. Zároveň hneď navrhnite jeho odobratie alebo výmenu a požiadajte niektorú rolu s právom veta, aby zrušila návrhy, ktoré otvoril: kým rolu má, môže držať jediné miesto na návrh o licencii.':
+    "The quickest way to stop it is the DID Registry: drop it from the TI's DID document and it loses its role at once. Propose its removal or replacement at once as well, and ask a role with the veto to cancel the proposals it opened: while it holds its role it can keep a licence's only proposal slot.",
   'Nepoužívajte ho: je to kľúč TI {0}. V DID dokumente spolupodpisovateľa by podpisoval za TI, nie za neho.':
     "Do not use it: it is a key of the TI {0}. In a cosigner's DID document it would sign for the TI, not for the cosigner.",
   'Kľúč nepatrí žiadnej TI ({0}); do DID dokumentu ho možno pridať.':
@@ -1276,22 +1255,18 @@ export default {
   'Orgán dohľadu takto overí, že kľúč, ktorý chce pridať do svojho DID, si medzitým nezaregistrovala niektorá TI.':
     'The supervisory authority checks here that no TI has registered the key it is about to add to its DID.',
   'Overiť kľúč': 'Check the key',
-  'TI nie je akreditovaná, certifikát teraz obnoviť nemožno.':
-    'The TI is not accredited; the certificate cannot be reinstated now.',
+  'TI nie je akreditovaná, licenciu teraz obnoviť nemožno.':
+    'The TI is not accredited; the licence cannot be reinstated now.',
   '{0} · {1} — kľúče roly vypršali, nikto za ňu teraz nepodpíše':
     "{0} · {1} — the role's keys expired, nobody signs for it now",
   'Návrh bol schválený, no kvórum už nedrží: niektorý kľúč bol vymenený alebo ho register DID už neuvádza. Nový podpis kvórum obnoví a časový zámok beží odznova.':
     'The proposal was approved, but its quorum no longer holds: a key was replaced or the DID Registry no longer lists it. A new signature completes the quorum again, and the timelock starts over.',
-  'Tento kľúč uvádzajú DID viacerých spolupodpisovateľov: {0}. Podpíše v role {1}, nie v ostatných. Ak to nie je vaša rola, niekto uviedol váš kľúč vo svojom DID: podpíšte iným kľúčom, ktorý uvádza len vaše DID.':
-    'The DIDs of several cosigners list this key: {0}. It signs in role {1}, not in the others. If that is not your role, someone listed your key in their DID: sign with another key, one only your own DID lists.',
-  ' Pozor: podpis sa počíta v role {0}. Váš kľúč uvádzajú DID viacerých spolupodpisovateľov ({1}); podpisujte kľúčom, ktorý uvádza len vaše DID.':
-    ' Note: the signature counts in role {0}. The DIDs of several cosigners list your key ({1}); sign with a key only your own DID lists.',
   'Podpis je na chaine. Kvórum je dosiahnuté a zmena pravidiel platí.':
     'The signature is on chain. The quorum is reached and the rule change applies.',
   'Podpis je na chaine a kvórum je dosiahnuté. Zmena ešte neplatí: vykonať ju treba po {0}, dovtedy ju možno vetovať.':
     'The signature is on chain and the quorum is reached. The change does not apply yet: it must be executed after {0} and can be vetoed until then.',
-  'Certifikáty TI sa tu už len pozastavujú a odnímajú, cez kvórum, časový zámok a veto ako doteraz. Zapísať či obnoviť certifikát, zmeniť pravidlá, kľúče ani spolupodpisovateľov nemožno.':
-    "The TI's certificates are only suspended and revoked here, through the quorum, the timelock and the veto as before. Certificates cannot be recorded or reinstated, and rules, keys and cosigners cannot change.",
+  'Licencie TI sa tu už len pozastavujú a odnímajú, cez kvórum, časový zámok a veto ako doteraz. Zapísať či obnoviť licenciu, zmeniť pravidlá, kľúče ani spolupodpisovateľov nemožno.':
+    "The TI's licences are only suspended and revoked here, through the quorum, the timelock and the veto as before. Licences cannot be recorded or reinstated, and rules, keys and cosigners cannot change.",
   'TAO tejto TI stratil akreditáciu, takže jeho kontrakt dobieha: platí to pre všetky jeho TI.':
     "This TI's TAO lost its accreditation, so its contract winds down: that goes for all its TIs.",
   'TI bola odňatá akreditácia v registri dôveryhodných vydavateľov.':
@@ -1309,7 +1284,7 @@ export default {
   'Register DID už neuvádza tieto kľúče TI, takže nemajú rolu: {0}. Odobratie takého kľúča nič nemení na pravidlách a kontrakt ho neodmietne.':
     'The DID Registry no longer lists these keys of the TI, so they hold no role: {0}. Removing such a key changes nothing in the rules, and the contract does not refuse it.',
   'Pripraviť odobratie {0}': 'Prepare the removal of {0}',
-  'Kontrakt drží pre certifikát vždy len jeden návrh a tento otvoril niekto mimo back-office. Rozhodnutie sa na chain dostane, keď sa tamten vykoná, vetuje alebo vyprší; ak ho otvoril kompromitovaný kľúč, požiadajte rolu s právom veta, aby ho zrušila.':
-    'The contract keeps one proposal per certificate, and this one was opened outside the back-office. The decision reaches the chain once the other is executed, vetoed or expires; if a compromised key opened it, ask a role with the veto to cancel it.',
+  'Kontrakt drží pre licenciu vždy len jeden návrh a tento otvoril niekto mimo back-office. Rozhodnutie sa na chain dostane, keď sa tamten vykoná, vetuje alebo vyprší; ak ho otvoril kompromitovaný kľúč, požiadajte rolu s právom veta, aby ho zrušila.':
+    'The contract keeps one proposal per licence, and this one was opened outside the back-office. The decision reaches the chain once the other is executed, vetoed or expires; if a compromised key opened it, ask a role with the veto to cancel it.',
   'blokuje ho iný návrh na chaine #{0}': 'blocked by another on-chain proposal, #{0}',
 };

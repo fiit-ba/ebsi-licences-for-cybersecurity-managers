@@ -79,7 +79,7 @@ const defaultStyles = {
   `,
   // ---  ---
   // The way to the verifier: a button as large as the one above it, since
-  // verifying a certificate is as much what the app is for as keeping one.
+  // verifying a licence is as much what the app is for as keeping one.
   // Outlined, because on this screen registering is still the main path.
   Or: styled.View`
     flex-direction: row;

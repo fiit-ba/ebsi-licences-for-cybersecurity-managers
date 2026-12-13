@@ -139,10 +139,7 @@ test("a schema extending EBSI's Verifiable Attestation is validated with it, rea
     ['licence', licence],
     [ebsiSchemaIds.attestationHex, base],
     [ledgerStatusEntrySchemaId, registrySchemaFiles.licenceStatusEntry],
-    [
-      ebsiSchemaIds.issuanceCertificate,
-      registrySchemaFiles.ebsi[ebsiSchemaIds.issuanceCertificate],
-    ],
+    [ebsiSchemaIds.issuanceTerms, registrySchemaFiles.ebsi[ebsiSchemaIds.issuanceTerms]],
   ]);
   const requested: string[] = [];
   const registry = trustedSchemaRegistry('https://tsr.example/v1/schemas-registry', async (url) => {
@@ -165,7 +162,7 @@ test("a schema extending EBSI's Verifiable Attestation is validated with it, rea
     'licence',
     ebsiSchemaIds.attestationHex,
     ledgerStatusEntrySchemaId,
-    ebsiSchemaIds.issuanceCertificate,
+    ebsiSchemaIds.issuanceTerms,
   ]);
   // The base requires `issued`.
   const { issued: _issued, ...withoutIssued } = example;

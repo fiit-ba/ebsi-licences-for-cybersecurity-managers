@@ -801,7 +801,7 @@ the interface from there rather than restating the contracts by hand.
 
 In the Professional License Registry repository, where this package sits next
 to the back-office, the script also writes the back-office's copies: the
-console's `back-office/web/src/blockchain/certificateGovernanceContract.ts`,
+console's `back-office/web/src/blockchain/licenceGovernanceContract.ts`,
 and the server's `back-office/shared/governance-contract.ts`
 (`GOVERNANCE_ABI`, `REGISTRY_ABI`) with its JSON twin. On its own, the
 package has only `abi/`.
@@ -901,16 +901,19 @@ back-office's KMS, which the TI lists as capabilityInvocation keys of its own DI
 back-office signs only the exact call recorded beforehand: this contract, that
 function with those arguments, this chain, no value, and only once
 (`back-office/server/keys/ledger-signing.ts`).
-Role C belongs to the supervisory authority: any valid key of its DID signs, from
-its own wallet; no part of this stack holds one (component 10.2). The TAO sets each
+Role C belongs to the supervisory authority: any valid key of its DID signs. When
+that DID is a TAO's or the RootTAO's of the installation, the console votes in role C
+with that organization's ledger key; otherwise the authority signs with its own key,
+outside this stack (component 10.2). The TAO sets each
 TI up with `addTi`, with any key the DID Registry lists for its DID; neither contract
 has an owner once the two are linked.
 
 Collection records a certificate on the registry
 (`back-office/server/issuance/governance-ledger.ts`); status decisions travel
 as proposals (`back-office/server/lifecycle/governance.ts`);
-the console reads the contract directly and votes through the back-office or a
-signer's wallet.
+the console reads the contract directly and votes through the back-office (EBSI's
+Ledger API takes a transaction only with an access token for its sender, which a
+browser wallet cannot attach).
 
 Enable it by pointing the back-office at the first deployment and at EBSI's Proxy
 Factory, through which it deploys every further TAO's pair from the same templates
@@ -955,16 +958,18 @@ start.
 
 ### What the body's keys will sign
 
-The contract lets its quorum change any rule. The back-office signs a rule
-change with the certification body's keys only under a narrower policy: it may
-make the rules stricter on its own, but loosening them needs the supervisory
-authority to have signed first.
-`POST registry/governance/admin/check` answers in advance.
+The contract lets its quorum change any rule. A TI manages its rules and its own
+keys itself: the back-office signs a rule change with the certification body's
+keys within its configured bounds (thresholds, timelocks, proposal lifetimes),
+stricter or looser, with no cosigner's signature asked first. The contract's
+quorum and veto still apply. `POST registry/governance/admin/check` answers in
+advance.
 
 [`scripts/SupervisorAdmin.s.sol`](scripts/SupervisorAdmin.s.sol) acts as the
 supervisory authority in the pilot, with the development key that holds role C
-(or `SUPERVISOR_KEY`). In production, the supervisory authority signs from its
-own wallet.
+(or `SUPERVISOR_KEY`). In production, a supervisory authority outside the
+installation signs with its own key; one whose DID is a TAO's or the RootTAO's of the
+installation signs from the console.
 
 ```bash
 GOVERNANCE=0x… TI_DID=did:ebsi:… ACTION=set_policy KIND=revoke THRESHOLD=2 REQUIRED=C VETO=A,B,C TIMELOCK=86400 \

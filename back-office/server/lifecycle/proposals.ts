@@ -4,7 +4,7 @@ import { openReason, storeReason } from './reason-storage.ts';
 import { anchorDecision } from '../audit/decisions.ts';
 import type { Protection } from '../issuance/protection.ts';
 import {
-  certificateOrganizations,
+  licenceOrganizations,
   lockStatusManager,
   lifecycleStanding,
   statusManagerAccess,
@@ -16,14 +16,14 @@ import type { Pool, PoolClient } from 'pg';
 import { transaction } from '../adapters/transaction.ts';
 import { IssuanceError } from '../issuance/claims.ts';
 import { reasonCommitment } from '../issuance/protection.ts';
-import { statusReasons as reasons, maxReasonCharacters } from '../../shared/certificate-status.ts';
+import { statusReasons as reasons, maxReasonCharacters } from '../../shared/licence-status.ts';
 import { trimIdentityField } from '../identity/input-text.ts';
 
-/** Supported certificate-status transition selected from the shared reason catalog. */
+/** Supported licence-status transition selected from the shared reason catalog. */
 type Action = keyof typeof reasons;
 
 /**
- * List lifecycle actions allowed from committed certificate state.
+ * List lifecycle actions allowed from committed licence state.
  *
  * @param standing - Committed active, suspended or terminal state.
  * @returns Allowed action names; unknown and terminal states return an empty list.
@@ -126,7 +126,7 @@ export function postgresStatusProposals(
         await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
         const available = `
           FROM licence_status_proposals p
-          JOIN registered_licences c ON c.id = p.licence_id ${certificateOrganizations}
+          JOIN registered_licences c ON c.id = p.licence_id ${licenceOrganizations}
           WHERE p.applied_at IS NULL AND p.closed_at IS NULL AND p.decision IS DISTINCT FROM 'rejected'
             AND ($2::uuid IS NULL OR p.id = $2)
             AND ((${statusManagerAccess}) OR EXISTS (
@@ -143,7 +143,7 @@ export function postgresStatusProposals(
         const { rows: results } = await client.query(
           `
           SELECT p.id AS proposal_id, c.credential_id, c.licence_number AS reference,
-            c.id AS claims_certificate_id,c.private_data AS claims_private_data,
+            c.id AS claims_licence_id,c.private_data AS claims_private_data,
             p.action, p.reason_code, p.reason_note, p.reason_salt, p.reason_hash,
             (SELECT username FROM operator_accounts WHERE id = p.proposed_by) AS proposed_by,
             p.proposed_at, COALESCE(p.decision = 'approved', false) AS approved,
@@ -163,10 +163,10 @@ export function postgresStatusProposals(
           results: await Promise.all(
             results.map(async (row) => {
               const privateReason = await openReason(row, options.protection);
-              const { reason_salt, claims_certificate_id, claims_private_data, ...result } = row;
+              const { reason_salt, claims_licence_id, claims_private_data, ...result } = row;
               const reference = options.protection
-                ? ((await options.protection.open(claims_certificate_id, claims_private_data))
-                    .claims.licenceNumber ?? '')
+                ? ((await options.protection.open(claims_licence_id, claims_private_data)).claims
+                    .licenceNumber ?? '')
                 : result.reference;
               return {
                 ...result,
@@ -301,50 +301,48 @@ export function postgresStatusProposals(
           'SELECT issuer_id FROM registered_licences WHERE credential_id = $1 OR registered_id = $1',
           [credentialId],
         );
-        if (!target) throw lifecycleRefusal(404, { detail: 'Unknown certificate' });
+        if (!target) throw lifecycleRefusal(404, { detail: 'Unknown licence' });
         await lockStatusManager(client, actor, target.issuer_id);
-        // Read pending emergencies after acquiring the certificate lock. A
+        // Read pending emergencies after acquiring the licence lock. A
         // single locking query could retain its pre-wait MVCC snapshot.
         await client.query(
           'SELECT id FROM registered_licences WHERE credential_id = $1 OR registered_id = $1 FOR UPDATE',
           [credentialId],
         );
         const {
-          rows: [certificate],
+          rows: [licence],
         } = await client.query(
           `
           SELECT c.id, c.credential_id, ${standing} AS state, ${statusManagerAccess} AS can_manage,
             COALESCE(LEAST(ti.revoked_at, tao.revoked_at, root.revoked_at) <= statement_timestamp(), false) AS issuer_revoked,
             COALESCE(ti.accredited_until <= statement_timestamp(), false) AS accreditation_ended,
             token.redeemed_at IS NOT NULL AS collected
-          FROM registered_licences c ${certificateOrganizations}
+          FROM registered_licences c ${licenceOrganizations}
           LEFT JOIN credential_tokens token ON token.licence_id = c.id
           WHERE (c.credential_id = $2 OR c.registered_id = $2)
         `,
           [actor, credentialId],
         );
-        if (!certificate) throw lifecycleRefusal(404, { detail: 'Unknown certificate' });
-        if (!certificate.can_manage)
-          fail(403, 'NotYours', 'This operator cannot change the certificate.');
-        if (!statusActions(certificate.state).includes(selected))
+        if (!licence) throw lifecycleRefusal(404, { detail: 'Unknown licence' });
+        if (!licence.can_manage) fail(403, 'NotYours', 'This operator cannot change the licence.');
+        if (!statusActions(licence.state).includes(selected))
           throw lifecycleRefusal(409, {
-            detail:
-              "Action '" + selected + "' is not allowed from state '" + certificate.state + "'.",
+            detail: "Action '" + selected + "' is not allowed from state '" + licence.state + "'.",
           });
-        if (selected === 'reinstate' && certificate.issuer_revoked)
+        if (selected === 'reinstate' && licence.issuer_revoked)
           throw lifecycleRefusal(409, {
             detail:
-              'The certification body that issued certificate ' +
-              certificate.credential_id +
+              'The certification body that issued licence ' +
+              licence.credential_id +
               ' was revoked; it cannot be reinstated.',
           });
         // A TI without accreditation lowers trust, never raises it: past the end of its
         // accreditation the contract refuses its reinstatements (`TiNotActive`).
-        if (selected === 'reinstate' && certificate.accreditation_ended)
+        if (selected === 'reinstate' && licence.accreditation_ended)
           throw lifecycleRefusal(409, {
             detail:
-              'The accreditation of the certification body that issued certificate ' +
-              certificate.credential_id +
+              'The accreditation of the certification body that issued licence ' +
+              licence.credential_id +
               ' has ended; it cannot be reinstated until the accreditation is renewed.',
           });
 
@@ -360,32 +358,32 @@ export function postgresStatusProposals(
           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT DO NOTHING RETURNING id
         `,
           [
-            certificate.id,
+            licence.id,
             selected,
-            certificate.state,
+            licence.state,
             reason,
             storedReason.reason_note,
             storedReason.reason_salt,
             hash,
             actor,
-            // The certificate registry records a certificate only once it is collected, and
+            // The licence registry records a licence only once it is collected, and
             // a proposal names a record: before collection a decision is local, and the
             // record carries its outcome when it is made.
-            governanceEnabled && certificate.collected,
+            governanceEnabled && licence.collected,
           ],
         );
         if (!proposal)
           throw lifecycleRefusal(409, {
-            detail: 'Certificate ' + certificate.credential_id + ' already has an open proposal.',
+            detail: 'Licence ' + licence.credential_id + ' already has an open proposal.',
           });
         await appendAudit(client, {
           event: 'status.change_proposed',
           actor,
-          credentialId: certificate.credential_id,
+          credentialId: licence.credential_id,
           proposalId: proposal.id,
           detail: {
             action: selected,
-            from_state: certificate.state,
+            from_state: licence.state,
             reason_code: reason,
             emergency: false,
             reason_hash: hash.toString('hex'),
@@ -399,7 +397,7 @@ export function postgresStatusProposals(
         return {
           proposal_id: proposal.id,
           action: selected,
-          state: certificate.state,
+          state: licence.state,
           awaiting: 'second approver',
         };
       });
@@ -455,7 +453,7 @@ export function postgresStatusProposals(
             c.ledger_registered_at IS NOT NULL AS recorded,
             COALESCE(LEAST(ti.revoked_at, tao.revoked_at, root.revoked_at) <= statement_timestamp(), false) AS issuer_revoked
           FROM licence_status_proposals p
-          JOIN registered_licences c ON c.id = p.licence_id ${certificateOrganizations}
+          JOIN registered_licences c ON c.id = p.licence_id ${licenceOrganizations}
           WHERE p.id = $2 FOR UPDATE OF p
         `,
           [actor, proposalId],
@@ -497,7 +495,7 @@ export function postgresStatusProposals(
             fail(
               409,
               'InvalidTransition',
-              'The confirmed certificate state changed or is unavailable.',
+              'The confirmed licence state changed or is unavailable.',
             );
           }
         }
@@ -559,11 +557,11 @@ export function postgresStatusProposals(
           ).rows[0];
           await anchorDecision(client, options.protection, {
             kind: 'status_change',
-            certificate: proposal.licence_id,
+            licence: proposal.licence_id,
             credentialId: proposal.credential_id,
             proposal: proposalId,
             decision: {
-              certificate: proposal.licence_id,
+              licence: proposal.licence_id,
               credential_id: proposal.credential_id,
               proposal: proposalId,
               action: proposal.action,

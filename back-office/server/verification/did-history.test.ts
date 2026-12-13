@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { test } from 'node:test';
 import { didRegistry } from '../ebsi/did-registry.ts';
-import { certificateFinalizer } from '../issuance/finalizer.ts';
+import { licenceFinalizer } from '../issuance/finalizer.ts';
 import { credentialHash, issuanceProtection } from '../issuance/protection.ts';
 import { credentialVerifier } from './credential.ts';
 
@@ -67,9 +67,25 @@ test('DID resolution pins origin, instance, issuance time, relationship and exac
     fetchRegistry: async () => new Response('x'.repeat(256 * 1024 + 1)),
   });
   await assert.rejects(large.document(did), /too large/);
+  // EBSI's registry refuses a DID it could never hold with 400 ("Unsupported version"): an
+  // unknown DID, not an outage; a 5xx is one.
+  for (const [status, unavailable] of [
+    [400, false],
+    [404, false],
+    [503, true],
+  ] as const) {
+    const answering = didRegistry({
+      identifiersUrl: 'https://example.test/identifiers',
+      fetchRegistry: async () => new Response('{}', { status }),
+    });
+    await assert.rejects(
+      answering.document(did),
+      (error: { unavailable?: boolean }) => error.unavailable === unavailable,
+    );
+  }
 });
 
-test('a signed certificate remains verifiable after its key disappears from the current DID document', async () => {
+test('a signed licence remains verifiable after its key disappears from the current DID document', async () => {
   const did = 'did:ebsi:zPastCert';
   const kid = did + '#old';
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
@@ -108,7 +124,7 @@ test('a signed certificate remains verifiable after its key disappears from the 
       };
     },
   };
-  const finalize = certificateFinalizer({
+  const finalize = licenceFinalizer({
     now: () => issued,
     ledger,
     protection: issuanceProtection(Buffer.alloc(32, 1)),
@@ -121,9 +137,9 @@ test('a signed certificate remains verifiable after its key disappears from the 
     accreditationAddress: () => 'https://registry.example/accreditation',
   });
   const token = await finalize({
-    certificate: {
+    licence: {
       id: 'abc',
-      credential_id: 'urn:uuid:certificate',
+      credential_id: 'urn:uuid:licence',
       issuer_id: 'organization',
       issuer_did: did,
       licence_number: 'HISTORY-1',
@@ -138,7 +154,7 @@ test('a signed certificate remains verifiable after its key disappears from the 
     subject: 'did:key:zHolder',
   });
   const issuedPayload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
-  // The record the certificate registry keeps once the credential is collected.
+  // The record the licence registry keeps once the credential is collected.
   await ledger.ensureRegistered({
     issuer: did,
     credentialHash: '0x' + credentialHash(token).toString('hex'),
@@ -158,7 +174,7 @@ test('a signed certificate remains verifiable after its key disappears from the 
         now: new Date('2026-11-03T10:00:00Z'),
       })
     ).credentialId,
-    'urn:uuid:certificate',
+    'urn:uuid:licence',
   );
   assert.equal(historicalRead, true);
   await assert.rejects(dids.key(did, kid, 'assertionMethod'), /relationship/);

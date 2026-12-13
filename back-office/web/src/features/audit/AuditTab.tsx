@@ -23,8 +23,8 @@ import { formatDateTime, t } from '../../shared/i18n/index.ts';
  * The auditor's view (components 1, 9, 10.7).
  *
  * The append-only log with whether its hash chain is intact; for one
- * certificate, its decisions as anchored in the EBSI Timestamp API and read
- * back; and what its record key on the certificate registry is computed from,
+ * licence, its decisions as anchored in the EBSI Timestamp API and read
+ * back; and what its record key on the licence registry is computed from,
  * checked in the registry itself. Handing out the collected credential's id is
  * recorded in the log - it is what links a holder to an on-chain proposal,
  * which is the audit's point and the reason nobody else sees it.
@@ -40,7 +40,7 @@ export default function AuditTab(options) {
 
   /**
    * Load the current journal filter and expose its existing loading or failure state.
-   * @param filter - Existing optional certificate filter for the journal.
+   * @param filter - Existing optional licence filter for the journal.
    * @returns No return value; the existing operation updates its owned state or storage.
    */
   async function load(filter = '') {
@@ -60,7 +60,7 @@ export default function AuditTab(options) {
     <>
       <Panel
         hint={t(
-          'Záznamy sa nedajú upraviť ani zmazať a sú zreťazené hashmi, takže zásah priamo v databáze je zistiteľný (komponent 1).',
+          'Záznamy sa nedajú upraviť ani zmazať a sú zreťazené hashmi, takže zásah priamo v databáze je zistiteľný.',
         )}
         title={t('Auditný záznam')}
       >
@@ -107,7 +107,7 @@ export default function AuditTab(options) {
         )}
       </Panel>
 
-      <CertificateAudit contract={contract} />
+      <LicenceAudit contract={contract} />
       {contract && <ReasonAudit contract={contract} />}
     </>
   );
@@ -159,7 +159,7 @@ function ReasonAudit(options) {
   return (
     <Panel
       hint={t(
-        'Na chaine je dôvod návrhu len ako solený commitment. Audítor získa z back-office kategóriu, poznámku a soľ a kontrakt z nich commitment prepočíta (design decisions D22).',
+        'Na chaine je dôvod návrhu len ako solený commitment. Audítor získa z back-office kategóriu, poznámku a soľ a kontrakt z nich commitment prepočíta.',
       )}
       title={t('Dôvod návrhu')}
     >
@@ -219,11 +219,11 @@ function ReasonAudit(options) {
 }
 
 /**
- * Render certificate timestamp evidence and explicitly requested commitment disclosure.
+ * Render licence timestamp evidence and explicitly requested commitment disclosure.
  * @param options - Existing component inputs: {contract}.
  * @returns The rendered React content.
  */
-function CertificateAudit(options) {
+function LicenceAudit(options) {
   const { contract } = options;
 
   const [credentialId, setCredentialId] = useState('');
@@ -236,7 +236,7 @@ function CertificateAudit(options) {
   const [disclosing, setDisclosing] = useState(false);
 
   /**
-   * Load the selected certificate timestamp evidence from the current backend.
+   * Load the selected licence timestamp evidence from the current backend.
    * @returns No return value; the existing operation updates its owned state or storage.
    */
   async function loadAnchors() {
@@ -250,7 +250,7 @@ function CertificateAudit(options) {
   }
 
   /**
-   * Request what the certificate's record key is computed from, after explicit confirmation.
+   * Request what the licence's record key is computed from, after explicit confirmation.
    * @returns No return value; the existing operation updates its owned state or storage.
    */
   async function disclose() {
@@ -268,7 +268,7 @@ function CertificateAudit(options) {
   }
 
   /**
-   * Verify that a proposal names the disclosed certificate's record, with the configured reader.
+   * Verify that a proposal names the disclosed licence's record, with the configured reader.
    * @returns No return value; the existing operation updates its owned state or storage.
    */
   async function verifyOnChain() {
@@ -276,7 +276,7 @@ function CertificateAudit(options) {
     try {
       const result = await verifyRecordKey(contract, Number(proposalId), {
         issuerDid: preimage.issuer_did,
-        certificateId: preimage.licence_id,
+        licenceId: preimage.licence_id,
       });
       setCheck({ state: 'done', ...result });
     } catch (e) {
@@ -287,9 +287,9 @@ function CertificateAudit(options) {
   return (
     <Panel
       hint={t(
-        'Rozhodnutia ukotvené v EBSI Timestamp API (komponent 9) a overenie, že návrh v kontrakte riadenia patrí k tomuto certifikátu (komponent 10.7).',
+        'Rozhodnutia ukotvené v EBSI Timestamp API a overenie, že návrh v kontrakte riadenia patrí k tejto licencii.',
       )}
-      title={t('Audit certifikátu')}
+      title={t('Audit licencie')}
     >
       <div className="grid">
         <Field id="au-cid" label="credential_id">
@@ -340,10 +340,10 @@ function CertificateAudit(options) {
       )}
 
       <section className="audit-section">
-        <h2>{t('Kľúč záznamu v registri certifikátov')}</h2>
+        <h2>{t('Kľúč záznamu v registri licencií')}</h2>
         <p className="footnote">
           {t(
-            'Certifikát má jeden záznam a jeden kľúč pre všetky návrhy — pozastavenie, odňatie aj obnovenie — z TI, ktorá ho vydala, a identifikátora vyzdvihnutej licencie.',
+            'Licencia má jeden záznam a jeden kľúč pre všetky návrhy — pozastavenie, odňatie aj obnovenie — z TI, ktorá ju vydala, a z identifikátora vyzdvihnutej licencie.',
           )}
         </p>
         <FormActions>
@@ -362,7 +362,7 @@ function CertificateAudit(options) {
               <dd>{preimage.issuer_did}</dd>
               <dt>licenceNumber</dt>
               <dd>{preimage.licence_number}</dd>
-              <dt>certificateId</dt>
+              <dt>licenceId</dt>
               <dd>{preimage.licence_id ?? t('— licencia ešte nebola vyzdvihnutá')}</dd>
               <dt>statusKey</dt>
               <dd className="mono">{preimage.status_key ?? '—'}</dd>
@@ -383,7 +383,7 @@ function CertificateAudit(options) {
             {check?.state === 'done' && (
               <Notice tone={check.matches ? 'ok' : 'err'}>
                 {check.matches
-                  ? t('Zhoda — návrh na chaine patrí k tomuto certifikátu.')
+                  ? t('Zhoda — návrh na chaine patrí k tejto licencii.')
                   : t('Nezhoda — návrh na chaine sa týka iného záznamu.')}
               </Notice>
             )}
@@ -392,7 +392,7 @@ function CertificateAudit(options) {
         )}
         <p className="footnote">
           {t(
-            'Kľúč vypočíta register certifikátov, teda rovnaká cesta, akú by použil nezávislý audítor. Každé sprístupnenie je v audit logu ako',
+            'Kľúč vypočíta register licencií, teda rovnaká cesta, akú by použil nezávislý audítor. Každé sprístupnenie je v audit logu ako',
           )}{' '}
           <code>audit.preimage_disclosed</code>.
         </p>
@@ -408,7 +408,7 @@ function CertificateAudit(options) {
       >
         <p>
           {t(
-            'Kto pozná DID vydavateľa a identifikátor licencie, dokáže spojiť návrh na chaine s týmto certifikátom.',
+            'Kto pozná DID vydavateľa a identifikátor licencie, dokáže spojiť návrh na chaine s touto licenciou.',
           )}
         </p>
         <p className="muted">{t('Sprístupnenie sa zaznamená do audit logu.')}</p>

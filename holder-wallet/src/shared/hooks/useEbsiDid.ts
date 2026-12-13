@@ -1,7 +1,7 @@
 // The wallet's EBSI DID, created by the button that leads on.
-// Certificates are issued to this DID, so the wallet needs it before anything
+// Licences are issued to this DID, so the wallet needs it before anything
 // else. It used to be made on a screen of its own (NetworkAuth), which showed
-// for a moment and moved on to the certificates: the DID is derived on the
+// for a moment and moved on to the licences: the DID is derived on the
 // device from the key the security phrase secures (infrastructure/identity/ebsi/createDid.ts),
 // with nothing to choose and nothing to wait for. The setup flow, the sign-in
 // and the DID list now create it where the holder already is.
