@@ -8,10 +8,12 @@
 
 # Local environment files may contain credentials and machine-specific URLs.
 # Ignore every populated dotenv variant first. The leading `!` in the final
-# rule is Git's explicit UNIGNORE syntax: `.env.example` templates stay tracked.
+# rule is Git's explicit UNIGNORE syntax: `.env.example` templates stay tracked, and so
+# does the Wallet's public default configuration, `holder-wallet/.env.pilot`.
 **/.env
 **/.env.*
 !**/.env.example
+!holder-wallet/.env.pilot
 
 # macOS directory metadata, at any depth.
 .DS_Store

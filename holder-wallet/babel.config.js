@@ -1,11 +1,14 @@
+const fs = require('fs')
 const path = require('path')
 // Uses Expo 57's Babel preset and selects a platform-compatible jose entry point.
 module.exports = function (api) {
   api.cache(true)
-  const joseEntry =
-    process.env.NODE_ENV === 'test'
-      ? 'node_modules/jose/dist/node/cjs/index.js'
-      : 'node_modules/jose/dist/browser/index.js'
+  const test = process.env.NODE_ENV === 'test'
+  const joseEntry = test ? 'node_modules/jose/dist/node/cjs/index.js' : 'node_modules/jose/dist/browser/index.js'
+  // The build-time settings: holder-wallet/.env when there is one; otherwise, outside tests,
+  // the pilot installation's (.env.pilot), so a fresh checkout builds a Wallet that works
+  // with https://atest.blockfinlab.xyz. Tests keep reading .env alone.
+  const envFile = test || fs.existsSync(path.resolve('.env')) ? '.env' : '.env.pilot'
 
   return {
     presets: ['babel-preset-expo'],
@@ -14,7 +17,7 @@ module.exports = function (api) {
         'module:react-native-dotenv',
         {
           moduleName: '@env',
-          path: '.env',
+          path: envFile,
           blacklist: null,
           whitelist: null,
           safe: false,
