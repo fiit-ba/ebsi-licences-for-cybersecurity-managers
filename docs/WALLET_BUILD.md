@@ -34,6 +34,14 @@ cd ..
 
 ## Configure the target environment
 
+Without a `holder-wallet/.env`, the build uses `holder-wallet/.env.pilot`: the pilot
+installation on EBSI's pilot network, whose back office is
+<https://atest.blockfinlab.xyz> (licence verification at
+<https://atest.blockfinlab.xyz/verify>). Such a Wallet works with that installation
+as it is, from any network. Tests never read `.env.pilot`. To build for another
+installation, such as the development stack, create a `.env`; it replaces
+`.env.pilot` as a whole.
+
 Create the Wallet environment file:
 
 ```sh

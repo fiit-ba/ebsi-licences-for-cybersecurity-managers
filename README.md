@@ -68,6 +68,13 @@ environment.
   it on every screen. Its identity comes from a recovery phrase and its encrypted
   backup can be restored on another phone.
 
+## Pilot installation
+
+An installation runs on EBSI's pilot network at <https://atest.blockfinlab.xyz>; its
+verification page is <https://atest.blockfinlab.xyz/verify>. A Wallet built without
+a `holder-wallet/.env` uses it by default (`holder-wallet/.env.pilot`, see
+[docs/WALLET_BUILD.md](docs/WALLET_BUILD.md)).
+
 ## Quick start
 
 Install Node.js 24, Docker with Compose, Yarn 1.22, `jq` and
