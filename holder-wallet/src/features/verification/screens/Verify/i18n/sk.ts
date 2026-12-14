@@ -46,6 +46,8 @@ const localeSK = {
   OFFLINE_INVALID_QR: 'Tento QR kód nie je pozvánka na preukázanie licencie.',
   OFFLINE_MISSING_FIELDS: 'Chýbajú povinné údaje: {{fields}}',
   OFFLINE_SCAN_AGAIN: 'Naskenovať ďalší QR kód',
+  OFFLINE_CHOOSE: 'Akú licenciu chcete od držiteľa overiť?',
+  OFFLINE_RETIRED: 'Už sa nevydáva',
 
   // The answer
   LICENCE_N: 'Licencia {{n}} z {{count}}',

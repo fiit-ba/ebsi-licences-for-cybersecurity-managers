@@ -422,8 +422,9 @@ export const verifyPresentation = async (
     challenge,
     domain,
     fields,
+    types: asked = [],
     now = Date.now(),
-  }: { challenge: string; domain: string; fields: FieldSelection; now?: number },
+  }: { challenge: string; domain: string; fields: FieldSelection; types?: string[]; now?: number },
 ): Promise<OfflineVerification> => {
   const checks: Checks = {
     presentation_valid: null,
@@ -502,6 +503,9 @@ export const verifyPresentation = async (
     .filter(Boolean)
   evidence.schemas = schemaIds
   const missingFields = fields.mandatory.filter((name) => !(name in attributes))
+  // The licence the holder chose is of the type asked for, not another one it holds.
+  const ofAskedType = asked.every((type) => types.includes(type))
+  if (!ofAskedType) evidence.reason = `The licence presented is not of the type asked for (${asked.join(', ')})`
 
   // The presentation: the holder's did:key signed it, for this exchange.
   const nowSeconds = now / 1000
@@ -524,7 +528,8 @@ export const verifyPresentation = async (
     (typeof vpPayload.exp !== 'number' || vpPayload.exp > nowSeconds - CLOCK_SKEW_SECONDS)
   const forThisExchange = vpPayload.nonce === challenge && audiences.includes(domain) && fresh
   const oneHolder = (vpPayload.sub ?? holder) === holder && (vpPayload.vp?.holder ?? holder) === holder
-  checks.presentation_valid = presentationSigned && forThisExchange && oneHolder && missingFields.length === 0
+  checks.presentation_valid =
+    presentationSigned && forThisExchange && oneHolder && ofAskedType && missingFields.length === 0
   // The licence is the presenter's: bound to the DID that signed.
   checks.holder_bound = presentationSigned && oneHolder && subject === holder
 

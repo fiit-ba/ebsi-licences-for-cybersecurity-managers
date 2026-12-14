@@ -102,11 +102,12 @@ function misplacedText(kind) {
  * of it, or pasted; a code meant for the holder's wallet instead is named. The
  * service reaches the phone on its Wi-Fi, or through the back-office relay. The
  * outcome is the same as for any presentation.
- * @param options - Existing component inputs: {children, onStart, onResult}.
+ * @param options - Existing component inputs: {children, onStart, onResult, type}; type is the
+ *   licence type to ask the holder for, the console's default type when omitted.
  * @returns The rendered React content.
  */
 export default function ScanHolder(options) {
-  const { children, onStart, onResult } = options;
+  const { children, onStart, onResult, type } = options;
 
   const [text, setText] = useState('');
   const [phase, setPhase] = useState('idle');
@@ -157,7 +158,7 @@ export default function ScanHolder(options) {
     onStart?.();
     let state;
     try {
-      ({ state } = await presentationExchange(invitation.trim()));
+      ({ state } = await presentationExchange(invitation.trim(), type));
     } catch (e) {
       if (live()) {
         setError(e.message);

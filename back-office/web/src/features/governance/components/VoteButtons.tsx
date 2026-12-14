@@ -13,11 +13,12 @@ import { OPEN, quorumHolds, same, when } from '../governanceFormat.ts';
  * A role signs a ballot once (`RoleAlreadySigned`): a key whose role already has a signature that
  * counts is not offered the signature, whichever key of the role gave it. An approved one whose
  * quorum no longer holds is offered for signature again. `stopped` says why it cannot go on at all
- * for now (the TI is not accredited): then it can only be vetoed. A cosigner's role (C, the
- * supervisory authority's) signs and vetoes here; the TI's keys execute and close. `cosignerSigns`
- * says whether a cosigner is offered the signature: on a rule change always, on a decision about a
- * licence where its rule requires the cosigner's role, or to restore an approval's lost quorum.
- * @param options - Existing component inputs: {p, policy, voter, voterRole, canAct, isSigner, busy, onVote, signBlocked = '', vetoBlocked = '', stopped = '', cosignerSigns = true}.
+ * for now (the TI is not accredited): then it can only be vetoed. A cosigner's role (C, held by
+ * another organization's DID) signs and vetoes a decision about a licence; the TI's keys execute
+ * and close. `cosignerSigns` says whether a cosigner is offered the signature: where the decision's
+ * rule requires the cosigner's role, or to restore an approval's lost quorum. `vetoOnly` leaves a
+ * cosigner only the veto, as on a change of the TI's rules or keys: those are the TI's own.
+ * @param options - Existing component inputs: {p, policy, voter, voterRole, canAct, isSigner, busy, onVote, signBlocked = '', vetoBlocked = '', stopped = '', cosignerSigns = true, vetoOnly = false}.
  * @returns The rendered React content.
  */
 export default function VoteButtons(options) {
@@ -34,6 +35,7 @@ export default function VoteButtons(options) {
     vetoBlocked = '',
     stopped = '',
     cosignerSigns = true,
+    vetoOnly = false,
   } = options;
   const cosigner = Boolean(voterRole) && voterRole !== 'A' && voterRole !== 'B';
 
@@ -45,7 +47,8 @@ export default function VoteButtons(options) {
   const lost = p.state === 'APPROVED' && !quorumHolds(p, policy);
   const buttons = [];
 
-  if ((p.state === 'PROPOSED' || lost) && (!cosigner || cosignerSigns || lost)) {
+  const signOffered = !cosigner || (!vetoOnly && (cosignerSigns || lost));
+  if ((p.state === 'PROPOSED' || lost) && signOffered) {
     buttons.push(
       <Button
         key="sign"

@@ -5,7 +5,11 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { listSchemas } from '../../shared/api/schemas.ts';
-import { presentationOffer, presentationResult } from '../../shared/api/verification.ts';
+import {
+  licenceTypes,
+  presentationOffer,
+  presentationResult,
+} from '../../shared/api/verification.ts';
 import { PLACE } from '../../shared/places.ts';
 import Badge from '../../shared/ui/Badge.tsx';
 import Button from '../../shared/ui/Button.tsx';
@@ -14,9 +18,16 @@ import FormActions from '../../shared/ui/FormActions.tsx';
 import KeyValue from '../../shared/ui/KeyValue.tsx';
 import Notice from '../../shared/ui/Notice.tsx';
 import Panel from '../../shared/ui/Panel.tsx';
+import SelectField from '../../shared/ui/SelectField.tsx';
 import Table from '../../shared/ui/Table.tsx';
 import { formatDateTime as when, serverMessage, t } from '../../shared/i18n/index.ts';
-import { fieldLabel, fieldValue, inFieldOrder, learnLabels } from '../../shared/licences/fields.ts';
+import {
+  fieldLabel,
+  fieldValue,
+  inFieldOrder,
+  inLang,
+  learnLabels,
+} from '../../shared/licences/fields.ts';
 import ScanHolder from './ScanHolder.tsx';
 
 /** How often a result is read again while it shows what the holder disclosed. */
@@ -51,6 +62,9 @@ export default function VerifyTab() {
   const [source, setSource] = useState('request');
   const [error, setError] = useState('');
   const [phase, setPhase] = useState('idle');
+  // The licence types a verifier can ask for, and the one asked for: each registered schema's.
+  const [types, setTypes] = useState([]);
+  const [type, setType] = useState('');
   const timer = useRef(null);
   const mountedRef = useRef(true);
   const requestRef = useRef(0);
@@ -73,6 +87,30 @@ export default function VerifyTab() {
     listSchemas()
       .then((data) => learnLabels(data.schemas))
       .catch(() => {});
+  }, []);
+
+  // Issued types first, then retired ones, whose licences are still verified; each by name. Only a
+  // type with attributes to ask for can be asked for.
+  useEffect(() => {
+    let alive = true;
+    licenceTypes()
+      .then((schemas) => {
+        if (!alive || !Array.isArray(schemas)) return;
+        const askable = schemas.filter(
+          (schema) =>
+            (schema.request?.mandatory?.length ?? 0) + (schema.request?.optional?.length ?? 0) > 0,
+        );
+        const sorted = [...askable].sort(
+          (a, b) =>
+            Number(a.retired) - Number(b.retired) || inLang(a.name).localeCompare(inLang(b.name)),
+        );
+        setTypes(sorted);
+        setType((current) => current || sorted[0]?.credential_type || '');
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // Read the result again while it shows disclosed data. When the service cannot be asked, the
@@ -150,7 +188,7 @@ export default function VerifyTab() {
     setPhase('creating');
     try {
       const data = await withTimeout(
-        presentationOffer(),
+        presentationOffer(type || undefined),
         t(
           'Žiadosť o predloženie sa nepodarilo vytvoriť včas. Skontrolujte backend a skúste to znova.',
         ),
@@ -224,6 +262,22 @@ export default function VerifyTab() {
         }
         title={t('Overiť licenciu')}
       >
+        {types.length > 1 && (
+          <SelectField
+            fieldClassName="mb-3"
+            id="verify-type"
+            label={t('Druh licencie')}
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+          >
+            {types.map((schema) => (
+              <option key={schema.credential_type} value={schema.credential_type}>
+                {inLang(schema.name)}
+                {schema.retired ? ` (${t('už sa nevydáva')})` : ''}
+              </option>
+            ))}
+          </SelectField>
+        )}
         <FormActions>
           <Button disabled={creating} onClick={start}>
             {creating
@@ -262,6 +316,7 @@ export default function VerifyTab() {
       {source === 'request' && evidence}
 
       <ScanHolder
+        type={type || undefined}
         onStart={() => {
           // The console's own request gives way: one presentation at a time.
           requestRef.current += 1;

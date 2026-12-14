@@ -35,7 +35,14 @@ const props: VerifyScreenViewProps = {
     serviceRequest: 'Request QR via the service',
     serviceHint: 'Needs the verification service',
     verifyAnother: 'Verify another',
+    choose: 'Which license?',
+    retired: 'No longer issued',
   },
+  choices: [
+    { type: 'CybersecurityManagerLicence', name: 'Cybersecurity manager', retired: false },
+    { type: 'OldLicence', name: 'Old licence', retired: true },
+  ],
+  choose: jest.fn(),
   start: jest.fn(async () => undefined),
   retry: jest.fn(),
   openOfflineScanner: jest.fn(),
@@ -102,6 +109,18 @@ describe('<VerifyScreenView /> without the verification service', () => {
     fireEvent.press(screen.getByText('Retry the request QR'))
     expect(retry).toHaveBeenCalledTimes(1)
     expect(screen.getByText('Scan holder QR')).toBeTruthy()
+  })
+})
+
+describe('<VerifyScreenView /> several licence types', () => {
+  it('asks which licence to request, says which are no longer issued, and requests the one chosen', () => {
+    const choose = jest.fn()
+    const screen = render(<VerifyScreenView {...props} phase={{ kind: 'choosing' }} choose={choose} />)
+    expect(screen.getByText('Which license?')).toBeTruthy()
+    expect(screen.getAllByText('No longer issued')).toHaveLength(1)
+    expect(screen.getByText('Scan holder QR')).toBeTruthy()
+    fireEvent.press(screen.getByText('Old licence'))
+    expect(choose).toHaveBeenCalledWith('OldLicence')
   })
 })
 

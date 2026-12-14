@@ -1,6 +1,7 @@
 import { ActivityIndicator, Image, StatusBar, Text, View } from 'react-native'
 import ButtonStyled from '@shared/components/atomic_components/Button'
 import Outcome from './components/Outcome'
+import LicenceTypeChoices from './components/LicenceTypeChoices'
 import SafeScrollView from '@shared/components/SafeScrollView'
 import { screenStyles as styles } from './screen.styles'
 import { VerifyScreenViewProps } from './screen.types'
@@ -13,6 +14,8 @@ const VerifyScreenView = ({
   errorColor,
   recordNote,
   labels,
+  choices,
+  choose,
   start,
   retry,
   openOfflineScanner,
@@ -39,6 +42,15 @@ const VerifyScreenView = ({
         </ButtonStyled>
         <Text style={styles.muted}>{labels.serviceHint}</Text>
       </>
+    )}
+    {phase.kind === 'choosing' && (
+      <LicenceTypeChoices
+        question={labels.choose}
+        choices={choices}
+        retiredText={labels.retired}
+        accent={primaryColor}
+        onChoose={choose}
+      />
     )}
     {phase.kind === 'starting' && (
       <View style={[styles.waiting, styles.connecting]}>

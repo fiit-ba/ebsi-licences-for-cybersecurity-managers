@@ -44,7 +44,7 @@ export interface ConsoleLedger {
   chainId: number;
   /**
    * The keys held here that vote for a TI, by role: its A and B keys, and the key of each
-   * cosigner whose DID is an organization of this installation.
+   * cosigner whose DID is an organization of this installation (a TAO, the root or another TI).
    */
   addresses(issuerDid: string): Promise<Record<string, string>>;
   /** The TI's cosigners, as the contract stores them. */
@@ -52,6 +52,11 @@ export interface ConsoleLedger {
   configuration(issuerDid: string): Promise<GovernanceConfiguration>;
   /** The cosigners whose DID lists a key about to become the TI's (`CosignerSharesSignerKey`). */
   sharedWithCosigners(issuerDid: string, address: string): Promise<SharedKey[]>;
+  /**
+   * Whether a key controls a DID now, as the contract asks before it makes the key a signer
+   * (`NotDidController`): the DID's document or a controller's lists it for capabilityInvocation.
+   */
+  controls(did: string, address: string): Promise<boolean>;
   adminProposal(id: string): Promise<AdminProposalView>;
   proposalIssuer(id: string): Promise<string>;
   confirmedTransaction(
@@ -146,7 +151,7 @@ export function adminCall(
  * @returns The console ledger adapter.
  * @throws Error for an invalid deployment.
  * @remarks Each TI has its own rules and its own A and B keys on the one governance contract. A
- * cosigner votes with a key its DID lists: when that DID is a TAO's or the root's of this
+ * cosigner votes with a key its DID lists: when that DID is an organization's of this
  * installation, its ledger key, held here.
  */
 export function consoleLedger(options: {
@@ -262,6 +267,15 @@ export function consoleLedger(options: {
         cosigners,
       );
       return shared.filter((key) => key.owner === 'ti');
+    },
+    /**
+     * Whether a DID lists a key for capabilityInvocation, as the contract requires of a signer.
+     * @param did - The DID.
+     * @param address - The key's address.
+     * @returns Whether the DID Registry lists it now.
+     */
+    async controls(did, address) {
+      return didControl(provider, await reader.didRegistry()).controls(did, getAddress(address));
     },
     /**
      * The TI a status proposal belongs to.

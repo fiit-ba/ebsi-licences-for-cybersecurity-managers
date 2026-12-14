@@ -145,7 +145,7 @@ export default function Login(options) {
             </li>
             <li>
               <Icon name="check" />
-              {t('Štvor-oký princíp a riadenie na ledgeri')}
+              {t('Riadenie na ledgeri')}
             </li>
             <li>
               <Icon name="check" />

@@ -47,6 +47,8 @@ const localeEN: typeof localeSK = {
   OFFLINE_INVALID_QR: 'This QR code is not an invitation to present a license.',
   OFFLINE_MISSING_FIELDS: 'Required data missing: {{fields}}',
   OFFLINE_SCAN_AGAIN: 'Scan another QR code',
+  OFFLINE_CHOOSE: 'Which license do you want to verify?',
+  OFFLINE_RETIRED: 'No longer issued',
 
   LICENCE_N: 'License {{n}} of {{count}}',
   PRESENTED_DATA: 'Presented data',

@@ -718,8 +718,10 @@ cosigners.
 
 A TI's initial rules come from a file. [`scripts/AddTi.s.sol`](scripts/AddTi.s.sol)
 reads the one chosen with `GOVERNANCE_CONFIG`, and the back-office reads the
-same format when it sets a TI up (`PLR_TI_GOVERNANCE_CONFIG`, the pilot's rules
-by default):
+same format when it sets a TI up (`PLR_TI_GOVERNANCE_CONFIG`). Without that
+setting the back-office gives a new TI the pilot's rules with one difference: a
+rule change needs both A and B (`requiredRoles: ["A", "B"]`), so a cosigner can
+veto a change of the TI's rules and keys but never help approve one.
 
 | File | Rules |
 |---|---|

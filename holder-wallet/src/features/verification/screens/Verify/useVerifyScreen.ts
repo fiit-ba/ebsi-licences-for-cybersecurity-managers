@@ -16,6 +16,8 @@ import {
   recordVerification,
   requestPresentation,
 } from '@infrastructure/verifier/VerifierService'
+import { schemaLicenceTypes } from '@domain/credentials/schemaCatalog'
+import { credentialTypeName } from '@shared/utils/labels'
 import { toneColor } from './components/Outcome'
 import VerifyI18nKeys from './i18n/keys'
 import { useQrSide } from '@shared/hooks/useQrSide'
@@ -30,6 +32,7 @@ import {
 
 type InternalPhase =
   | { kind: 'idle' }
+  | { kind: 'choosing' }
   | { kind: 'starting' }
   | { kind: 'waiting'; request: VerificationRequest }
   | { kind: 'expired' }
@@ -51,6 +54,8 @@ const useVerifyScreen = ({ navigation, inTab }: VerifyScreenProps): VerifyScreen
   const [recorded, setRecorded] = useState<Recorded>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const current = useRef<string | undefined>(undefined)
+  // The licence type the last request asked for; undefined for the service's default.
+  const asked = useRef<string | undefined>(undefined)
 
   useLayoutEffect(() => {
     if (inTab) return
@@ -140,24 +145,36 @@ const useVerifyScreen = ({ navigation, inTab }: VerifyScreenProps): VerifyScreen
     setPhase({ kind: 'waiting', request })
     poll(request)
   }
-  const start = async () => {
+  const ask = async (type?: string) => {
     stop()
     setRecorded(null)
     // Only the request QR code needs the verification service; scanning the holder's QR code
     // verifies without it, so a service that cannot be reached is no failure of verification.
     if (!isVerifierConfigured()) return setPhase({ kind: 'unavailable', message: VerifyI18nKeys.NOT_CONFIGURED })
+    asked.current = type
     setPhase({ kind: 'starting' })
     try {
-      watch(await requestPresentation())
+      watch(await requestPresentation(type))
     } catch (error) {
       if (isUnreachable(error)) setPhase({ kind: 'unavailable', message: VerifyI18nKeys.SERVICE_UNREACHABLE })
       else setPhase({ kind: 'error', message: VerifyI18nKeys.ERROR_REQUEST, cause: error })
     }
   }
+  // With several licence types the verifier first picks one; with one, or none heard of yet,
+  // the request asks for it, or for the service's default.
+  const start = async () => {
+    const options = schemaLicenceTypes()
+    if (options.length <= 1) return ask(options[0]?.type)
+    stop()
+    setRecorded(null)
+    if (!isVerifierConfigured()) return setPhase({ kind: 'unavailable', message: VerifyI18nKeys.NOT_CONFIGURED })
+    setPhase({ kind: 'choosing' })
+  }
   const retry = () => {
     if (phase.kind === 'error' && phase.request && moment(phase.request.expiresAt).isAfter(moment()))
       watch(phase.request)
-    else void start()
+    else if (phase.kind === 'unavailable') void start()
+    else void ask(asked.current)
   }
   const viewPhase: VerifyPhase =
     phase.kind === 'waiting'
@@ -209,7 +226,15 @@ const useVerifyScreen = ({ navigation, inTab }: VerifyScreenProps): VerifyScreen
       serviceRequest: t(VerifyI18nKeys.SERVICE_REQUEST),
       serviceHint: t(VerifyI18nKeys.SERVICE_HINT),
       verifyAnother: t(VerifyI18nKeys.VERIFY_ANOTHER),
+      choose: t(VerifyI18nKeys.OFFLINE_CHOOSE),
+      retired: t(VerifyI18nKeys.OFFLINE_RETIRED),
     },
+    choices: schemaLicenceTypes().map((option) => ({
+      type: option.type,
+      name: credentialTypeName(option.type),
+      retired: option.retired,
+    })),
+    choose: (type: string) => void ask(type),
     start,
     retry,
     openOfflineScanner,

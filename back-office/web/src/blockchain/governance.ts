@@ -724,14 +724,15 @@ function refusalReasons() {
     ),
     // The back-office's (plr.services.governance and views).
     RoleNotPermitted: t(
-      'Tento úkon v tejto role z konzoly urobiť nemožno. Spolupodpisovateľ podpisuje a vetuje; vykonáva a uzatvára kľúč TI.',
+      'Tento úkon v tejto role z konzoly urobiť nemožno. Spolupodpisovateľ podpisuje a vetuje rozhodnutia o licenciách a zmeny pravidiel len vetuje; vykonáva a uzatvára kľúč TI.',
     ),
+    NotYourTi: t('Vaša rola A alebo B platí len pre TI vašej organizácie.'),
     FourEyes: t(
       'Jeden človek môže dať za certifikačný orgán len jeden podpis — štvor-oký princíp. Podpísať musí niekto iný.',
     ),
     NotApproved: t('Prípad ešte neschválil druhý pracovník v back-office. Vykonať sa dá až potom.'),
     RoleNotAssigned: t(
-      'Túto rolu nemáte pridelenú. Rolu A alebo B pridelí správca zaradením do skupiny plr_governance_a alebo plr_governance_b; rolu spolupodpisovateľa má TAO alebo RTAO, ktorého DID je v nej spolupodpisovateľom TI.',
+      'Túto rolu nemáte pridelenú. Rolu A alebo B pridelí účet TI v časti Ľudia TI alebo správca zaradením do skupiny plr_governance_a alebo plr_governance_b; rolu spolupodpisovateľa má účet organizácie, ktorej DID je v nej spolupodpisovateľom TI.',
     ),
     ThresholdTooLow: t('Prah pod 2 by znamenal, že rozhoduje jediná rola.'),
     InvalidThreshold: t('Prah nemôže byť vyšší než počet rolí, ktoré majú kľúč.'),

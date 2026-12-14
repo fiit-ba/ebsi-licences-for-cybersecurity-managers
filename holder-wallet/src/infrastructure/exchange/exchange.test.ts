@@ -405,7 +405,8 @@ describe("the holder's exchange", () => {
 })
 
 describe('verifying without the server', () => {
-  const ask = async (w: World, signer = w.wallet, chosen: string[] = []) => {
+  // The verifier checks the answer against `types`: what it asked for, unless a test says otherwise.
+  const ask = async (w: World, signer = w.wallet, chosen: string[] = [], types = ['CybersecurityManagerLicence']) => {
     const request = buildRequest(['CybersecurityManagerLicence'], DEFAULT_FIELDS, 'c'.repeat(32), 'urn:plr:verifier:v')
     const exchange = new HolderExchange('http://h:1')
     const verifier = newEphemeralKey()
@@ -431,8 +432,17 @@ describe('verifying without the server', () => {
       challenge: request.challenge,
       domain: request.domain,
       fields: DEFAULT_FIELDS,
+      types,
     })
   }
+
+  it('does not accept a licence of another type than the one asked for', async () => {
+    const w = await world()
+    const result = await ask(w, w.wallet, [], ['IncidentHandlerLicence'])
+    expect(result.checks.presentation_valid).toBe(false)
+    expect(result.outcome).toBe('INDETERMINATE')
+    expect(result.credentials[0].reason).toMatch(/not of the type asked for \(IncidentHandlerLicence\)/)
+  })
 
   it('checks the dates the licence schema leaves to verifiers, as far as the holder disclosed them', async () => {
     // Valid from the day it was issued (UTC).

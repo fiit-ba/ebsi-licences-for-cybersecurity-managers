@@ -62,6 +62,7 @@ export function postgresAccounts(database: Pick<Pool, 'query'>) {
       revoked.revoked_at
       FROM operator_accounts a
       LEFT JOIN accredited_organizations org ON org.account_id = a.id
+        OR org.id = (SELECT m.organization_id FROM organization_members m WHERE m.account_id = a.id)
       LEFT JOIN accredited_organizations parent ON parent.id = org.parent_id
       LEFT JOIN accredited_organizations root ON root.id = parent.parent_id
       LEFT JOIN LATERAL (

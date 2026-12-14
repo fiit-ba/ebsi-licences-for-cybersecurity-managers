@@ -277,6 +277,16 @@ export function configuredEbsi(
     jws,
     ledgerSigner,
     /**
+     * Forget an organization's signer of one purpose, so the next signature loads its active key
+     * again: after another key of the purpose became the active one.
+     * @param organizationId - Organization UUID.
+     * @param purpose - Ledger key purpose.
+     * @returns No value.
+     */
+    forgetLedgerSigner(organizationId: string, purpose: LedgerPurpose) {
+      signers.delete(organizationId + ':' + purpose);
+    },
+    /**
      * The organization as a registry writer: its DID, attribute and ledger key.
      * @param organizationId - Organization UUID.
      * @returns The actor.

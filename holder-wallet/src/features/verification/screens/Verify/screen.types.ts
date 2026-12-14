@@ -1,11 +1,14 @@
 import type { VerificationRequest, VerificationResult } from '@infrastructure/verifier/verifier.types'
 import { RootStackScreenProps, RootTabScreenProps } from '@app/navigation/types'
+import type { LicenceTypeChoice } from './components/LicenceTypeChoices'
 
 export type VerifyScreenProps =
   (Partial<RootStackScreenProps<'Verify'>> & { inTab?: false }) | (RootTabScreenProps<'VerifyTab'> & { inTab: true })
 export type VerifyPhase =
   // Opened: verifying without the server is ready; the request QR code is made only on request.
   | { kind: 'idle' }
+  // The registry knows several licence types: the verifier picks the one to ask for.
+  | { kind: 'choosing' }
   | { kind: 'starting' }
   | { kind: 'waiting'; request: VerificationRequest; expiresAt: string }
   | { kind: 'expired' }
@@ -38,7 +41,11 @@ export interface VerifyScreenViewProps {
     serviceRequest: string
     serviceHint: string
     verifyAnother: string
+    choose: string
+    retired: string
   }
+  choices: LicenceTypeChoice[]
+  choose: (type: string) => void
   start: () => Promise<void>
   retry: () => void
   openOfflineScanner: () => void

@@ -339,7 +339,8 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
       emergencySuspend && request.method === 'POST' && path === '/registry/emergency-suspend/';
     const auditLog = audit && request.method === 'GET' && path === '/registry/audit/';
     const governanceRoute =
-      governance && /^\/registry\/governance\/(roles|vote|admin|admin\/check)\/$/.exec(path);
+      governance &&
+      /^\/registry\/governance\/(roles|vote|admin|admin\/check|people|keys)\/$/.exec(path);
     const oversightRoute = oversight?.owns(request.method, path);
     const anchors = listAnchors && request.method === 'GET' && path === '/registry/anchors/';
     const auditDisclosure =
@@ -398,6 +399,29 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
         const operation = governanceRoute[1];
         if (operation === 'roles' && request.method === 'GET')
           return send(response, 200, await governance!.roles(account.id));
+        // A TI's own people and A and B keys, managed by the account the TI registered with.
+        if ((operation === 'people' || operation === 'keys') && request.method === 'GET')
+          return send(
+            response,
+            200,
+            operation === 'people'
+              ? await governance!.people.list(account.id)
+              : await governance!.keys.list(account.id),
+          );
+        if ((operation === 'people' || operation === 'keys') && request.method === 'POST') {
+          const input = await jsonBody(request);
+          if (input.status) return send(response, input.status, input.body);
+          const action = input.body.action;
+          if (operation === 'people' && action === 'create')
+            return send(response, 201, await governance!.people.create(account.id, input.body));
+          if (operation === 'people' && action === 'update')
+            return send(response, 200, await governance!.people.update(account.id, input.body));
+          if (operation === 'keys' && action === 'create')
+            return send(response, 201, await governance!.keys.create(account.id, input.body));
+          if (operation === 'keys' && action === 'discard')
+            return send(response, 200, await governance!.keys.discard(account.id, input.body));
+          return send(response, 400, { reason: 'InvalidFields', detail: 'Unknown action.' });
+        }
         if (operation !== 'roles' && request.method === 'POST') {
           const input = await jsonBody(request);
           if (input.status) return send(response, input.status, input.body);
@@ -589,6 +613,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
                 { operator: account.id },
                 consoleVerifierName,
                 input.body.fields,
+                input.body.type,
               ),
             );
           }
@@ -596,6 +621,7 @@ export function backOfficeServer(options: BackOfficeServerOptions) {
             const offer = await verification.service.offer(
               { operator: account.id },
               query.get('scope') ?? undefined,
+              query.get('type') ?? undefined,
             );
             return send(response, 200, { offer_uri: offer.request_uri, state: offer.state });
           }

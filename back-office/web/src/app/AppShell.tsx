@@ -22,7 +22,7 @@ export default function AppShell(options: {
   onContract?: (value: string) => void;
   onSignOut: () => void;
   page?: { label: string; description: string };
-  profile?: { username: string; organization?: string };
+  profile?: { username: string; organization?: string; governance_roles?: string[] };
   roles: string[];
   tabs: { key: string; path: string; label: string; icon: string }[];
 }) {
@@ -62,7 +62,7 @@ export default function AppShell(options: {
         <SignInNotices notices={notices} onClose={onCloseNotices} />
         {profile && <AlertsPanel />}
 
-        {profile && roles.length === 0 && (
+        {profile && roles.length === 0 && !(profile.governance_roles ?? []).length && (
           <Notice>
             {t(
               'Nemáte pridelenú žiadnu rolu registra. Pridelí ju správca zaradením do skupiny plr_issuer, plr_status_manager, plr_verifier, plr_auditor, plr_rtao alebo plr_tao.',

@@ -175,7 +175,7 @@ export async function lifecycleFixture(
     }),
     protection,
   );
-  // A cosigner's key is held here for a DID only while a TAO or the root of this installation has it.
+  // A cosigner's key is held here for a DID only while an organization of this installation has it.
   const cosignerSigners = Object.fromEntries(
     Object.entries(options.cosignerKeys ?? {}).map(([cosignerDid, key]) => [
       cosignerDid,
@@ -195,7 +195,7 @@ export async function lifecycleFixture(
     signersFor: async (_issuer, role) => signers[role],
     cosignerSigner: async (cosignerDid) => {
       const { rowCount } = await database.query(
-        "SELECT 1 FROM accredited_organizations WHERE did=$1 AND kind IN ('tao','rtao')",
+        'SELECT 1 FROM accredited_organizations WHERE did=$1',
         [cosignerDid],
       );
       return rowCount ? cosignerSigners[cosignerDid] : undefined;

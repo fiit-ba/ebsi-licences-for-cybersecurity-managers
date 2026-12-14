@@ -12,6 +12,7 @@ import {
   HDNodeWallet,
   JsonRpcProvider,
   Wallet,
+  computeAddress,
   concat,
   encodeBase58,
   hexlify,
@@ -340,6 +341,28 @@ async function connect() {
   const supervisor = developmentKey(5).connect(provider);
   const request = (method: string, params: unknown[] = []) => provider.send(method, params);
   /**
+   * List a public key in a TI's DID for capabilityInvocation, as its controller does.
+   * @param ti - The TI.
+   * @param publicKey - Uncompressed secp256k1 public key, 0x04-prefixed hex.
+   * @returns Completion.
+   */
+  async function listTiKey(ti: TestTi, publicKey: string) {
+    const vMethodId = ti.did + '#key-' + computeAddress(publicKey).slice(2, 10).toLowerCase();
+    const now = (await provider.getBlock('latest'))!.timestamp;
+    const didRegistry = new Contract(record.didRegistry, didRegistryAbi, ti.keys[0]);
+    await (await didRegistry.addVerificationMethod(ti.did, vMethodId, publicKey, true)).wait();
+    await (
+      await didRegistry.addVerificationRelationship(
+        ti.did,
+        'capabilityInvocation',
+        vMethodId,
+        now,
+        now + 365 * 86400,
+      )
+    ).wait();
+  }
+
+  /**
    * Give a key gas.
    * @param address - The key's address.
    * @returns Completion.
@@ -601,23 +624,14 @@ async function connect() {
     async newTiKey(ti: TestTi) {
       const key = new Wallet(Wallet.createRandom().privateKey, provider);
       await fund(key.address);
-      const vMethodId = ti.did + '#key-' + key.address.slice(2, 10).toLowerCase();
-      const now = (await provider.getBlock('latest'))!.timestamp;
-      const didRegistry = new Contract(record.didRegistry, didRegistryAbi, ti.keys[0]);
-      await (
-        await didRegistry.addVerificationMethod(ti.did, vMethodId, key.signingKey.publicKey, true)
-      ).wait();
-      await (
-        await didRegistry.addVerificationRelationship(
-          ti.did,
-          'capabilityInvocation',
-          vMethodId,
-          now,
-          now + 365 * 86400,
-        )
-      ).wait();
+      await listTiKey(ti, key.signingKey.publicKey);
       return key;
     },
+    /**
+     * List a public key in a TI's DID for capabilityInvocation, as its controller does with its
+     * own wallet: a key made elsewhere, in KMS, that the TI then proposes as a signer.
+     */
+    listTiKey,
     /**
      * Record a further licence of a TI on the licence registry, as collection does.
      * @param ti - The TI.

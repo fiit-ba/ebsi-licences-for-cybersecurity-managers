@@ -21,6 +21,8 @@ import { configuredVerification } from '../verification/runtime.ts';
 import { Contract, getAddress, type Signer } from 'ethers';
 import { GOVERNANCE_ABI } from '../../shared/governance-contract.ts';
 import { tiIdOf } from '../lifecycle/ti-governance.ts';
+import { promoteGovernanceKey } from '../keys/governance-keys.ts';
+import { ceremonyKmsClient, kmsKeyCeremony } from '../keys/kms-provider.ts';
 import {
   contractTemplates,
   factoryDeployments,
@@ -148,6 +150,8 @@ export async function configuredIssuer(
   directory = taoContractDirectory(database, { existing, provider });
   deployedByFactory = factory ? factoryDeployments(provider, factory) : undefined;
   const confirmations = Number(env.BACK_OFFICE_LEDGER_CONFIRMATIONS ?? 1);
+  // KMS key creation for a TI's new A and B keys, made from its own account.
+  const ceremony = env.AWS_REGION ? ceremonyKmsClient(env) : undefined;
   try {
     const roleSigners = new Map<string, Promise<Signer>>();
     /**
@@ -194,7 +198,8 @@ export async function configuredIssuer(
      * @param issuerDid - The TI whose licence the transaction concerns.
      * @param role - Body role: A proposes, registers and suspends at once; B approves.
      * @param pair - The pair the transaction goes to.
-     * @returns The organization's key for the role.
+     * @returns The organization's key for the role. When the contract has made one of the TI's
+     * newer keys the role's (a key change the TI proposed), that key becomes the one that signs.
      * @throws Unknown-TI, missing-key, wrong-purpose, KMS or DB errors.
      */
     async function roleKey(issuerDid: string, role: 'A' | 'B', pair: TaoContracts) {
@@ -205,34 +210,44 @@ export async function configuredIssuer(
         [issuerDid, pair.taoDid],
       );
       if (!rows.length) throw new Error("The licence names no TI of this pair's TAO.");
-      if (rows.length > 1) {
-        const reader = new Contract(pair.governance, GOVERNANCE_ABI, provider);
-        for (const row of rows) {
-          const key = await organizationKey(row.id, role, pair).catch(() => undefined);
-          if (
-            key &&
-            (await reader.roleOf(tiIdOf(issuerDid), await key.getAddress())) ===
-              (role === 'A' ? 1n : 2n)
-          )
-            return key;
-        }
+      const reader = new Contract(pair.governance, GOVERNANCE_ABI, provider);
+      const expected = role === 'A' ? 1n : 2n;
+      const holds = async (address: string) =>
+        (await reader.roleOf(tiIdOf(issuerDid), address)) === expected;
+      for (const row of rows) {
+        const key = await organizationKey(row.id, role, pair).catch(() => undefined);
+        if (key && (await holds(await key.getAddress()).catch(() => rows.length === 1))) return key;
+      }
+      // A key change the TI made on the contract: the new key holds the role now, and signs.
+      const purpose = role === 'A' ? 'governance_role_a' : 'governance_role_b';
+      for (const row of rows) {
+        const promoted = await promoteGovernanceKey(database, {
+          organizationId: row.id,
+          purpose,
+          holdsRole: holds,
+        }).catch(() => undefined);
+        if (!promoted) continue;
+        roleSigners.delete(row.id + ' ' + role);
+        ebsi.forgetLedgerSigner(row.id, purpose);
+        return organizationKey(row.id, role, pair);
       }
       return organizationKey(rows[0].id, role, pair);
     }
     /**
-     * The ledger key of the TAO or root whose DID is a cosigner on one pair: its DID lists the key,
-     * so the key votes in the cosigner's role there.
+     * The ledger key of the organization whose DID is a cosigner on one pair, a TAO's, the root's
+     * or another TI's of this installation: its DID lists the key, so the key votes in the
+     * cosigner's role there.
      * @param did - The cosigner's DID.
      * @param pair - The pair the transaction goes to.
      * @returns The organization's audited ledger signer limited to the pair, or undefined when no
-     * TAO or root here has that DID.
+     * organization here has that DID.
      * @throws Missing-key, KMS or DB errors.
      */
     async function cosignerKey(did: string, pair: TaoContracts) {
       const {
         rows: [organization],
       } = await database.query<{ id: string }>(
-        `SELECT id FROM accredited_organizations WHERE did=$1 AND kind IN ('tao','rtao')
+        `SELECT id FROM accredited_organizations WHERE did=$1
          ORDER BY revoked_at DESC NULLS FIRST, selected_at DESC LIMIT 1`,
         [did],
       );
@@ -511,6 +526,7 @@ export async function configuredIssuer(
           .split(',')
           .map((role) => role.trim().toUpperCase()),
         supervisorDid: env.PLR_SUPERVISOR_DID || undefined,
+        keyCeremony: ceremony ? kmsKeyCeremony(ceremony) : undefined,
       }),
       auditProtection: protection,
       audit: postgresAudit(database, protection),
@@ -535,6 +551,7 @@ export async function configuredIssuer(
           await verification.close();
         } finally {
           ebsi.close();
+          ceremony?.destroy();
           protection.close?.();
         }
       },

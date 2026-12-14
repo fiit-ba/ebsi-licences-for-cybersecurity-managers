@@ -22,6 +22,8 @@ import {
   tiKey,
 } from './governanceFormat.ts';
 import RulesPanel from './rules/RulesPanel.tsx';
+import TiKeysPanel from './ti/TiKeysPanel.tsx';
+import TiPeoplePanel from './ti/TiPeoplePanel.tsx';
 import useGovernanceData from './useGovernanceData.ts';
 import useGovernanceRoles from './useGovernanceRoles.ts';
 
@@ -42,9 +44,17 @@ export default function GovernanceTab(options) {
   const [outcome, setOutcome] = useState(null);
   const [pendingVeto, setPendingVeto] = useState(null);
 
-  const { roles, role, setRole } = useGovernanceRoles();
+  const { roles, role, setRole, reload } = useGovernanceRoles();
   // The TI shown: the operator's choice, else the back-office's default (the operator's own).
-  const tis = roles?.tis ?? [];
+  // Those the operator votes for come first: one account may vote for several TIs, each on its
+  // own rules, as a TI's own people or as its cosigner.
+  const tis = useMemo(() => {
+    const all = roles?.tis ?? [];
+    const votes = (item) =>
+      Number(Boolean(item.own)) * 2 +
+      Number(Boolean(item.body_roles?.length || item.cosigner_roles?.length));
+    return [...all].sort((a, b) => votes(b) - votes(a));
+  }, [roles]);
   const [chosenTi, setTi] = useState('');
   const shown =
     tis.find((item) => tiKey(item) === chosenTi) ??
@@ -59,11 +69,12 @@ export default function GovernanceTab(options) {
     () => (shown?.addresses ?? roles?.addresses ?? {}) as Record<string, string>,
     [roles, shown],
   );
-  // The roles the operator votes in for this TI: its body roles, and the cosigner roles its own
-  // organization's DID holds.
+  // The roles the operator votes in for this TI: its body roles that count for the TI, and the
+  // cosigner roles its own organization's DID holds.
+  const shownBodyRoles = useMemo(() => shown?.body_roles ?? roles?.roles ?? [], [roles, shown]);
   const available = useMemo(
-    () => [...new Set([...(roles?.roles ?? []), ...(shown?.cosigner_roles ?? [])])],
-    [roles, shown],
+    () => [...new Set([...shownBodyRoles, ...(shown?.cosigner_roles ?? [])])],
+    [shownBodyRoles, shown],
   );
   const voterRole = available.includes(role) ? role : (available[0] ?? '');
   const voter = addressOfRole[voterRole] ?? '';
@@ -94,11 +105,15 @@ export default function GovernanceTab(options) {
   // contract then has the last word.
   const voterIsSigner = !voter || !info ? true : Boolean(roleOfSigner(info, voter));
   const canAct = Boolean(voterRole);
-  // A TI's rules and keys are its own: its operators see and change them, a TAO or the root does
-  // not. They are changed with the TI's own A and B keys.
-  const bodyRoles = roles?.roles ?? [];
-  const tiOperator = bodyRoles.length > 0 || roles?.organization_kind === 'ti';
-  const rulesRole = bodyRoles.includes(voterRole) ? voterRole : (bodyRoles[0] ?? '');
+  // A TI's rules and keys are its own: its people see and change them with its A and B keys. A
+  // cosigner, whoever's DID it is, sees them to veto a change; it changes none.
+  const bodyRoles = shownBodyRoles;
+  const ownTi = Boolean(shown?.own);
+  const tiOperator = bodyRoles.length > 0 || ownTi;
+  const cosignerRoles = shown?.cosigner_roles ?? [];
+  const rulesCosigner = !tiOperator && cosignerRoles.length > 0;
+  const rulesRoles = rulesCosigner ? cosignerRoles : bodyRoles;
+  const rulesRole = rulesRoles.includes(voterRole) ? voterRole : (rulesRoles[0] ?? '');
 
   /**
    * Submit the selected governance vote with the chosen role's key and refresh ledger state.
@@ -190,13 +205,14 @@ export default function GovernanceTab(options) {
         onVote={vote}
       />
 
-      {info?.ti && tiOperator && (
+      {info?.ti && (tiOperator || rulesCosigner) && (
         <RulesPanel
           key={`${contract}|${info.ti}`}
           contract={contract}
           ti={info.ti}
           info={info}
           bounds={roles?.bounds}
+          cosigner={rulesCosigner}
           role={rulesRole}
           voter={addressOfRole[rulesRole] ?? ''}
           canAct={Boolean(rulesRole)}
@@ -206,6 +222,19 @@ export default function GovernanceTab(options) {
           onChanged={refresh}
         />
       )}
+
+      {ownTi && shown && (
+        <TiKeysPanel
+          key={`keys|${tiKey(shown)}`}
+          ti={shown.did}
+          contract={contract}
+          role={bodyRoles.includes(voterRole) ? voterRole : (bodyRoles[0] ?? '')}
+          signers={info?.ti === shown.did ? info.signers : []}
+          onChanged={refresh}
+        />
+      )}
+
+      {ownTi && roles?.ti_manager && <TiPeoplePanel onChanged={reload} />}
 
       <AuditPanel contract={contract} />
 

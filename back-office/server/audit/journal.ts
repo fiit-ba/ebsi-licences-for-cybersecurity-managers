@@ -143,6 +143,8 @@ const fields: Record<string, readonly string[]> = {
   'organization.accredited': ['schemas'],
   'organization.revoked': ['reason', 'organization_ids'],
   'organization.registered': [],
+  'organization.member_added': ['account_id', 'role'],
+  'organization.member_updated': ['account_id', 'role', 'active'],
   'schema.proposed': ['credential_type', 'version'],
   'schema.registered': ['credential_type', 'version'],
   'schema.retired': ['credential_type', 'version'],

@@ -33,6 +33,8 @@ export type Asked = {
   challenge: string
   domain: string
   fields: FieldSelection
+  /** The credential types asked for: the licence presented must be of each. */
+  types: string[]
 }
 
 const send = (url: string, token: string, init: RequestInit = {}, ms = TIMEOUT_MS) =>
@@ -120,7 +122,7 @@ export const askForPresentation = async (
     if (polled.status !== 200) throw new ExchangeFailed(`The holder's wallet answered ${polled.status}`)
     const body = await polled.json()
     const { verifiablePresentation } = open(key, invitation.key, exchangeId, 'response', body?.envelope)
-    return { presentation: verifiablePresentation, challenge, domain, fields }
+    return { presentation: verifiablePresentation, challenge, domain, fields, types }
   }
   throw new ExchangeExpired('The holder did not answer in time')
 }

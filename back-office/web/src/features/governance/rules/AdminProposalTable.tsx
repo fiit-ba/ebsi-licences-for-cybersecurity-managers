@@ -144,6 +144,7 @@ export default function AdminProposalTable(options) {
                   onVote={onVote}
                   signBlocked={signBlocked}
                   vetoBlocked={vetoBlocked}
+                  vetoOnly
                 />
               </td>
             </tr>

@@ -8,7 +8,15 @@ import { GOVERNANCE_ABI } from '../../shared/governance-contract.ts';
 import { transaction } from '../adapters/transaction.ts';
 import { postgresAccounts } from '../identity/auth/accounts.ts';
 import { IssuanceError } from '../issuance/claims.ts';
-import { authorizeCosigner, authorizeGovernance, ownCosignerDids } from './governance-access.ts';
+import {
+  authorizeCosigner,
+  authorizeGovernance,
+  ownCosignerDids,
+  ownOrganizations,
+} from './governance-access.ts';
+import { tiGovernanceKeys, type GovernancePurpose } from '../keys/governance-keys.ts';
+import type { KeyCeremonyProvider } from '../keys/kms-provider.ts';
+import { tiPeople } from './ti-people.ts';
 import {
   adminChange,
   assessAdminChange,
@@ -90,7 +98,14 @@ interface ConsoleTi {
   contract: string;
   /** Without accreditation, its own or its TAO's: it only suspends and revokes. */
   withdrawn: boolean;
+  /** The operator's own TI: one it registered or whose member it is. */
+  own: boolean;
   addresses: Record<string, string>;
+  /**
+   * The TI's own roles (A, B) the operator votes in for it: its assigned roles, for its own TI
+   * only when it acts for an organization.
+   */
+  body_roles: string[];
   /** The cosigner roles the operator votes in for this TI: its organization's DID holds them. */
   cosigner_roles: string[];
 }
@@ -143,6 +158,8 @@ export function postgresConsoleGovernance(
      * controls a cosigner's DID, so the console compares each TI's role C with it.
      */
     supervisorDid?: string;
+    /** KMS key creation, for a TI's new A and B keys; without it, a TI makes none here. */
+    keyCeremony?: KeyCeremonyProvider<GovernancePurpose>;
   } = {},
 ) {
   const { bounds = governanceBounds() } = options;
@@ -160,22 +177,25 @@ export function postgresConsoleGovernance(
    * @param actor - Current authenticated operator ID.
    * @param role - Requested role letter.
    * @param cosigners - The TI's cosigners, read when the role is a cosigner's.
+   * @param issuerDid - The TI the vote is for.
    * @returns Completion.
-   * @throws IssuanceError for a role the operator does not hold; DB errors.
+   * @throws IssuanceError for a role the operator does not hold for this TI; DB errors.
    */
   async function authorize(
     client: PoolClient,
     actor: number,
     role: string,
     cosigners: readonly ConsoleCosigner[] | undefined,
+    issuerDid: string,
   ) {
     if (bodyRole(role) || !governanceRoles.includes(role) || !cosigners)
-      return authorizeGovernance(client, actor, role, permitted);
+      return authorizeGovernance(client, actor, role, permitted, issuerDid);
     await authorizeCosigner(client, actor, role, cosigners);
   }
   /**
    * Refuse what a cosigner does not do from this console: it signs and vetoes decisions about
-   * licences, and opens nothing. A TI's rules and its A and B keys are the TI's own to change.
+   * licences, vetoes rule changes, and opens nothing. A TI's rules and its A and B keys are the
+   * TI's own to change; the cosigner's veto keeps it from changing away the cosigner's say.
    * @param role - Requested role letter.
    * @param vote - Requested vote.
    * @param ballot - A decision about a licence, or a rule change.
@@ -184,12 +204,14 @@ export function postgresConsoleGovernance(
    */
   function cosignerVote(role: string, vote: string, ballot: 'status' | 'rule') {
     if (bodyRole(role)) return;
-    if (ballot === 'rule')
+    if (ballot === 'rule') {
+      if (vote === 'cancel') return;
       throw new IssuanceError(
         403,
         'RoleNotPermitted',
-        "A TI's rules and keys are its own: its A and B keys decide every rule change.",
+        "A TI's rules and keys are its own: its A and B keys decide every rule change, a cosigner only vetoes one.",
       );
+    }
     if (['sign', 'cancel'].includes(vote)) return;
     throw new IssuanceError(
       403,
@@ -311,6 +333,13 @@ export function postgresConsoleGovernance(
     return { case_id: row?.id ?? null, reconciling: Boolean(open) };
   }
   return {
+    /** The TI's own people and the roles they vote in, managed by the TI's own account. */
+    people: tiPeople(database),
+    /** The TI's A and B keys: a new one is made in KMS and replaces the old one on the contract. */
+    keys: tiGovernanceKeys(database, {
+      ceremony: options.keyCeremony,
+      ledgerOf: ledgers ? (organizationId) => ledgers.forOrganization(organizationId) : undefined,
+    }),
     /**
      * Reconcile retained signatures on every TAO's governance contract.
      * @returns Completion.
@@ -333,13 +362,32 @@ export function postgresConsoleGovernance(
       const tis: ConsoleTi[] = [];
       const live = Boolean(account?.active && !account.revoked_at);
       // The operator's own organization's kind: a TI manages its rules, a TAO or the root does not.
+      // A member of a TI acts for that TI.
       const {
         rows: [own_organization],
-      } = await database.query<{ kind: string }>(
-        'SELECT kind FROM accredited_organizations WHERE account_id=$1 AND revoked_at IS NULL ORDER BY selected_at DESC LIMIT 1',
+      } = await database.query<{ kind: string; manager: boolean }>(
+        `SELECT kind,account_id=$1 AS manager FROM accredited_organizations
+         WHERE id IN (${ownOrganizations}) AND revoked_at IS NULL
+         ORDER BY account_id=$1 DESC, selected_at DESC LIMIT 1`,
         [actor],
       );
       const own = new Set(live && ledgers ? await ownCosignerDids(database, actor) : []);
+      // The TIs the operator acts for; with none, its body roles count for every TI.
+      const ownTis = new Set(
+        (
+          await database.query<{ did: string }>(
+            `SELECT did FROM accredited_organizations
+             WHERE kind='ti' AND did IS NOT NULL AND id IN (${ownOrganizations})`,
+            [actor],
+          )
+        ).rows.map((row) => row.did),
+      );
+      const accountRoles =
+        ledgers && live
+          ? (account!.governance_roles?.filter((role) => permitted.includes(role)) ?? [])
+          : [];
+      const bodyRolesFor = (did: string) =>
+        own_organization && !ownTis.has(did) ? [] : accountRoles;
       if (ledgers) {
         // A TI that lost its accreditation, itself or with its TAO, stays until its recorded
         // licences are revoked: its keys still suspend and revoke on that TAO's contract. One that
@@ -379,11 +427,13 @@ export function postgresConsoleGovernance(
             tao: row.tao,
             contract,
             withdrawn: row.withdrawn,
+            own: ownTis.has(row.did),
             addresses: keys,
+            body_roles: bodyRolesFor(row.did),
             cosigner_roles: [...new Set(held)],
           });
           // The operator's own TI first; otherwise the only one, or the first it cosigns for.
-          if (row.account_id === actor || rows.length === 1 || (!ti && held.length)) {
+          if (ownTis.has(row.did) || rows.length === 1 || (!ti && held.length)) {
             addresses = keys;
             ti = row.did;
           }
@@ -391,12 +441,12 @@ export function postgresConsoleGovernance(
       }
       return {
         enabled: Boolean(ledgers),
-        roles:
-          ledgers && live
-            ? (account!.governance_roles?.filter((role) => permitted.includes(role)) ?? [])
-            : [],
+        // The roles assigned to the account; each TI says which of them count for it (body_roles).
+        roles: accountRoles,
         console_roles: ledgers ? permitted : [],
         organization_kind: own_organization?.kind ?? '',
+        // The account the TI registered with: it manages the TI's people and A and B keys.
+        ti_manager: Boolean(live && own_organization?.kind === 'ti' && own_organization.manager),
         // The TI shown first, and the keys held here that vote for it.
         ti,
         addresses,
@@ -423,16 +473,17 @@ export function postgresConsoleGovernance(
         throw new IssuanceError(400, 'InvalidFields', 'Unknown governance vote.');
       const role = String(input.role ?? '').toUpperCase();
       cosignerVote(role, vote, 'status');
-      // A cosigner's role is the TI's cosigner's DID's: the contract says whose that is.
+      // The proposal's TI: an operator acting for an organization votes for its own TI only, and a
+      // cosigner's role is the TI's cosigner's DID's, as the contract says.
+      const issuerDid = await adapter.proposalIssuer(id).catch((error) => {
+        throw governanceFailure(error);
+      });
       const cosigners = bodyRole(role)
         ? undefined
-        : await adapter
-            .proposalIssuer(id)
-            .then((issuerDid) => adapter.cosigners(issuerDid))
-            .catch((error) => {
-              throw governanceFailure(error);
-            });
-      await transaction(database, (client) => authorize(client, actor, role, cosigners));
+        : await adapter.cosigners(issuerDid).catch((error) => {
+            throw governanceFailure(error);
+          });
+      await transaction(database, (client) => authorize(client, actor, role, cosigners, issuerDid));
       const current = await caseFor(database, id, adapter);
       const unapproved =
         current && !current.applied_at && !current.closed_at && current.decision === null;
@@ -458,10 +509,9 @@ export function postgresConsoleGovernance(
         );
       try {
         return await transaction(database, async (client) => {
-          await authorize(client, actor, role, cosigners);
+          await authorize(client, actor, role, cosigners, issuerDid);
           const args = vote === 'cancel' ? [id, '0x' + '00'.repeat(32)] : [id];
           // The proposal's TI decides with its own keys, its cosigners with theirs.
-          const issuerDid = await adapter.proposalIssuer(id);
           const result = await withGovernanceSigning(
             { actor, proposalId: current?.id, credentialId: current?.credential_id },
             () => adapter.transact(issuerDid, role, voteFunctions[vote], args),
@@ -552,14 +602,17 @@ export function postgresConsoleGovernance(
       await postgresSignatureEvidence(database, adapter)();
       try {
         return await transaction(database, async (client) => {
-          await authorizeGovernance(client, actor, role, permitted);
-          // This lock serializes all votes by this human across every role key.
-          await client.query('SELECT pg_advisory_xact_lock(780264153,$1)', [actor]);
           let id = vote === 'propose' ? '' : proposalId(input.admin_proposal_id);
           const view = vote === 'propose' ? undefined : await adapter.adminProposal(id);
           const change =
             view?.change ?? adminChange((input.change ?? {}) as Record<string, unknown>);
           const issuerDid = view?.issuerDid ?? (await tiFor(input.ti));
+          // The TI's own keys for its own people; a cosigner's for the account of the organization
+          // whose DID the contract names in the role, to veto.
+          if (bodyRole(role)) await authorizeGovernance(client, actor, role, permitted, issuerDid);
+          else await authorizeCosigner(client, actor, role, await adapter.cosigners(issuerDid));
+          // This lock serializes all votes by this human across every role key.
+          await client.query('SELECT pg_advisory_xact_lock(780264153,$1)', [actor]);
           if (vote === 'sign') {
             const existing = await client.query(
               `SELECT 1 FROM audit_entries WHERE actor_id=$1 AND event IN ('governance.admin_proposed','governance.admin_signed') AND detail->>'admin_proposal_id'=$2 AND lower(detail->>'governance_contract')=lower($3)`,

@@ -52,7 +52,7 @@ export default {
   'Back-office konzola pre certifikačné orgány, správcov statusov, overovateľov a audítorov.':
     'The back-office console for certification bodies, status managers, verifiers and auditors.',
   'Vydávanie licencií do peňaženky EBSI': 'Licences issued to an EBSI wallet',
-  'Štvor-oký princíp a riadenie na ledgeri': 'The four-eyes principle and governance on the ledger',
+  'Riadenie na ledgeri': 'Governance on the ledger',
   'Overenie a audit každého rozhodnutia': 'Every decision verifiable and audited',
   'Manažér kybernetickej bezpečnosti': 'Cybersecurity manager',
   Prihlásenie: 'Sign in',
@@ -182,14 +182,14 @@ export default {
   Podpísať: 'Sign',
   'Back-office nemá nakonfigurovaný kontrakt (': 'The back-office has no contract configured (',
   '), takže hlasovať nemožno.': '), so voting is not possible.',
-  'Nemáte pridelenú žiadnu rolu riadenia. Hlasovať za certifikačný orgán môže len ten, koho správca zaradí do skupiny':
-    'You have no governance role. Only someone an administrator adds to the group',
+  'Pre túto TI nemáte žiadnu rolu riadenia. Za TI hlasujú jej vlastní ľudia s rolou A alebo B: prideľuje ich účet TI v časti Ľudia TI, alebo správca zaradením do skupiny':
+    "You have no governance role for this TI. A TI's own people with role A or B vote for it: the TI's account gives them under TI people, or an administrator through the group",
   ' alebo ': ' or ',
-  '. TAO a koreňový orgán (RTAO) hlasujú v role spolupodpisovateľa, keď je ich DID spolupodpisovateľom tejto TI. Byť prihlásený nestačí — ani ako administrátor.':
-    " can vote for the certification body. A TAO and the root authority (RTAO) vote in a cosigner's role when their DID is a cosigner of this TI. Being signed in is not enough — not even as an administrator.",
+  '. Rola A alebo B človeka z inej TI tu neplatí. Organizácia, ktorej DID je spolupodpisovateľom tejto TI, hlasuje v jeho role. Byť prihlásený nestačí — ani ako administrátor.':
+    ". Role A or B of someone from another TI does not count here. An organization whose DID is a cosigner of this TI votes in that cosigner's role. Being signed in is not enough — not even as an administrator.",
   'Hlasovať ako': 'Vote as',
-  'Rolu {0} drží DID vašej organizácie ako spolupodpisovateľ tejto TI. Back-office podpíše ledgerovým kľúčom vašej organizácie v KMS. Spolupodpisovateľ vetuje rozhodnutia o licenciách a podpisuje ich tam, kde pravidlo jeho rolu vyžaduje, alebo keď schválenému rozhodnutiu treba obnoviť kvórum. Pravidlá kontraktu a kľúče A, B si TI spravuje sama.':
-    "Your organization's DID holds role {0} as a cosigner of this TI. The back-office signs with your organization's ledger key in the KMS. A cosigner vetoes decisions about licences and signs them where the rule requires its role, or to restore an approved decision's lost quorum. The TI manages its contract rules and its A and B keys itself.",
+  'Rolu {0} drží DID vašej organizácie ako spolupodpisovateľ tejto TI. Back-office podpíše ledgerovým kľúčom vašej organizácie v KMS. Spolupodpisovateľ vetuje rozhodnutia o licenciách a podpisuje ich tam, kde pravidlo jeho rolu vyžaduje, alebo keď schválenému rozhodnutiu treba obnoviť kvórum. Pravidlá kontraktu a kľúče A, B si TI spravuje sama; ich zmenu môžete len vetovať.':
+    "Your organization's DID holds role {0} as a cosigner of this TI. The back-office signs with your organization's ledger key in the KMS. A cosigner vetoes decisions about licences and signs them where the rule requires its role, or to restore an approved decision's lost quorum. The TI manages its contract rules and its A and B keys itself; you can only veto a change of them.",
   'na návrhu, ktorý v back-office ešte nikto neschválil, je zároveň tým schválením — preto ho musí urobiť iný človek, než kto zmenu navrhol.':
     'on a proposal nobody in the back-office has approved yet is that approval as well — so it must be made by someone other than the person who proposed the change.',
   'Kľúč roly je v KMS a nikto ho nevidí — ani konzola, ani back-office. Back-office zostaví transakciu a požiada KMS o podpis, len ak ide presne o schválený úkon. Podpis za rolu':
@@ -459,8 +459,8 @@ export default {
   'Otvoriť v prieskumníkovi blokov': 'Open in the block explorer',
   'DID má nesprávny počet znakov: za did:ebsi:z má mať 22 alebo 23 znakov, tento má {0}.':
     'The DID has the wrong number of characters: it needs 22 or 23 after did:ebsi:z, this one has {0}.',
-  'Pravidlá a vlastné kľúče (A, B) si TI spravuje sama: jej kľúče otvárajú a podpisujú každú zmenu, aj takú, ktorá pravidlá uvoľňuje alebo mení signatárov. Kľúče orgánu dohľadu sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.':
-    "A TI manages its rules and its own keys (A, B) itself: its keys open and sign every change, also one that loosens the rules or changes the signers. The supervisory authority's keys are in its own DID and only it changes them; the TAO sets a TI's cosigners. Never below 2 roles. One person gives at most one signature for the certification body on one change.",
+  'Pravidlá a vlastné kľúče (A, B) si TI spravuje sama: jej kľúče otvárajú a podpisujú každú zmenu, aj takú, ktorá pravidlá uvoľňuje alebo mení signatárov. Spolupodpisovateľ (napríklad C) zmenu pravidiel ani kľúčov nepodpisuje; môže ju len vetovať, ak mu to pravidlo zmeny pravidiel dovolí. Jeho kľúče sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.':
+    "A TI manages its rules and its own keys (A, B) itself: its keys open and sign every change, also one that loosens the rules or changes the signers. A cosigner (C, for instance) signs no change of the rules or keys; it may only veto one, if the rule for rule changes lets it. Its keys are in its own DID and only it changes them; the TAO sets a TI's cosigners. Never below 2 roles. One person gives at most one signature for the certification body on one change.",
   'Zmena uvoľňuje pravidlá ({0}). Certifikačný orgán ju môže navrhnúť a podpísať sám; po vykonaní odloží schválené rozhodnutia tohto druhu o celý časový zámok.':
     'The change loosens the rules ({0}). The certification body may propose and sign it itself; once executed, it postpones approved decisions of its kind by the full timelock.',
   'Toto je žiadosť overovateľa (openid4vp) – tú skenuje peňaženka držiteľa, nie konzola. Na overenie z telefónu nech držiteľ v peňaženke stlačí „Preukázať sa overovateľovi“ a ukáže ten QR kód.':
@@ -469,10 +469,10 @@ export default {
     "This is a licence offer to collect – the holder's wallet scans it. To verify, the holder taps “Present to a verifier” in the wallet and shows that QR code.",
   'Kamera vidí iný QR kód – namierte ju na QR kód z obrazovky „Preukázať sa overovateľovi“ v peňaženke držiteľa.':
     "The camera sees another QR code – point it at the QR code on the “Present to a verifier” screen of the holder's wallet.",
-  'Tento úkon v tejto role z konzoly urobiť nemožno. Spolupodpisovateľ podpisuje a vetuje; vykonáva a uzatvára kľúč TI.':
-    "This action cannot be taken in this role from the console. A cosigner signs and vetoes; the TI's keys execute and close.",
-  'Túto rolu nemáte pridelenú. Rolu A alebo B pridelí správca zaradením do skupiny plr_governance_a alebo plr_governance_b; rolu spolupodpisovateľa má TAO alebo RTAO, ktorého DID je v nej spolupodpisovateľom TI.':
-    "You have not been assigned this role. An administrator assigns role A or B through the group plr_governance_a or plr_governance_b; a cosigner's role belongs to the TAO or RTAO whose DID is the TI's cosigner in it.",
+  'Tento úkon v tejto role z konzoly urobiť nemožno. Spolupodpisovateľ podpisuje a vetuje rozhodnutia o licenciách a zmeny pravidiel len vetuje; vykonáva a uzatvára kľúč TI.':
+    'This action cannot be taken in this role from the console. A cosigner signs and vetoes decisions about licences and only vetoes rule changes; a TI key executes and closes.',
+  'Túto rolu nemáte pridelenú. Rolu A alebo B pridelí účet TI v časti Ľudia TI alebo správca zaradením do skupiny plr_governance_a alebo plr_governance_b; rolu spolupodpisovateľa má účet organizácie, ktorej DID je v nej spolupodpisovateľom TI.':
+    "You do not hold this role. Role A or B is given by the TI's account under TI people, or by an administrator through the group plr_governance_a or plr_governance_b; a cosigner's role belongs to the account of the organization whose DID is the TI's cosigner in it.",
   'Jeden človek môže dať za certifikačný orgán len jeden podpis — štvor-oký princíp. Podpísať musí niekto iný.':
     'One person can give only one signature on behalf of the certification body — the four-eyes principle. Someone else must sign.',
   'Prípad ešte neschválil druhý pracovník v back-office. Vykonať sa dá až potom.':
@@ -568,6 +568,7 @@ export default {
   'Celé číslo': 'Whole number',
   'Certifikačné schémy': 'Licence schemas',
   'Druh licencie': 'Kind of licence',
+  'už sa nevydáva': 'no longer issued',
   Dátum: 'Date',
   'Každý výber, zmena schém, nová pozvánka aj registrácia sa zapíše do auditného záznamu. Pozvánka je jednorazová; register uchováva len jej odtlačok. Každá TI vydáva pod vlastným DID a vlastnými kľúčmi, stav jej licencií vedie kontrakt riadenia; v EBSI ju akredituje TAO, ktorý ju vybral.':
     'Every selection, change of schemas, new invitation and registration is written to the audit log. An invitation works once; the registry keeps only its digest. Each TI issues under its own DID and with its own keys, and the governance contract keeps the standing of its licences; in EBSI it is accredited by the TAO that selected it.',
@@ -943,8 +944,8 @@ export default {
     "On chain there is only the licence's record key, the reason's salted commitment and non-personal metadata — no name, licence number, holder DID or readable reason. The key cannot be traced back without the licence identifier, which only the holder, those they showed the licence to, and the back-office know. The reason is fixed under every signature, and an auditor verifies it in the Audit tab. Hover over a proposal's number to see its record key.",
   'Musí to byť platný kľúč DID tejto TI v registri DID.':
     "It must be a valid key of this TI's DID in the DID Registry.",
-  'Každá TI má v kontrakte vlastné kľúče a pravidlá. Každý kľúč patrí jednej role — A a B sú kľúče DID samotnej TI, C podpisuje ktorýkoľvek platný kľúč DID orgánu dohľadu — a kvórum počíta roly, nie kľúče. Každý druh rozhodnutia má vlastné pravidlo: koľko rolí, ktoré z nich povinne, ktoré môžu vetovať a aký časový zámok. Pravidlá mení kontrakt vlastným kvórom podľa pravidla zmeny pravidiel.':
-    "Each TI has its own keys and rules on the contract. Every key holds one role — A and B are keys of the TI's own DID, and any valid key of the supervisory authority's DID signs as C — and the quorum counts roles, not keys. Each kind of decision has its own rule: how many roles, which of them are required, which may veto, and what timelock. The contract changes its rules through its own quorum, under the rule for rule changes.",
+  'Každá TI má v kontrakte vlastné kľúče a pravidlá. Každý kľúč patrí jednej role — A a B sú kľúče DID samotnej TI, C podpisuje ktorýkoľvek platný kľúč DID organizácie, ktorej TAO túto rolu pri TI pridelil — a kvórum počíta roly, nie kľúče. Každý druh rozhodnutia má vlastné pravidlo: koľko rolí, ktoré z nich povinne, ktoré môžu vetovať a aký časový zámok. Pravidlá mení kontrakt vlastným kvórom podľa pravidla zmeny pravidiel.':
+    "Each TI has its own keys and rules on the contract. Every key holds one role — A and B are keys of the TI's own DID, and C is signed by any valid key of the DID of the organization the TAO gave that role at the TI — and the quorum counts roles, not keys. Each kind of decision has its own rule: how many roles, which of them are required, which may veto, and what timelock. The contract changes its rules through its own quorum, under the rule for rule changes.",
   'Licenciu s týmto číslom ste už vydali. Každá licencia TI má vlastné číslo.':
     'You have already issued a licence with this number. Every licence of a TI has its own number.',
   'Licencia potrebuje číslo.': 'The licence needs a number.',
@@ -1030,8 +1031,8 @@ export default {
     "The end of the TI's accreditation must be in the future. The TAO sets it, the same as in the accreditation credential.",
   'Pozastaviť možno iba platnú licenciu.': 'Only a valid licence can be suspended.',
   'Obnoviť možno iba pozastavenú licenciu.': 'Only a suspended licence can be reinstated.',
-  'Rolu C (orgán dohľadu) drží DID {0}, nie nakonfigurovaný orgán dohľadu {1}. Kto ovláda tento DID, má hlas a veto orgánu dohľadu — overte to s TAO.':
-    "Role C (supervisory authority) is held by DID {0}, not by the configured supervisory authority {1}. Whoever controls that DID has the supervisory authority's vote and veto — check this with the TAO.",
+  'Rolu C drží DID {0}, nie nakonfigurovaný orgán dohľadu {1}. Hlasuje a vetuje za ňu účet organizácie s týmto DID; ak ste túto rolu tomuto DID nepridelili zámerne, overte to s TAO.':
+    'Role C is held by DID {0}, not by the configured supervisory authority {1}. The account of the organization with that DID votes and vetoes for it; if that role was not given to this DID on purpose, check this with the TAO.',
   'Orgán dohľadu ({0}) nie je spolupodpisovateľom tejto TI.':
     'The supervisory authority ({0}) is not a cosigner of this TI.',
   'Akreditácia TI na kontrakte končí {0}. Po tomto dátume TI nezapíše ani neobnoví žiadnu licenciu, kým TAO akreditáciu nepredĺži.':
@@ -1287,4 +1288,72 @@ export default {
   'Kontrakt drží pre licenciu vždy len jeden návrh a tento otvoril niekto mimo back-office. Rozhodnutie sa na chain dostane, keď sa tamten vykoná, vetuje alebo vyprší; ak ho otvoril kompromitovaný kľúč, požiadajte rolu s právom veta, aby ho zrušila.':
     'The contract keeps one proposal per licence, and this one was opened outside the back-office. The decision reaches the chain once the other is executed, vetoed or expires; if a compromised key opened it, ask a role with the veto to cancel it.',
   'blokuje ho iný návrh na chaine #{0}': 'blocked by another on-chain proposal, #{0}',
+  'Vaša rola A alebo B platí len pre TI vašej organizácie.':
+    "Your role A or B counts only for your own organization's TI.",
+  'TI a jej kontrakt': 'TI and its contract',
+  ' · hlasujete ako {0}': ' · you vote as {0}',
+  'Pravidlá a kľúče patria TI a mení ich ona. Ako spolupodpisovateľ v role {0} zmenu nepodpisujete; každú otvorenú zmenu však môžete vetovať, kým sa nevykoná.':
+    'The rules and keys belong to the TI and it changes them. As a cosigner in role {0} you do not sign a change; you may veto any open change until it is executed.',
+  'Pravidlá a kľúče patria TI a mení ich ona. Pravidlo zmeny pravidiel teraz roli {0} nedáva právo veta, preto zmeny len vidíte.':
+    'The rules and keys belong to the TI and it changes them. The rule for rule changes gives role {0} no veto now, so you only see the changes.',
+  'Táto inštalácia nemá KMS, v ktorom by kľúč vznikol.':
+    'This installation has no KMS to create the key in.',
+  'Predchádzajúce vytváranie kľúča neohlásilo výsledok. Kým ho správca neobnoví, nový kľúč nevznikne.':
+    'An earlier key creation reported no outcome. No new key is created until an administrator recovers it.',
+  'TI ešte nemá priradený DID.': 'The TI has no DID yet.',
+  'Kontrakt už tomuto kľúču dal rolu; podpisuje ním.':
+    'The contract has already given this key a role; it signs with it.',
+  'Kľúče TI spravuje len účet, ktorým sa TI zaregistrovala.':
+    "Only the account the TI registered with manages the TI's keys.",
+  podpisuje: 'signs',
+  'čaká na výmenu': 'awaiting replacement',
+  vyradený: 'retired',
+  'Výmena kľúča {0} je navrhnutá ako zmena pravidiel #{1}. Podpíše ju druhá rola a po časovom zámku ju vykoná ktorýkoľvek signatár; potom nový kľúč podpisuje.':
+    'The replacement of key {0} is proposed as rule change #{1}. The other role signs it and any signer executes it after the timelock; the new key signs from then on.',
+  'Kľúče A a B podpisujú za TI v kontrakte; sú v KMS a nikto ich nevidí. Nový kľúč vznikne v KMS, vy ho pridáte do DID dokumentu TI svojou peňaženkou a navrhnete jeho výmenu v kontrakte. Po vykonaní výmeny podpisuje nový kľúč a starý sa vyradí.':
+    "Keys A and B sign for the TI on the contract; they are in the KMS and no one sees them. A new key is created in the KMS, you add it to the TI's DID document with your wallet and propose its replacement on the contract. Once the replacement is executed, the new key signs and the old one is retired.",
+  'Kľúče A a B': 'Keys A and B',
+  'Kontrakt sa teraz nepodarilo prečítať, stav kľúčov v ňom nie je známy.':
+    "The contract could not be read just now; the keys' state on it is unknown.",
+  'Rola v kontrakte': 'Role on the contract',
+  žiadna: 'none',
+  'Najprv kľúč pridajte do DID dokumentu TI.': "First add the key to the TI's DID document.",
+  'Navrhnúť môže človek TI s rolou A alebo B.':
+    'A person of the TI with role A or B can propose it.',
+  'Navrhnúť výmenu': 'Propose the replacement',
+  Zahodiť: 'Discard',
+  'Pridajte nový kľúč {0} do DID dokumentu TI svojou peňaženkou, ako kontrolór DID, so vzťahom capabilityInvocation. Kontrakt prijme len kľúč, ktorý DID uvádza.':
+    "Add the new key {0} to the TI's DID document with your wallet, as the DID's controller, with the capabilityInvocation relationship. The contract accepts only a key the DID lists.",
+  'Nový kľúč {0} už čaká na výmenu.': 'A new key {0} is already awaiting replacement.',
+  'Nový kľúč {0}': 'New key {0}',
+  'Kým výmenu kontrakt nevykoná, podpisuje starý kľúč. Po výmene odoberte starý kľúč z DID dokumentu TI. Kľúč, ktorý sa vymieňa, nemôže vlastnú výmenu vetovať.':
+    "Until the contract executes the replacement, the old key signs. After the replacement, remove the old key from the TI's DID document. The key being replaced cannot veto its own replacement.",
+  'Zahodiť nový kľúč {0}?': 'Discard the new key {0}?',
+  'Zahodiť kľúč': 'Discard the key',
+  'Kľúč sa vyradí a nikdy nebude podpisovať. Ak ste jeho výmenu už navrhli, návrh vetujte.':
+    'The key is retired and will never sign. If you have already proposed its replacement, veto the proposal.',
+  'Skontrolujte používateľské meno (písmená, číslice a znaky @.+-_) a e-mail.':
+    'Check the username (letters, digits and the characters @.+-_) and the e-mail.',
+  'Účet, ktorým sa TI zaregistrovala, zostáva aktívny; deaktivovať ho môže správca.':
+    'The account the TI registered with stays active; an administrator can deactivate it.',
+  'Ľudí TI spravuje len účet, ktorým sa TI zaregistrovala.':
+    "Only the account the TI registered with manages the TI's people.",
+  'A · certifikačný orgán': 'A · certification body',
+  'B · certifikačný orgán': 'B · certification body',
+  'Účty pre ľudí vašej TI a ich role v kontrakte. Rola A alebo B platí len pre túto TI a každý človek má najviac jednu, aby A a B boli dvaja rôzni ľudia. Netreba na to správcu inštalácie.':
+    "Accounts for your TI's people and their roles on the contract. Role A or B counts only for this TI, and each person holds at most one, so that A and B are two different people. No installation administrator is needed for this.",
+  'Ľudia TI': 'TI people',
+  'účet TI': 'TI account',
+  aktívny: 'active',
+  deaktivovaný: 'deactivated',
+  Deaktivovať: 'Deactivate',
+  Aktivovať: 'Activate',
+  'Rolu {0} zatiaľ nemá nikto z TI, takže za ňu nikto nehlasuje.':
+    'No one at the TI holds role {0} yet, so no one votes in it.',
+  'Nový človek TI': 'New TI person',
+  'Prvé heslo': 'First password',
+  'Odovzdajte mu ho bezpečne; po prihlásení si ho zmení.':
+    'Hand it over safely; they change it after signing in.',
+  'Vytvoriť účet': 'Create the account',
+  'Vytvára sa…': 'Creating…',
 };

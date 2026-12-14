@@ -23,8 +23,10 @@ import RuleChangeForm from './RuleChangeForm.tsx';
 import { changeFrom, formFor, verdictNotice } from './ruleChange.ts';
 
 /**
- * One TI's rules on the contract and changing them (design decisions D19): the TI's own, shown to
- * its operators only. Its A and B keys open and sign every change, of the rules and of the keys.
+ * One TI's rules on the contract and changing them: the TI's own. Its A and B keys open and sign
+ * every change, of the rules and of the keys. A cosigner of the TI (`cosigner`), whichever
+ * registered organization's DID holds its role, sees them too, to veto a change: it proposes and
+ * signs none.
  *
  * A change goes through the contract's own admin policy. The back-office adds its bounds for the
  * certification body's keys; the console asks the back-office rather than restating them
@@ -32,7 +34,7 @@ import { changeFrom, formFor, verdictNotice } from './ruleChange.ts';
  *
  * A TI without accreditation changes no rules and no signers: the form is gone then, and what is
  * open can only be vetoed or closed.
- * @param options - Component inputs: {contract, ti, info, bounds, role, voter, canAct, isSigner, label, proposals, onChanged}.
+ * @param options - Component inputs: {contract, ti, info, bounds, cosigner, role, voter, canAct, isSigner, label, proposals, onChanged}.
  * @returns The rendered React content.
  */
 export default function RulesPanel(options) {
@@ -41,6 +43,7 @@ export default function RulesPanel(options) {
     ti,
     info,
     bounds,
+    cosigner = false,
     role,
     voter,
     canAct,
@@ -69,6 +72,8 @@ export default function RulesPanel(options) {
   const mountedRef = useRef(true);
 
   const stopped = info.accredited === false;
+  // A cosigner changes nothing here: it only vetoes what the TI's people opened.
+  const proposing = !stopped && !cosigner;
   // Stored keys the DID Registry no longer lists: they hold no role, and clearing them changes none.
   const dead = info.signers.filter((signer) => signer.live === false);
   const { change, missing } = changeFrom(form);
@@ -109,7 +114,7 @@ export default function RulesPanel(options) {
         others.map((address, i) => ({ address, role: roles[i] })).filter((key) => key.role),
       );
       // Whether the role's key may co-sign each open change, as the back-office sees it.
-      if (role) {
+      if (role && !cosigner) {
         // An approved one takes a signature again once its quorum is lost.
         const open = list.filter((p) => OPEN.has(p.state));
         const answers = await Promise.all(
@@ -125,7 +130,7 @@ export default function RulesPanel(options) {
     } catch (e) {
       if (fresh()) setAdminError(explainVoteError(e));
     }
-  }, [contract, role, ti]);
+  }, [contract, cosigner, role, ti]);
 
   // Set on every mount (StrictMode remounts once in development), and declared
   // before the load effect so the remount finds it set: effects run in order.
@@ -150,7 +155,7 @@ export default function RulesPanel(options) {
   // Ask the back-office about the change in the form, once typing settles.
   useEffect(() => {
     setVerdict(null);
-    if (!change || stopped) return undefined;
+    if (!change || !proposing) return undefined;
     let current = true;
     const asRole = role;
     const timer = setTimeout(() => {
@@ -163,7 +168,7 @@ export default function RulesPanel(options) {
       current = false;
       clearTimeout(timer);
     };
-  }, [key, role, info.version, ti, contract, stopped]);
+  }, [key, role, info.version, ti, contract, proposing]);
 
   /**
    * Submit the current form and retain its existing busy, success and refusal states.
@@ -214,10 +219,10 @@ export default function RulesPanel(options) {
     (change.action === 'set_proposal_ttl' ||
       (change.action === 'set_policy' && other.kind === change.kind));
   const competing =
-    change && !stopped ? changes.filter((p) => OPEN.has(p.state) && sameRule(p.change)) : [];
+    change && proposing ? changes.filter((p) => OPEN.has(p.state) && sameRule(p.change)) : [];
   // A looser policy restarts the timelock of every decision of its kind approved before it.
   const postponed =
-    !stopped && change?.action === 'set_policy' && (verdict?.loosens ?? []).length
+    proposing && change?.action === 'set_policy' && (verdict?.loosens ?? []).length
       ? (change.kind === 'admin'
           ? changes
           : proposals.filter((p) => p.action === change.kind)
@@ -227,7 +232,7 @@ export default function RulesPanel(options) {
   return (
     <Panel
       hint={t(
-        'Každá TI má v kontrakte vlastné kľúče a pravidlá. Každý kľúč patrí jednej role — A a B sú kľúče DID samotnej TI, C podpisuje ktorýkoľvek platný kľúč DID orgánu dohľadu — a kvórum počíta roly, nie kľúče. Každý druh rozhodnutia má vlastné pravidlo: koľko rolí, ktoré z nich povinne, ktoré môžu vetovať a aký časový zámok. Pravidlá mení kontrakt vlastným kvórom podľa pravidla zmeny pravidiel.',
+        'Každá TI má v kontrakte vlastné kľúče a pravidlá. Každý kľúč patrí jednej role — A a B sú kľúče DID samotnej TI, C podpisuje ktorýkoľvek platný kľúč DID organizácie, ktorej TAO túto rolu pri TI pridelil — a kvórum počíta roly, nie kľúče. Každý druh rozhodnutia má vlastné pravidlo: koľko rolí, ktoré z nich povinne, ktoré môžu vetovať a aký časový zámok. Pravidlá mení kontrakt vlastným kvórom podľa pravidla zmeny pravidiel.',
       )}
       title={t('Pravidlá kontraktu')}
     >
@@ -237,11 +242,23 @@ export default function RulesPanel(options) {
             'TI nie je akreditovaná: kontrakt jej teraz nedovolí zmeniť pravidlá ani vymeniť kľúče. Otvorené zmeny možno len vetovať alebo uzavrieť.',
           )}
         </Notice>
+      ) : cosigner ? (
+        <Notice tone="info">
+          {info.policies.admin?.vetoRoles?.includes(role)
+            ? t(
+                'Pravidlá a kľúče patria TI a mení ich ona. Ako spolupodpisovateľ v role {0} zmenu nepodpisujete; každú otvorenú zmenu však môžete vetovať, kým sa nevykoná.',
+                [role],
+              )
+            : t(
+                'Pravidlá a kľúče patria TI a mení ich ona. Pravidlo zmeny pravidiel teraz roli {0} nedáva právo veta, preto zmeny len vidíte.',
+                [role],
+              )}
+        </Notice>
       ) : (
         <RuleChangeForm bounds={bounds} form={form} info={info} label={label} onForm={updateForm} />
       )}
 
-      {!stopped && dead.length > 0 && (
+      {proposing && dead.length > 0 && (
         <Notice tone="warn">
           {t(
             'Register DID už neuvádza tieto kľúče TI, takže nemajú rolu: {0}. Odobratie takého kľúča nič nemení na pravidlách a kontrakt ho neodmietne.',
@@ -266,7 +283,7 @@ export default function RulesPanel(options) {
       )}
 
       {adminError && <Notice tone="err">{adminError}</Notice>}
-      {!stopped && notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+      {proposing && notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {competing.length > 0 && (
         <Notice tone="warn">
           {t(
@@ -284,7 +301,7 @@ export default function RulesPanel(options) {
         </Notice>
       )}
 
-      {!stopped && (
+      {proposing && (
         <FormActions>
           <Button
             disabled={!canPropose || !canAct || !isSigner || Boolean(busy)}
@@ -313,7 +330,7 @@ export default function RulesPanel(options) {
 
       <p className="footnote">
         {t(
-          'Pravidlá a vlastné kľúče (A, B) si TI spravuje sama: jej kľúče otvárajú a podpisujú každú zmenu, aj takú, ktorá pravidlá uvoľňuje alebo mení signatárov. Kľúče orgánu dohľadu sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.',
+          'Pravidlá a vlastné kľúče (A, B) si TI spravuje sama: jej kľúče otvárajú a podpisujú každú zmenu, aj takú, ktorá pravidlá uvoľňuje alebo mení signatárov. Spolupodpisovateľ (napríklad C) zmenu pravidiel ani kľúčov nepodpisuje; môže ju len vetovať, ak mu to pravidlo zmeny pravidiel dovolí. Jeho kľúče sú v jeho vlastnom DID a mení ich len on; spolupodpisovateľov TI nastavuje TAO. Nikdy nie pod 2 roly. Jeden človek dá za certifikačný orgán najviac jeden podpis na jednu zmenu.',
         )}
       </p>
       <p className="footnote">

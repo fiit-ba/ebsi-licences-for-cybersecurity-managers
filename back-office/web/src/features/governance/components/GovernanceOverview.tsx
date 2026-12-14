@@ -67,25 +67,36 @@ export default function GovernanceOverview(options) {
         <div className="grid">
           <SelectField
             id="g-ti"
-            label={t('TI (vydavateľ)')}
+            label={t('TI a jej kontrakt')}
             value={ti}
             onChange={(e) => onTi(e.target.value)}
           >
-            {tis.map((item) => (
-              <option key={tiKey(item)} value={tiKey(item)}>
-                {item.name}
-                {item.withdrawn ? t(' — dobieha ({0})', [item.tao]) : ''}
-              </option>
-            ))}
+            {tis.map((item) => {
+              // The roles the operator votes in there: one account may vote for several TIs.
+              const held = [
+                ...new Set([...(item.body_roles ?? []), ...(item.cosigner_roles ?? [])]),
+              ];
+              return (
+                <option key={tiKey(item)} value={tiKey(item)}>
+                  {item.name}
+                  {item.withdrawn
+                    ? t(' — dobieha ({0})', [item.tao])
+                    : item.tao
+                      ? ` — ${item.tao}`
+                      : ''}
+                  {held.length ? t(' · hlasujete ako {0}', [held.join(', ')]) : ''}
+                </option>
+              );
+            })}
           </SelectField>
         </div>
       )}
       {error && <Notice tone="err">{error}</Notice>}
       {loading && !info && !error && <Notice>{t('Načítava sa stav kontraktu z ledgeru…')}</Notice>}
       {strangers.length > 0 && (
-        <Notice tone="err">
+        <Notice tone="warn">
           {t(
-            'Rolu C (orgán dohľadu) drží DID {0}, nie nakonfigurovaný orgán dohľadu {1}. Kto ovláda tento DID, má hlas a veto orgánu dohľadu — overte to s TAO.',
+            'Rolu C drží DID {0}, nie nakonfigurovaný orgán dohľadu {1}. Hlasuje a vetuje za ňu účet organizácie s týmto DID; ak ste túto rolu tomuto DID nepridelili zámerne, overte to s TAO.',
             [strangers.map((c) => c.did).join(', '), supervisorDid],
           )}
         </Notice>

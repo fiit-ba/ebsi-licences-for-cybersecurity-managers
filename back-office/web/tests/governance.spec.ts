@@ -135,11 +135,15 @@ test('back-office rule administration preserves the proposal payload and current
   );
 });
 
-test("a cosigner sees no contract rules: a TI's rules and keys are its own", async ({ page }) => {
+test("a cosigner sees a TI's rules only to veto a change: the rules and keys are the TI's own", async ({
+  page,
+}) => {
   const fixture = await governanceFixture(page, { cosigner: true });
   await page.goto('/governance');
   await expect(page.locator('#proposal-' + fixture.proposal)).toBeVisible();
-  await expect(page.getByText('Pravidlá kontraktu', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Pravidlá kontraktu', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Ako spolupodpisovateľ v role C zmenu nepodpisujete/)).toBeVisible();
+  await expect(page.getByLabel('Zmena', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Navrhnúť zmenu', exact: true })).toHaveCount(0);
   expect(
     fixture.state.calls.some((call) => call.path.startsWith('/registry/governance/admin')),

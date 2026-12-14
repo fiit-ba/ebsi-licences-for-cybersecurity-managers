@@ -13,8 +13,8 @@ export type {
 } from './verifier.types'
 export { decidingCredential }
 export const isVerifierConfigured = isBackofficeConfigured
-export const requestPresentation = async (): Promise<VerificationRequest> =>
-  mapVerificationRequest(await createPresentationRequest())
+export const requestPresentation = async (type?: string): Promise<VerificationRequest> =>
+  mapVerificationRequest(await createPresentationRequest(type))
 export const readOutcome = (request: VerificationRequest): Promise<VerificationOutcome> =>
   fetchVerificationOutcome(request)
 export const recordVerification = async (state: string, result: VerificationResult): Promise<void> =>

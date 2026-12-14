@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import { transaction } from '../adapters/transaction.ts';
 import { postgresVerificationRequests } from './requests.ts';
+import { postgresLicenceRequests } from './licence-requests.ts';
 import type { VerificationOwner } from './requests.ts';
 import { credentialEvaluator } from './evaluate.ts';
 import type { EvaluationOptions } from './evaluate.ts';
@@ -53,11 +54,13 @@ export function verificationService(
     options.protection,
     options.attributesMinutes,
   );
+  const licenceRequests = postgresLicenceRequests(database);
   const verifyCredential = credentialEvaluator(options);
   const verifyPresentation = presentationEvaluator(verifyCredential);
   const exchange = holderExchange({
     cache: options.cache,
     requests,
+    fieldsFor: licenceRequests.fieldsFor,
     verifyPresentation,
     networks: options.exchangeNetworks,
     relay: options.exchangeRelay,
@@ -81,10 +84,17 @@ export function verificationService(
    * Mint an OpenID4VP 1.0 request by reference and its owned ten-minute polling state.
    * @param owner - Exact operator/party/mobile result reader.
    * @param scope - Existing configured VerifyFlow scope.
+   * @param type - A licence type to ask for instead: its own verify flow, or one built from its
+   * registered schema.
    * @returns The `openid4vp://` invocation URI, state and expiry.
-   * @throws VerifierApiError for missing/unusable flows; database errors.
+   * @throws VerifierApiError for missing/unusable flows or an unknown licence type; database errors.
    */
-  async function offer(owner: VerificationOwner, scope = defaultScope) {
+  async function offer(owner: VerificationOwner, scope = defaultScope, type?: unknown) {
+    if (type !== undefined && type !== null && type !== '') {
+      const typed = typeof type === 'string' ? await licenceRequests.scopeFor(type) : undefined;
+      if (!typed) throw new VerifierApiError(404, 'No registered licence type of that name.');
+      scope = typed;
+    }
     const flow = await requests.flow(scope);
     if (!flow) throw new VerifierApiError(404, `No verify flow named ${scope}`);
     if (!flow.dcql || flow.response_type !== 'vp_token')

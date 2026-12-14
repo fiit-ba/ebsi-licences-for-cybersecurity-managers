@@ -50,3 +50,43 @@ export function governanceAdmin(body) {
 export function governanceCheck(body) {
   return backendRequest('/registry/governance/admin/check/', { method: 'POST', body });
 }
+
+/**
+ * The TI's own people and the role each votes in, as the TI's own account manages them.
+ * @returns The TI and its people.
+ * @throws Backend refusal, request timeout or network errors from the existing request client.
+ */
+export function tiPeople() {
+  return backendRequest('/registry/governance/people/');
+}
+
+/**
+ * Create an account for one of the TI's people, or change one's role or active state.
+ * @param body - {action: 'create', username, email, password, role} or
+ * {action: 'update', account_id, role?, active?}.
+ * @returns The TI and its people after the change.
+ * @throws Backend refusal, request timeout or network errors from the existing request client.
+ */
+export function changeTiPeople(body) {
+  return backendRequest('/registry/governance/people/', { method: 'POST', body });
+}
+
+/**
+ * The TI's A and B keys: the one that signs in each role, a new one waiting to replace it, and
+ * what the TI's DID document and the contract say of each.
+ * @returns The TI, whether the operator manages it, and its keys.
+ * @throws Backend refusal, request timeout or network errors from the existing request client.
+ */
+export function tiKeys() {
+  return backendRequest('/registry/governance/keys/');
+}
+
+/**
+ * Make a new A or B key for the TI in KMS, or discard one that waits.
+ * @param body - {action: 'create', role} or {action: 'discard', kid}.
+ * @returns The TI's keys after the change.
+ * @throws Backend refusal, request timeout or network errors from the existing request client.
+ */
+export function changeTiKeys(body) {
+  return backendRequest('/registry/governance/keys/', { method: 'POST', body });
+}

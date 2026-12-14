@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
@@ -128,7 +129,7 @@ test('a TAO or root whose DID is a cosigner vetoes and signs in its role through
   });
 
   await context.test(
-    "a TI's rules and keys are its own: the root votes on no rule change, and the TI needs it not",
+    "a TI's rules and keys are its own: the root vetoes a change of them, and proposes and signs none",
     async () => {
       // A new key loosens the multisig; the TI's two keys decide it, with no cosigner asked.
       const newAddress = (await network.newTiKey(f.ti)).address;
@@ -140,7 +141,7 @@ test('a TAO or root whose DID is a cosigner vetoes and signs in its role through
       });
       assert.equal(proposed.status, 200, JSON.stringify(proposed));
       const id = proposed.body.admin_proposal_id;
-      for (const vote of ['propose', 'sign', 'cancel', 'execute']) {
+      for (const vote of ['propose', 'sign', 'execute']) {
         const refused = await call('governance/admin', 'root', {
           vote,
           role: 'C',
@@ -165,6 +166,50 @@ test('a TAO or root whose DID is a cosigner vetoes and signs in its role through
       // A and B meet the quorum; the change waits out its timelock.
       assert.equal((await contract.getAdminProposal(id)).state, APPROVED);
       assert.equal(signed.body.state, 'approved');
+      // The rule for rule changes gives C the veto: the root closes the change before it runs.
+      const vetoed = await call('governance/admin', 'root', {
+        vote: 'cancel',
+        role: 'C',
+        admin_proposal_id: id,
+      });
+      assert.equal(vetoed.status, 200, JSON.stringify(vetoed));
+      assert.equal((await contract.getAdminProposal(id)).state, CANCELLED);
+    },
+  );
+
+  await context.test(
+    "any registered organization whose DID holds C votes in it, a TI's as well",
+    async () => {
+      const other = randomUUID();
+      // The root moves to another DID: the cosigner's is now another TI's.
+      await database.query('UPDATE accredited_organizations SET did=$2 WHERE id=$1', [
+        root,
+        (await network.newDid()).did,
+      ]);
+      try {
+        await database.query(
+          "INSERT INTO accredited_organizations(id,name,kind,parent_id,account_id,did) VALUES($1,'Cosigning TI','ti',$2,$3,$4)",
+          [other, f.organizations[1], accounts.outsider, cosigner.did],
+        );
+        assert.deepEqual(tiOf(await call('governance/roles', 'root'))?.cosigner_roles, []);
+        const roles = await call('governance/roles', 'outsider');
+        assert.deepEqual(tiOf(roles)?.cosigner_roles, ['C']);
+        assert.deepEqual(roles.body.roles, []);
+        const id = await propose('ti-cosigner');
+        const vetoed = await call('governance/vote', 'outsider', {
+          proposal_id: id,
+          vote: 'cancel',
+          role: 'C',
+        });
+        assert.equal(vetoed.status, 200, JSON.stringify(vetoed));
+        assert.equal((await contract.getProposal(id)).state, CANCELLED);
+      } finally {
+        await database.query('DELETE FROM accredited_organizations WHERE id=$1', [other]);
+        await database.query('UPDATE accredited_organizations SET did=$2 WHERE id=$1', [
+          root,
+          cosigner.did,
+        ]);
+      }
     },
   );
 

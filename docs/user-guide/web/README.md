@@ -236,7 +236,7 @@ This section explains which pages each account sees. The side menu shows only wh
 | `plr_auditor` | Lifecycle, Governance, Schemas, Audit |
 | `plr_rtao`, `plr_tao` | Lifecycle, Governance, Schemas, Accreditation |
 
-The groups `plr_governance_a` and `plr_governance_b` give the voting roles A and B. At the bottom of the menu are the blockchain status, the contract address with a copy button, your account (with your place in the trust chain, such as **TI** or **TAO**, and your organisation), the language and **Sign out**.
+The groups `plr_governance_a` and `plr_governance_b` give the voting roles A and B; a TI's own account can also give them to its people in **Governance** → **TI people**. At the bottom of the menu are the blockchain status, the contract address with a copy button, your account (with your place in the trust chain, such as **TI** or **TAO**, and your organisation), the language and **Sign out**.
 
 <img src="images/111-console-no-role.png" alt="An account with no role" width="760">
 
@@ -718,7 +718,7 @@ This section is for everyone; **Governance** is in every side menu. It shows the
 
 *Figure 74. Overview*
 
-**Governance** shows, for the selected **TI (issuer)**, the contract's signers and rules, your voting role, the **On-chain proposals**, **Contract rules** for rule changes and an **Audit check**. The data is read directly from the ledger.
+**Governance** shows, for the TI you select in **TI and its contract**, the contract's signers and rules, your voting role, the **On-chain proposals**, **Contract rules** for rule changes and an **Audit check**. The data is read directly from the ledger. Each entry in the list names the TI and its TAO and, where you vote, your roles there (for example *· you vote as C*); the TIs you vote for come first.
 
 Click **Refresh** to read the contract again. In **Voting**, choose **Vote as** to pick your role before signing.
 
@@ -728,19 +728,19 @@ Click **Refresh** to read the contract again. In **Voting**, choose **Vote as** 
 
 *Figure 75. No voting role*
 
-Your account is not in `plr_governance_a` or `plr_governance_b`, and your organization is not a cosigner of this TI, so **Voting** shows *You have no governance role.* You can read everything, but you cannot vote through the console, not even as an administrator.
+You hold no role A or B that counts for this TI, and your organisation is not a cosigner of this TI, so **Voting** shows *You have no governance role for this TI.* You can read everything, but you cannot vote through the console, not even as an administrator.
 
-Ask an administrator to add you to the group for role A or B. A TAO or the RootTAO votes in a cosigner's role (C, the supervisory authority's) when the TAO made its DID the TI's cosigner in that role.
+Ask your TI's account to give you role A or B in **TI people**, or ask an administrator to add you to the group for role A or B. Role A or B of a TI's person counts for that TI only. An organisation votes in a cosigner's role when the TAO made its DID the TI's cosigner in that role.
 
 *How to get there:* sign in with an account without governance role A or B → side menu → **Governance**.
 
 ### Voting as a cosigner (role C)
 
-When the TAO made your organization's DID (the TAO's own, or the RootTAO's) the TI's cosigner in role C, your organization's account sees role **C** in **Vote as**, with a note that the back office signs with your organization's ledger key. As a cosigner you **Veto** decisions about licences; you sign them only where the rule requires role C, or to restore an approved decision's lost quorum, and you execute nothing. **Contract rules** are not shown to you: a TI manages its rules and its A and B keys itself.
+When the TAO made your organisation's DID the TI's cosigner in role C, your organisation's account sees role **C** in **Vote as**, with a note that the back office signs with your organisation's ledger key. The DID can be that of any organisation registered in this installation: the TAO, the RootTAO or another TI. As a cosigner you **Veto** decisions about licences; you sign them only where the rule requires role C, or to restore an approved decision's lost quorum, and you execute nothing. **Contract rules** show you the TI's rules and its open rule changes without the form to change them: a TI manages its rules and its A and B keys itself, and you can only **Veto** such a change, when the rule for rule changes gives your role the veto. If your organisation is a cosigner of several TIs, choose the TI in **TI and its contract**.
 
 A cancelled proposal shows who stopped it: in **Signatures** the role that vetoed it is red with **✕**, and its state says *vetoed by role C*, for example. A proposal its proposer withdrew, as the back office does when the second officer rejects the case, reads *withdrawn*.
 
-*How to get there:* sign in with the TAO's or the RootTAO's account → side menu → **Governance**.
+*How to get there:* sign in with the account of the organisation that is the cosigner → side menu → **Governance**.
 
 <img src="images/156-governance-check-new-key.png" alt="Check a new key" width="760">
 
@@ -804,7 +804,7 @@ Enter **Proposal validity (days)** within the range shown, 1 to 90 days by defau
 
 *Figure 83. Change ready to propose*
 
-The new value differs from the current rule, so **Propose the change** is enabled. A message says who may propose it: here *The certification body may propose this change on its own.* The supervisory authority never opens a rule change: the certification body's key opens it, and the supervisory authority signs or vetoes it. A change that loosens the rules is marked *loosens a rule* and waits for the supervisory authority's signature before the certification body's second key can sign.
+The new value differs from the current rule, so **Propose the change** is enabled. A message says who may propose it: here *The certification body may propose this change on its own.* The certification body's keys A and B open and sign every rule change; a cosigner never opens or signs one and can only veto it. A change that loosens the rules is marked *loosens a rule*.
 
 Click **Propose the change**.
 
@@ -841,6 +841,16 @@ No further action is possible on this proposal.
 Enter the **Proposal ID**, **Issuer DID** and **Licence identifier**, then click **Verify the record key**.
 
 *How to get there:* side menu → **Governance** → **Audit check** at the bottom of the page.
+
+### TI people and keys A and B
+
+The account a TI registered with sees two more panels in **Governance**. In **TI people** it creates accounts for the TI's people with **New TI person** (**Username**, **Email**, **First password** and **Role on the contract**) and gives each person role A, role B or none. Each person holds at most one of the two roles, so that A and B are two different people, and a role given here counts for this TI only. **Deactivate** ends a person's access at once; the TI's own account stays active. No installation administrator takes part.
+
+In **Keys A and B** the TI replaces one of its signing keys without bringing in any private key. Click **New key A** or **New key B**: the console makes the key in the installation's KMS and shows its public key. Add that key to the TI's DID document with your wallet, as the DID's controller, with the capabilityInvocation relationship; the table then marks it **In the DID document**. Click **Propose the replacement** to open a rule change that replaces the role's current key on the contract. When the other role has signed it and its time lock has passed, any signer executes it; from then on the new key signs and the old one is retired. Remove the old key from the DID document afterwards. **Discard** retires a new key you no longer need, as long as the contract has not made it a signer.
+
+> **Note:** A new TI's rule for rule changes requires both A and B. If the TI loses access to its key A or B, it can no longer change its rules or keys, and no cosigner can stand in for it.
+
+*How to get there:* sign in with the account the TI registered with → side menu → **Governance**.
 
 
 ## Schemas

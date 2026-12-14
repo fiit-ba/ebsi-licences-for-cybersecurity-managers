@@ -9,12 +9,17 @@
 import { ActivityIndicator, Text, View } from 'react-native'
 import ButtonStyled from '@shared/components/atomic_components/Button'
 import Outcome from '@features/verification/screens/Verify/components/Outcome'
+import LicenceTypeChoices from '@features/verification/screens/Verify/components/LicenceTypeChoices'
 import SafeScrollView from '@shared/components/SafeScrollView'
 import { screenStyles as styles } from './screen.styles'
 import { VerifyOfflineScreenViewProps } from './screen.types'
 
 const VerifyOfflineScreenView = ({
   phase,
+  choices,
+  chooseText,
+  retiredText,
+  choose,
   primaryColor,
   warningColor,
   errorColor,
@@ -26,6 +31,16 @@ const VerifyOfflineScreenView = ({
 }: VerifyOfflineScreenViewProps) => {
   return (
     <SafeScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      {phase.kind === 'choosing' && (
+        <LicenceTypeChoices
+          question={chooseText}
+          choices={choices}
+          retiredText={retiredText}
+          accent={primaryColor}
+          onChoose={choose}
+        />
+      )}
+
       {(phase.kind === 'asking' || phase.kind === 'checking') && (
         <View style={styles.waiting}>
           <ActivityIndicator color={primaryColor} />

@@ -71,6 +71,9 @@ export class ExchangeError extends Error {
   }
 }
 
+/** The licence type asked for when a request names none. */
+const defaultType = 'CybersecurityManagerLicence';
+
 /** Default QueryByExample fields shared by existing console and Wallet verifiers. */
 export const defaultExchangeFields: ExchangeFields = {
   mandatory: ['holderName', 'licenceNumber', 'role', 'ecsfRoleProfile', 'certificationBody'],
@@ -91,6 +94,15 @@ export const defaultExchangeFields: ExchangeFields = {
     'funding',
   ],
 };
+
+/**
+ * Whether a request names its own fields rather than leaving them to the licence type.
+ * @param value - Optional JSON fields object.
+ * @returns Whether it names any.
+ */
+function exchangeFieldsGiven(value: unknown) {
+  return Boolean(value) && !(typeof value === 'object' && !Object.keys(value as object).length);
+}
 
 /**
  * Normalize the existing mandatory/optional request, preserving order.
@@ -239,6 +251,8 @@ export function holderExchange(options: {
   relay?: OwnRelay;
   timeoutSeconds?: number;
   fetchWallet?: typeof fetch;
+  /** What a request asks of a licence type; without it, only the default type is asked for. */
+  fieldsFor?: (type: string) => Promise<ExchangeFields | undefined>;
 }) {
   const {
     cache,
@@ -248,6 +262,7 @@ export function holderExchange(options: {
     relay,
     timeoutSeconds = 30,
     fetchWallet = fetch,
+    fieldsFor,
   } = options;
   /** How long the wallet's own address is tried before its relay, when it names one. */
   const directSeconds = Math.min(5, timeoutSeconds);
@@ -337,18 +352,29 @@ export function holderExchange(options: {
    * @param invitation - Holder's invitation as scanned by the existing consumer.
    * @param owner - Operator or relying party authorized to read the result.
    * @param verifierName - Name shown to the holder, truncated to 100 characters.
-   * @param fields - Optional mandatory/optional field lists.
+   * @param fields - Optional mandatory/optional field lists; without them, the licence type's.
+   * @param type - The licence type asked for; without it, a cybersecurity manager's licence.
    * @returns State and five-minute expiry.
-   * @throws ExchangeError on invalid invitation or refused/unreachable wallet; cache/database errors.
+   * @throws ExchangeError on invalid invitation, an unknown licence type or refused/unreachable
+   * wallet; cache/database errors.
    */
   async function start(
     invitation: unknown,
     owner: VerificationOwner,
     verifierName: string,
     fields?: unknown,
+    type?: unknown,
   ) {
     const target = parseExchangeInvitation(invitation, networks, relay);
-    const asked = exchangeFields(fields);
+    let asked = exchangeFields(fields);
+    const licenceType = type === undefined || type === null || type === '' ? defaultType : type;
+    if (licenceType !== defaultType) {
+      const typed = typeof licenceType === 'string' ? await fieldsFor?.(licenceType) : undefined;
+      if (!typed)
+        throw new ExchangeError('invalid_request', 'No registered licence type of that name.');
+      if (exchangeFieldsGiven(fields)) asked = exchangeFields(fields);
+      else asked = typed;
+    }
     const mine = exchangeKey();
     const challenge = randomBytes(24).toString('base64url');
     const domain = 'urn:plr:verifier:' + (await calculateJwkThumbprint(mine.publicKey));
@@ -358,11 +384,7 @@ export function holderExchange(options: {
           type: 'QueryByExample',
           credentialQuery: {
             example: {
-              type: [
-                'VerifiableCredential',
-                'VerifiableAttestation',
-                'CybersecurityManagerLicence',
-              ],
+              type: ['VerifiableCredential', 'VerifiableAttestation', licenceType],
             },
             'plr:mandatory': asked.mandatory,
             'plr:optional': asked.optional,

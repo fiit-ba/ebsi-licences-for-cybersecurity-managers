@@ -9,7 +9,7 @@ import { roleName, short } from '../governanceFormat.ts';
 
 /**
  * Render the roles the operator votes in for the TI shown and the addresses of their keys: the
- * TI's body roles it was assigned, and a cosigner's role its own TAO's or root's DID holds.
+ * TI's body roles, when they count for it, and a cosigner's role its own organization's DID holds.
  * @param options - Existing component inputs: {roles, available, role, onRole, ti}.
  * @returns The rendered React content.
  */
@@ -32,7 +32,7 @@ export default function RoleVoter(options) {
     return (
       <Notice>
         {t(
-          'Nemáte pridelenú žiadnu rolu riadenia. Hlasovať za certifikačný orgán môže len ten, koho správca zaradí do skupiny',
+          'Pre túto TI nemáte žiadnu rolu riadenia. Za TI hlasujú jej vlastní ľudia s rolou A alebo B: prideľuje ich účet TI v časti Ľudia TI, alebo správca zaradením do skupiny',
         )}{' '}
         {roles.console_roles.map((r, i) => (
           <span key={r}>
@@ -41,7 +41,7 @@ export default function RoleVoter(options) {
           </span>
         ))}
         {t(
-          '. TAO a koreňový orgán (RTAO) hlasujú v role spolupodpisovateľa, keď je ich DID spolupodpisovateľom tejto TI. Byť prihlásený nestačí — ani ako administrátor.',
+          '. Rola A alebo B človeka z inej TI tu neplatí. Organizácia, ktorej DID je spolupodpisovateľom tejto TI, hlasuje v jeho role. Byť prihlásený nestačí — ani ako administrátor.',
         )}
       </Notice>
     );
@@ -67,7 +67,7 @@ export default function RoleVoter(options) {
       {cosigning.includes(role) && (
         <Notice tone="info">
           {t(
-            'Rolu {0} drží DID vašej organizácie ako spolupodpisovateľ tejto TI. Back-office podpíše ledgerovým kľúčom vašej organizácie v KMS. Spolupodpisovateľ vetuje rozhodnutia o licenciách a podpisuje ich tam, kde pravidlo jeho rolu vyžaduje, alebo keď schválenému rozhodnutiu treba obnoviť kvórum. Pravidlá kontraktu a kľúče A, B si TI spravuje sama.',
+            'Rolu {0} drží DID vašej organizácie ako spolupodpisovateľ tejto TI. Back-office podpíše ledgerovým kľúčom vašej organizácie v KMS. Spolupodpisovateľ vetuje rozhodnutia o licenciách a podpisuje ich tam, kde pravidlo jeho rolu vyžaduje, alebo keď schválenému rozhodnutiu treba obnoviť kvórum. Pravidlá kontraktu a kľúče A, B si TI spravuje sama; ich zmenu môžete len vetovať.',
             [role],
           )}
         </Notice>

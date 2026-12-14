@@ -430,16 +430,16 @@ export function postgresStatusProposals(
       return transaction(database, async (client: PoolClient) => {
         const {
           rows: [target],
-        } = await client.query<{ licence_id: string; issuer_id: string }>(
+        } = await client.query<{ licence_id: string; issuer_id: string; issuer_did: string }>(
           `
-          SELECT c.id AS licence_id, c.issuer_id FROM licence_status_proposals p
+          SELECT c.id AS licence_id, c.issuer_id, c.issuer_did FROM licence_status_proposals p
           JOIN registered_licences c ON c.id = p.licence_id WHERE p.id = $1
         `,
           [proposalId],
         );
         if (!target) throw lifecycleRefusal(404, { detail: 'Unknown proposal' });
         if (signerApproval && decision === 'approved') {
-          await authorizeGovernance(client, actor, 'B', ['B']);
+          await authorizeGovernance(client, actor, 'B', ['B'], target.issuer_did);
         } else await lockStatusManager(client, actor, target.issuer_id);
         await client.query('SELECT id FROM registered_licences WHERE id = $1 FOR UPDATE', [
           target.licence_id,

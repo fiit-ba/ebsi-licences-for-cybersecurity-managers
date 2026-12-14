@@ -10,7 +10,7 @@ jest.mock('@app/localization/Language', () => {
   }
 })
 
-import { applySchemaNames } from '@domain/credentials/schemaCatalog'
+import { applySchemaNames, schemaLicenceTypes } from '@domain/credentials/schemaCatalog'
 import { claimLabel, credentialTypeName, inClaimOrder } from '@shared/utils/labels'
 
 const setLanguage = (language: string) => (require('@app/localization/Language') as any).__setLanguage(language)
@@ -78,6 +78,49 @@ describe('labels', () => {
     applySchemaNames(SCHEMAS)
     setLanguage('en')
     expect(claimLabel('examDate')).toBe('Dátum skúšky')
+  })
+
+  it('keeps what a verifier asks of each licence type, issued types first', () => {
+    expect(schemaLicenceTypes()).toEqual([])
+    applySchemaNames([
+      {
+        credential_type: 'OldLicence',
+        name: { sk: 'Stará licencia', en: 'Old licence' },
+        labels: {},
+        retired: true,
+        request: { mandatory: [], optional: ['code'] },
+      },
+      {
+        credential_type: 'IncidentHandlerLicence',
+        name: { sk: 'Riešiteľ kybernetických incidentov', en: 'Cyber incident handler' },
+        labels: {},
+        retired: false,
+        request: { mandatory: ['holderName'], optional: ['practicalHours'] },
+      },
+      // Without a usable request a type cannot be asked for: a verifier would not know what to ask.
+      { credential_type: 'NoRequest', name: { sk: 'Bez žiadosti', en: '' }, labels: {} },
+      {
+        credential_type: 'Empty',
+        name: { sk: 'Prázdna', en: '' },
+        labels: {},
+        request: { mandatory: [], optional: [] },
+      },
+      { credential_type: 'Bad', name: { sk: 'Zlá', en: '' }, labels: {}, request: { mandatory: [1], optional: [] } },
+    ])
+    expect(schemaLicenceTypes()).toEqual([
+      {
+        type: 'IncidentHandlerLicence',
+        name: { sk: 'Riešiteľ kybernetických incidentov', en: 'Cyber incident handler' },
+        retired: false,
+        request: { mandatory: ['holderName'], optional: ['practicalHours'] },
+      },
+      {
+        type: 'OldLicence',
+        name: { sk: 'Stará licencia', en: 'Old licence' },
+        retired: true,
+        request: { mandatory: [], optional: ['code'] },
+      },
+    ])
   })
 
   it('skips malformed entries', () => {

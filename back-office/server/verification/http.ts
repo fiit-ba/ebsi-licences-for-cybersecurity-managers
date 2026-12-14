@@ -163,6 +163,7 @@ export function verificationHttp(
         const created = await service.offer(
           token ? { mobile: token } : owner,
           mobile ? undefined : String(input.body.scope || 'plr-verify-cybersecurity-manager'),
+          input.body.type,
         );
         send(response, 201, {
           ...created,
@@ -197,7 +198,13 @@ export function verificationHttp(
           send(
             response,
             201,
-            await service.exchange.start(input.body.invitation, owner, name, input.body.fields),
+            await service.exchange.start(
+              input.body.invitation,
+              owner,
+              name,
+              input.body.fields,
+              input.body.type,
+            ),
           );
         return true;
       }

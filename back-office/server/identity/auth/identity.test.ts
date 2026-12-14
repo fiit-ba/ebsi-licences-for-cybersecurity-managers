@@ -258,6 +258,9 @@ test('login and profile use the current database account and role assignments', 
           credential_type: 'TestLicense',
           name: { sk: 'Licencia', en: 'License' },
           labels: { code: { sk: '', en: 'Number' }, holder: { sk: '', en: 'Holder' } },
+          retired: true,
+          // Neither attribute is required by every version: a verifier asks for both, needing none.
+          request: { mandatory: [], optional: ['code', 'holder'] },
         },
       );
     },

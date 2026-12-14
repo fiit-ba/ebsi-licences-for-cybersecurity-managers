@@ -1,9 +1,11 @@
 import { OfflineVerification } from '@infrastructure/exchange/verify'
 import { RootStackScreenProps } from '@app/navigation/types'
+import type { LicenceTypeChoice } from '@features/verification/screens/Verify/components/LicenceTypeChoices'
 
 export type VerifyOfflineScreenProps = RootStackScreenProps<'VerifyOffline'>
 
 export type VerifyOfflinePhase =
+  | { kind: 'choosing' }
   | { kind: 'asking' }
   | { kind: 'checking' }
   | { kind: 'done'; result: OfflineVerification }
@@ -11,6 +13,10 @@ export type VerifyOfflinePhase =
 
 export interface VerifyOfflineScreenViewProps {
   phase: VerifyOfflinePhase
+  choices: LicenceTypeChoice[]
+  chooseText: string
+  retiredText: string
+  choose: (type: string) => void
   primaryColor: string
   warningColor: string
   errorColor: string

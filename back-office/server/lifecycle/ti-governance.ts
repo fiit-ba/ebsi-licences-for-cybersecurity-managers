@@ -35,17 +35,21 @@ export interface TiRules {
 }
 
 /**
- * The pilot rules of contracts/config/pilot.json: two of the three roles for every decision,
- * a 24 h timelock on a revocation and as long a one on a rule change (the contract refuses a rule
- * change that could apply before the decision it would weaken), every role may veto, proposals
- * open for 30 days.
+ * The rules a TI gets here unless PLR_TI_GOVERNANCE_CONFIG names others: those of
+ * contracts/config/pilot.json, two of the three roles for every decision, a 24 h timelock on a
+ * revocation and as long a one on a rule change (the contract refuses a rule change that could
+ * apply before the decision it would weaken), every role may veto, proposals open for 30 days.
+ * One thing differs: a rule change needs both of the TI's own roles, A and B. The TI's rules and
+ * keys are its own, so the cosigner (C) never counts towards changing them; it keeps its veto on
+ * them, which the contract requires while it may veto a decision. The other side of it: a TI that
+ * loses its A or its B key can no longer change its rules or keys, C cannot stand in for it.
  */
 export const pilotRules: TiRules = {
   policies: {
     suspend: { threshold: 2, requiredRoles: [], vetoRoles: ['A', 'B', 'C'], timelock: 0 },
     revoke: { threshold: 2, requiredRoles: [], vetoRoles: ['A', 'B', 'C'], timelock: 86400 },
     reinstate: { threshold: 2, requiredRoles: [], vetoRoles: ['A', 'B', 'C'], timelock: 0 },
-    admin: { threshold: 2, requiredRoles: [], vetoRoles: ['A', 'B', 'C'], timelock: 86400 },
+    admin: { threshold: 2, requiredRoles: ['A', 'B'], vetoRoles: ['A', 'B', 'C'], timelock: 86400 },
   },
   proposalTtl: 2592000,
 };
