@@ -16,6 +16,7 @@
       "type": "application",
       "bom-ref": "atest:back-office",
       "name": "back-office",
+      "version": "1.0.0",
       "licenses": [
         {
           "license": {

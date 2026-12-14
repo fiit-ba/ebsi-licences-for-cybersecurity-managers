@@ -2,7 +2,7 @@
   "expo": {
     "name": "Atest",
     "slug": "Atest",
-    "version": "0.3.3",
+    "version": "1.0.0",
     "scheme": "atest-backend-staging",
     "updates": {
       "fallbackToCacheTimeout": 0
