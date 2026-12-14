@@ -15,6 +15,7 @@ const localeEN: typeof localeSK = {
   CREDENTIAL_SUSPENDED: 'License suspended',
   CREDENTIAL_REINSTATED: 'License reinstated',
   PRESENTATION_REVOKED: 'Access revoked',
+  PRESENTATION_REMOVED: 'Presentation removed from the phone',
   DEFAULT_MESSAGE: 'Unknown action',
   LICENCE_VERIFIED: 'License verification',
   RESULT: 'Result',

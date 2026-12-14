@@ -1139,14 +1139,14 @@ export default {
   'TI odmietla: {0}': 'The TI declined: {0}',
   vykonané: 'done',
   'konanie skončilo bez zmeny': 'the case ended without a change',
-  'návrh #{0} na chaine ({1}) — podpíšte alebo vetujte ho v Riadení':
-    'proposal #{0} on chain ({1}) — sign or veto it in Governance',
+  'návrh #{0} na chaine ({1}) — podpisuje alebo vetuje ho rola C v Riadení':
+    'proposal #{0} on chain ({1}) — role C signs or vetoes it in Governance',
   'schválené, čaká na kontrakt': 'approved, awaiting the contract',
   'TI otvorila konanie, čaká na druhého schvaľovateľa':
     'the TI opened a case, awaiting the second approver',
-  'Žiadosti dozorného orgánu': 'Supervisory authority requests',
-  'Dozorný orgán rozhodnutie na chaine neotvára: požiada TI. TI z žiadosti otvorí konanie (schvaľuje ho druhý správca statusov a potom kvórum kontraktu, kde ho dozorný orgán podpíše alebo vetuje), alebo ju odmietne s odôvodnením.':
-    "The supervisory authority does not open decisions on chain: it asks the TI. The TI opens a case from the request (a second status manager approves it, then the contract's quorum, where the supervisory authority signs or vetoes it), or declines it, saying why.",
+  'Žiadosti o pozastavenie a odňatie': 'Requests to suspend or revoke',
+  'RootTAO ani TAO rozhodnutie na chaine neotvárajú: požiadajú TI. TI z žiadosti otvorí konanie (schvaľuje ho druhý správca statusov a potom kvórum kontraktu, kde ho rola C podpíše alebo vetuje), alebo ju odmietne s odôvodnením.':
+    "Neither the RootTAO nor a TAO opens a decision on chain: they ask the TI. The TI opens a case from the request (a second status manager approves it, then the contract's quorum, where role C signs or vetoes it), or declines it, saying why.",
   Požiadal: 'Requested by',
   Odpoveď: 'Answer',
   Prečo: 'Why',
@@ -1163,8 +1163,8 @@ export default {
   'Otvoriť odňatie znova': 'Open the revocation again',
   'Požiadať TI o pozastavenie': 'Ask the TI to suspend',
   'Požiadať TI o odňatie': 'Ask the TI to revoke',
-  'Žiadosť dostane TI. Konanie otvorí jej kľúč a po schválení na chaine ho dozorný orgán podpíše alebo vetuje v roli C.':
-    'The TI receives the request. Its key opens the case, and once it is approved, the supervisory authority signs or vetoes it on chain in role C.',
+  'Žiadosť dostane TI. Konanie otvorí jej kľúč a po schválení ho na chaine podpíše alebo vetuje spolupodpisovateľ v roli C.':
+    'The TI receives the request. Its key opens the case, and once it is approved, the cosigner in role C signs or vetoes it on chain.',
   'Požiadať TI': 'Ask the TI',
   'Žiadosť pre {0} je odoslaná TI.': 'The request for {0} has been sent to the TI.',
   'Odňatie {0} na ledgeri je otvorené znova.': 'The ledger revocation of {0} is open again.',
@@ -1356,4 +1356,15 @@ export default {
     'Hand it over safely; they change it after signing in.',
   'Vytvoriť účet': 'Create the account',
   'Vytvára sa…': 'Creating…',
+  'zatiaľ bez kontraktu': 'no contract yet',
+  'Bez dátumu platí akreditácia 5 rokov.':
+    'Without a date, the accreditation is valid for 5 years.',
+  RootTAO: 'RootTAO',
+  TAO: 'TAO',
+  'Žiadosť je odmietnutá; TAO dostane upozornenie.': 'The request is declined; the TAO is alerted.',
+  'TAO žiada {0} licencie {1}.': 'The TAO asks for {0} of licence {1}.',
+  'TI odmietla žiadosť TAO o {0} licencie {1}.':
+    "The TI declined the TAO's request for {0} of licence {1}.",
+  'TI otvorila konanie o {0} licencie {1} podľa žiadosti TAO.':
+    "The TI opened a case for {0} of licence {1} at the TAO's request.",
 };

@@ -73,7 +73,7 @@ Click a request to go straight to where it is decided: **Lifecycle** for an appr
 
 *Figure 6. Governance alerts*
 
-When something happens on the ledger that concerns your organisation, a box headed **Governance alerts** with a count appears at the top of every page. Each alert says what happened and when, for example that the supervisory authority asked for a suspension, that a decision lapses soon, that a signature stopped counting or that a TI's accreditation ends. The box refreshes about once a minute.
+When something happens on the ledger that concerns your organisation, a box headed **Governance alerts** with a count appears at the top of every page. Each alert says what happened and when, for example that the supervisory authority or a TAO asked for a suspension, that a decision lapses soon, that a signature stopped counting or that a TI's accreditation ends. The box refreshes about once a minute.
 
 Click **Read** to dismiss one alert or **Mark all as read** to dismiss them all. This guide's pictures were taken with the alerts marked as read, except where they are the subject.
 
@@ -236,7 +236,7 @@ This section explains which pages each account sees. The side menu shows only wh
 | `plr_auditor` | Lifecycle, Governance, Schemas, Audit |
 | `plr_rtao`, `plr_tao` | Lifecycle, Governance, Schemas, Accreditation |
 
-The groups `plr_governance_a` and `plr_governance_b` give the voting roles A and B; a TI's own account can also give them to its people in **Governance** → **TI people**. At the bottom of the menu are the blockchain status, the contract address with a copy button, your account (with your place in the trust chain, such as **TI** or **TAO**, and your organisation), the language and **Sign out**.
+The groups `plr_governance_a` and `plr_governance_b` give the voting roles A and B; a TI's own account can also give them to its people in **Governance** → **TI people**. At the bottom of the menu are the blockchain status, the contract address with a copy button (the RootTAO sees no address here, because each TAO has its own contracts; they are listed under that TAO in **Accreditation**), your account (with your place in the trust chain, such as **TI** or **TAO**, and your organisation), the language and **Sign out**.
 
 <img src="images/111-console-no-role.png" alt="An account with no role" width="760">
 
@@ -366,7 +366,7 @@ Ask your TAO to renew the accreditation with a new end date; issuing is then pos
 
 ## Licence lifecycle
 
-This section is for status managers (`plr_status_manager`) and for those who only view or emergency-suspend licences: TIs, TAOs, the RootTAO and auditors. Suspension, revocation and reinstatement follow the **four-eyes principle**: one status manager proposes, another approves. A collected licence's status changes when the governance contract executes the decision. For permanent revocation, the time lock starts when the required signer quorum is reached, and must pass before execution; it is 24 hours by default. A TI whose accreditation has ended can still suspend and revoke, but cannot reinstate. The supervisory authority (the RootTAO) does not propose changes itself: it asks the TI, see *Supervisory authority requests* below. The list covers the whole register and the page refreshes itself every few seconds.
+This section is for status managers (`plr_status_manager`) and for those who only view or emergency-suspend licences: TIs, TAOs, the RootTAO and auditors. Suspension, revocation and reinstatement follow the **four-eyes principle**: one status manager proposes, another approves. A collected licence's status changes when the governance contract executes the decision. For permanent revocation, the time lock starts when the required signer quorum is reached, and must pass before execution; it is 24 hours by default. A TI whose accreditation has ended can still suspend and revoke, but cannot reinstate. The RootTAO (the supervisory authority) and a TAO do not propose changes themselves: they ask the TI, see *Requests to the TI* below. The list covers the whole register and the page refreshes itself every few seconds.
 
 <img src="images/31-lifecycle-list.png" alt="Overview" width="760">
 
@@ -501,35 +501,35 @@ Hand over the new QR code and PIN as described in *Offer ready*. Only the TI tha
 > **Note:** The PIN is shown only now; the console does not keep it.
 
 
-### Supervisory authority requests
+### Requests to the TI
 
-The supervisory authority (the RootTAO account) does not open decisions on the ledger. For a valid or suspended licence its rows offer **Ask the TI to suspend** and **Ask the TI to revoke**. The TI's status managers then decide whether to open a case.
+Neither the RootTAO account (the supervisory authority) nor a TAO account opens decisions on the ledger. For a valid or suspended licence their rows offer **Ask the TI to suspend** and **Ask the TI to revoke**: the RootTAO's for every TI, a TAO's for the TIs it selected. The TI's status managers then decide whether to open a case.
 
 <img src="images/151-lifecycle-ask-ti-form.png" alt="Ask the TI" width="760">
 
 *Figure 51. Ask the TI*
 
-The form is titled *Request to the TI* with the action and the licence. Choose a **Reason**, optionally add a **Note**, and click **Ask the TI**; **Cancel** closes the form. The TI receives the request, and its key opens the case.
+The form is titled *Request to the TI* with the action and the licence. Choose a **Reason**, optionally add a **Note**, and click **Ask the TI**; **Cancel** closes the form. The TI receives the request, and its key opens the case; once it is approved, the cosigner in role C signs or vetoes it on the ledger.
 
-*How to get there:* sign in as the supervisory authority → **Lifecycle** → **Ask the TI to suspend** or **Ask the TI to revoke** on a licence.
+*How to get there:* sign in as the RootTAO or a TAO → **Lifecycle** → **Ask the TI to suspend** or **Ask the TI to revoke** on a licence.
 
 <img src="images/152-lifecycle-ask-ti-sent.png" alt="Request sent" width="760">
 
 *Figure 52. Request sent*
 
-The console confirms that the request was sent. A panel **Supervisory authority requests** now lists the request with its status, for example *awaiting the TI's answer*. The panel appears only while requests exist.
+The console confirms that the request was sent. A panel **Requests to suspend or revoke** now lists the request, who asked (**RootTAO** or **TAO**, under the account name) and its status, for example *awaiting the TI's answer*. The panel appears only while requests exist.
 
 <img src="images/150-governance-alerts.png" alt="TI view of the requests" width="760">
 
 *Figure 53. The TI sees the request*
 
-A status manager of the TI sees a governance alert and, in **Supervisory authority requests**, the request with **Open a case** and **Decline…**.
+A status manager of the TI sees a governance alert (*The supervisory authority asks for …* or *The TAO asks for …*) and, in **Requests to suspend or revoke**, the request with **Open a case** and **Decline…**.
 
 <img src="images/153-lifecycle-ti-decline.png" alt="Decline a request" width="760">
 
 *Figure 54. Decline a request*
 
-**Decline…** asks **Why**; the answer is required, and **Decline** stays disabled until you write it. The supervisory authority is alerted and sees the answer next to the request.
+**Decline…** asks **Why**; the answer is required, and **Decline** stays disabled until you write it. Whoever asked, the supervisory authority or the TAO, is alerted and sees the answer next to the request.
 
 <img src="images/154-lifecycle-case-opened.png" alt="Case opened" width="760">
 
@@ -541,7 +541,7 @@ A status manager of the TI sees a governance alert and, in **Supervisory authori
 
 *Figure 56. Case approved*
 
-A second status manager approves the proposal. The request then reads *proposal #N on chain … sign or veto it in Governance*: the contract's quorum, where the supervisory authority signs or vetoes the decision, takes it from here.
+A second status manager approves the proposal. The request then reads *proposal #N on chain … role C signs or vetoes it in Governance*: the contract's quorum, where the cosigner in role C signs or vetoes the decision, takes it from here.
 
 > **Note:** A licence revoked before the holder collected it keeps a suspended record on the ledger, and its revocation goes through the same quorum and time lock. The row reads *revocation pending on the ledger*, or *ledger revocation stopped* with **Open the revocation again** if it was vetoed. The picture series above uses a collected licence.
 
@@ -884,7 +884,7 @@ This section is for the RootTAO and TAOs. **Accreditation** manages the trust ch
 
 *Figure 90. RootTAO view*
 
-As the RootTAO you see **Select a TAO** and the table **Selected TAOs and their TIs**, which shows every TAO with the TIs it selected. Each TAO row offers **Schemas**, **EBSI** and **Revoke**.
+As the RootTAO you see **Select a TAO** and the table **Selected TAOs and their TIs**, which shows every TAO with the TIs it selected. Each TAO row offers **Schemas**, **EBSI** and **Revoke**. Under the TAO's name are links to its own **Governance contract** and **Licence registry** in the block explorer, or *no contract yet* while it has none.
 
 To select a TAO, enter the **Organisation name**, the **Organization's DID**, optionally a contact e-mail, tick the **Schemas the TAO may give out**, and click **Select and create an invitation**.
 
@@ -894,9 +894,9 @@ To select a TAO, enter the **Organisation name**, the **Organization's DID**, op
 
 *Figure 91. TAO view*
 
-As a TAO you see **Select a TI** and the table **Selected TIs**. Unlike the RootTAO, you also set **Accredited until** for each TI (at most 5 years ahead by default).
+As a TAO you see **Select a TI** and the table **Selected TIs**. Unlike the RootTAO, you also choose how long each TI is accredited. **Accredited until** starts empty: left empty, the accreditation lasts 5 years; a date you pick may be at most 5 years ahead by default.
 
-Each registered TI row also offers **Cosigners** (see *Cosigners of a TI* below). Fill in the organisation's name and DID, **Accredited until** and the **Schemas the TI may issue**, then click **Select and create an invitation**. **Your accreditation in EBSI** shows your own organisation's status in EBSI.
+Each registered TI row also offers **Cosigners** (see *Cosigners of a TI* below). Fill in the organisation's name and DID, optionally **Accredited until**, and the **Schemas the TI may issue**, then click **Select and create an invitation**. **Your accreditation in EBSI** shows your own organisation's status in EBSI.
 
 *How to get there:* sign in as a TAO → side menu → **Accreditation**.
 

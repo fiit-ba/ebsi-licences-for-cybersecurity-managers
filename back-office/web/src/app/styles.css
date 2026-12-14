@@ -1635,6 +1635,14 @@ input[type='checkbox']:disabled {
 .accreditation-data-row .tags {
   justify-content: center;
 }
+.tao-contracts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: 12px;
+}
 .accreditation-contact,
 .accreditation-selector {
   overflow: hidden;

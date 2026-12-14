@@ -11,6 +11,7 @@ const localeSK = {
   CREDENTIAL_SUSPENDED: 'Licencia pozastavená',
   CREDENTIAL_REINSTATED: 'Licencia obnovená',
   PRESENTATION_REVOKED: 'Prístup odvolaný',
+  PRESENTATION_REMOVED: 'Prezentácia odstránená z telefónu',
   DEFAULT_MESSAGE: 'Neznámy úkon',
   // A licence this phone verified (features/verification/screens/Verify)
   LICENCE_VERIFIED: 'Overenie licencie',

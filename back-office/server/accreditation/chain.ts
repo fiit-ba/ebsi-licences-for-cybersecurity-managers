@@ -31,9 +31,16 @@ function authority(row: OrganizationRow, now: Date, revoked?: OrganizationRow) {
  * Create a scoped accreditation-hierarchy reader.
  *
  * @param database - PostgreSQL query executor.
+ * @param options - Where each TAO's governance contract and licence registry are: each TAO has
+ * its own pair.
  * @returns A reader for the operator organization, grants and descendants.
  */
-export function postgresTrustChain(database: Pick<Pool, 'query'>) {
+export function postgresTrustChain(
+  database: Pick<Pool, 'query'>,
+  options: {
+    contractsOf?(taoId: string): Promise<{ governance: string; registry: string } | undefined>;
+  } = {},
+) {
   return {
     /**
      * Read a selector and its descendants from one database snapshot.
@@ -99,6 +106,13 @@ export function postgresTrustChain(database: Pick<Pool, 'query'>) {
       }
 
       const now = organization.observed_at;
+      // Each TAO's pair; one that cannot be read now is shown as unknown.
+      const pairs = new Map<string, { governance: string; registry: string } | null>();
+      if (options.contractsOf)
+        for (const row of descendants.filter((row) => row.kind === 'tao')) {
+          const pair = await options.contractsOf(row.id).catch(() => undefined);
+          pairs.set(row.id, pair ? { governance: pair.governance, registry: pair.registry } : null);
+        }
       const children = new Map<string | null, ScopedOrganizationRow[]>();
       for (const row of descendants) {
         const siblings = children.get(row.parent_id) ?? [];
@@ -134,6 +148,7 @@ export function postgresTrustChain(database: Pick<Pool, 'query'>) {
           ...(row.kind === 'tao'
             ? {
                 accredited: (children.get(row.id) ?? []).map((child) => serialize(child, revoked)),
+                ...(options.contractsOf ? { contracts: pairs.get(row.id) ?? null } : {}),
               }
             : {}),
         };

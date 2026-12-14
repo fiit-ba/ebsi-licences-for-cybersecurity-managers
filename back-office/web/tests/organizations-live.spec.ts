@@ -69,6 +69,8 @@ test('RootTAO selects a TAO, its account registers, and the existing wallet API 
   ).toBeChecked();
   await page.getByLabel('Názov organizácie', { exact: true }).fill('Browser Training Issuer');
   await page.getByLabel('DID organizácie', { exact: true }).fill(organizationSuiteDids.ti);
+  // No date until the TAO picks one: without it the TI is accredited for five years.
+  await expect(page.getByLabel('Akreditácia platí do', { exact: true })).toHaveValue('');
   await page
     .getByLabel('Akreditácia platí do', { exact: true })
     .fill(new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10));

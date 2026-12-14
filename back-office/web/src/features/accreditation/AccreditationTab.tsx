@@ -11,6 +11,7 @@ import {
   setOrganizationSchemas,
   trustChain,
 } from '../../shared/api/accreditation.ts';
+import { explorerUrl } from '../../blockchain/governance.ts';
 import Badge from '../../shared/ui/Badge.tsx';
 import Button from '../../shared/ui/Button.tsx';
 import Checkbox from '../../shared/ui/Checkbox.tsx';
@@ -200,6 +201,46 @@ function Schemas(options) {
 }
 
 /**
+ * A TAO's own governance contract and licence registry: links to the ledger's block explorer, or
+ * their addresses without one. Each TAO has its own pair, so the RootTAO finds them here.
+ * @param options - Component inputs: {row}.
+ * @returns The rendered React content, or nothing for a TI.
+ */
+function TaoContracts(options) {
+  const { row } = options;
+
+  if (row.kind !== 'tao' || row.contracts === undefined) return null;
+  if (!row.contracts) return <div className="small-muted mt-1">{t('zatiaľ bez kontraktu')}</div>;
+  return (
+    <div className="tao-contracts">
+      {[
+        { address: row.contracts.governance, label: t('Kontrakt riadenia') },
+        { address: row.contracts.registry, label: t('Register licencií') },
+      ].map((item) =>
+        explorerUrl(item.address) ? (
+          <a
+            key={item.address}
+            href={explorerUrl(item.address)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`${t('Otvoriť v prieskumníkovi blokov')}: ${item.address}`}
+          >
+            {item.label} <span aria-hidden="true">↗</span>
+          </a>
+        ) : (
+          <span key={item.address} title={item.address}>
+            {item.label}:{' '}
+            <span className="mono">
+              {item.address.slice(0, 6)}…{item.address.slice(-4)}
+            </span>
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
+
+/**
  * Render the selected organization registration and invitation state.
  * @param options - Existing component inputs: {row}.
  * @returns The rendered React content.
@@ -303,7 +344,8 @@ export default function AccreditationTab() {
   const [lifespan, setLifespan] = useState(null);
   const [lifespanSaving, setLifespanSaving] = useState(false);
   const [endingNow, setEndingNow] = useState(null);
-  const [accreditedUntil, setAccreditedUntil] = useState(() => dateIn(365));
+  // Empty until the TAO picks a date: the back-office then accredits the TI for five years.
+  const [accreditedUntil, setAccreditedUntil] = useState('');
   // The organization whose accreditation is being revoked (D24), and what followed.
   const [revoking, setRevoking] = useState(null);
   const [revokedNotice, setRevokedNotice] = useState(null);
@@ -345,7 +387,7 @@ export default function AccreditationTab() {
         name.trim(),
         contact.trim(),
         chosen ?? [],
-        chain.selects === 'ti' ? endOfDay(accreditedUntil) : null,
+        chain.selects === 'ti' && accreditedUntil ? endOfDay(accreditedUntil) : null,
         did.trim(),
       );
       setInvitations((current) => ({
@@ -364,7 +406,7 @@ export default function AccreditationTab() {
       setName('');
       setDid('');
       setContact('');
-      setAccreditedUntil(dateIn(365));
+      setAccreditedUntil('');
       await load();
     } catch (e) {
       setError(
@@ -587,7 +629,11 @@ export default function AccreditationTab() {
                 />
               </Field>
               {selects === 'ti' && (
-                <Field id="org-until" label={t('Akreditácia platí do')}>
+                <Field
+                  id="org-until"
+                  label={t('Akreditácia platí do')}
+                  hint={t('Bez dátumu platí akreditácia 5 rokov.')}
+                >
                   <TextInput
                     id="org-until"
                     type="date"
@@ -595,7 +641,6 @@ export default function AccreditationTab() {
                     value={accreditedUntil}
                     placeholder={t('Vyberte dátum')}
                     onChange={(e) => setAccreditedUntil(e.target.value)}
-                    required
                   />
                 </Field>
               )}
@@ -659,6 +704,7 @@ export default function AccreditationTab() {
                       <td>
                         <b>{row.name}</b> <span className="muted">{PLACE[row.kind]}</span>
                         <Schemas row={row} names={names} />
+                        <TaoContracts row={row} />
                       </td>
                       <td className="mono accreditation-contact">
                         <span

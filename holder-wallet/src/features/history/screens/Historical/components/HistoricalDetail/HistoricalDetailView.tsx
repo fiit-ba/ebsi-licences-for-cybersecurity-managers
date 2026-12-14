@@ -38,6 +38,8 @@ export const historyActionAppearance = (action?: ActionLog['actionType'], outcom
       }
     case 'Presentation revoked':
       return { messageKey: 'PRESENTATION_REVOKED', icon: 'link-off', color: getThemeColor(ColorKeys.error) }
+    case 'Presentation removed':
+      return { messageKey: 'PRESENTATION_REMOVED', icon: 'delete-outline', color: getThemeColor(ColorKeys.mutedText) }
     case 'Licence verified':
       return { messageKey: 'LICENCE_VERIFIED', icon: 'shield-check-outline', color: stateColor(outcome) }
     case 'Licence issued':

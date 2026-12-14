@@ -109,7 +109,7 @@ function emergencyScopeHint(scope, managesStatus) {
 
 /**
  * Render the existing per-licence status, emergency and replacement-offer actions, the
- * supervisory authority's requests to the TI, and the reopening of a vetoed ledger revocation.
+ * RootTAO's or TAO's requests to the TI, and the reopening of a vetoed ledger revocation.
  * @param options - Existing component inputs: {actions, busy, issues, managesStatus, supervises, onEmergency, onNewOffer, onPropose, onRequest, onReopenRevocation, row}.
  * @returns The rendered React content.
  */
@@ -173,7 +173,7 @@ function RowActions(options) {
   if (row.has_open_proposal) {
     return <span className="muted">{t('čaká na schválenie')}</span>;
   }
-  // The supervisory authority opens nothing on chain: it asks the TI to (audit §10, §16).
+  // The RootTAO and a TAO open nothing on chain: they ask the TI to (audit §10, §16).
   const requestActions = supervises
     ? row.allowed_actions.filter((name) => name === 'suspend' || name === 'revoke')
     : [];
@@ -274,7 +274,7 @@ function DecisionRow(options) {
           {requesting && (
             <p className="muted mt-1">
               {t(
-                'Žiadosť dostane TI. Konanie otvorí jej kľúč a po schválení na chaine ho dozorný orgán podpíše alebo vetuje v roli C.',
+                'Žiadosť dostane TI. Konanie otvorí jej kľúč a po schválení ho na chaine podpíše alebo vetuje spolupodpisovateľ v roli C.',
               )}
             </p>
           )}
@@ -356,8 +356,8 @@ export default function LifecycleTab(options) {
 
   const actions = lifecycleActions();
   const managesStatus = roles.includes('plr_status_manager');
-  // The RootTAO's operator is the supervisory authority here (role C on the contracts).
-  const supervises = roles.includes('plr_rtao');
+  // The RootTAO (the supervisory authority) asks any TI, a TAO the TIs it selected, to decide.
+  const supervises = roles.includes('plr_rtao') || roles.includes('plr_tao');
   const [requestsRefresh, setRequestsRefresh] = useState(0);
   const issues = roles.includes('plr_issuer');
   // Open cases are listed to status managers and auditors only.

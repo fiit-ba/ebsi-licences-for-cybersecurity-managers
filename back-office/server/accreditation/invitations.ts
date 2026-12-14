@@ -85,6 +85,9 @@ function issueInvitation(lifetimeDays: number) {
   };
 }
 
+/** How long a TI selected without an end date is accredited: five years. */
+const defaultAccreditationDays = 1826;
+
 /**
  * Validate a requested TI accreditation end.
  *
@@ -335,7 +338,8 @@ export function postgresInvitations(database: Pool, options: InvitationOptions =
      * accreditation may be selected by another TAO, or by its own once that is accredited again.
      *
      * @param actor - Selecting account ID.
-     * @param input - Name, contact email, delegated schemas and, for a TI, accreditation end.
+     * @param input - Name, contact email, delegated schemas and, for a TI, accreditation end (five
+     * years when left out).
      * @returns The selected organization ID, invitation and expiry.
      * @throws AccreditationError for invalid fields, authority, lifespan, grants or a DID of an
      * organization with standing; database errors.
@@ -420,8 +424,18 @@ export function postgresInvitations(database: Pool, options: InvitationOptions =
           );
         }
         const kind = parent.kind === 'rtao' ? 'tao' : 'ti';
+        // A TI selected without an end is accredited for five years, or for the installation's
+        // maximum when that is shorter.
+        const unset =
+          input.accredited_until === undefined ||
+          input.accredited_until === null ||
+          input.accredited_until === '';
         const until =
-          kind === 'ti' ? accreditationEnd(input.accredited_until, now, maximumDays) : null;
+          kind !== 'ti'
+            ? null
+            : unset
+              ? new Date(now + Math.min(defaultAccreditationDays, maximumDays) * days)
+              : accreditationEnd(input.accredited_until, now, maximumDays);
 
         const allowed = await allowedSchemas(client, parent, schemas);
         const former = await releaseDid(client, did);

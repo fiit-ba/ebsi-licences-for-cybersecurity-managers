@@ -6,6 +6,7 @@ import { appendAudit } from '../audit/journal.ts';
 import { IssuanceError } from '../issuance/claims.ts';
 import type { Protection } from '../issuance/protection.ts';
 import { lockIssuerChain } from './access.ts';
+import type { GovernanceAlertAudience } from '../../shared/notifications.ts';
 import { raiseAlert } from './alerts.ts';
 import { lifecycleIdentifier } from './refusal.ts';
 import { openReason, storeReason } from './reason-storage.ts';
@@ -14,13 +15,13 @@ import { statusActions, statusReason, type postgresStatusProposals } from './pro
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /**
- * The supervisory authority's requests to a TI.
+ * The requests of the RootTAO (the supervisory authority) and of a TAO to a TI.
  *
- * The supervisory authority signs and vetoes in role C, but cannot open a decision on chain: only
- * a TI's own keys propose (§10, §16 of the audit). Instead it asks the TI here. The TI's status
+ * Neither can open a decision on chain: only a TI's own keys propose (§10, §16 of the audit).
+ * Instead the RootTAO asks any TI here, and a TAO asks the TIs it selected. The TI's status
  * manager opens a case from the request (the four-eyes approval and the contract's quorum follow,
- * where the supervisory authority signs it or vetoes it), or declines it with a note. Both sides
- * are told by an alert.
+ * where role C signs it or vetoes it), or declines it with a note. Both sides are told by an
+ * alert.
  * @param database - PostgreSQL pool.
  * @param options - The status proposals the TI opens cases with, and field protection.
  * @returns Create, list, open and decline operations.
@@ -33,26 +34,30 @@ export function postgresSupervisorRequests(
   },
 ) {
   /**
-   * Require the RootTAO's operator, the supervisory authority here.
+   * Require the RootTAO's operator (the supervisory authority) or a TAO's.
    * @param client - Connection.
    * @param actor - Account.
-   * @returns Completion.
+   * @returns The requester's organization and its kind.
    * @throws IssuanceError for anyone else.
    */
-  async function requireSupervisor(client: Pick<PoolClient, 'query'>, actor: number) {
-    const { rowCount } = await client.query(
-      `SELECT 1 FROM operator_accounts a JOIN operator_roles r ON r.account_id = a.id
+  async function requireRequester(client: Pick<PoolClient, 'query'>, actor: number) {
+    const {
+      rows: [requester],
+    } = await client.query<{ id: string; kind: 'rtao' | 'tao' }>(
+      `SELECT owner.id, owner.kind FROM operator_accounts a JOIN operator_roles r ON r.account_id = a.id
        JOIN accredited_organizations owner ON owner.account_id = a.id
-       WHERE a.id = $1 AND a.active AND r.role = 'plr_rtao' AND owner.kind = 'rtao'
-         AND owner.revoked_at IS NULL`,
+       WHERE a.id = $1 AND a.active AND owner.revoked_at IS NULL
+         AND ((r.role = 'plr_rtao' AND owner.kind = 'rtao') OR (r.role = 'plr_tao' AND owner.kind = 'tao'))
+       LIMIT 1`,
       [actor],
     );
-    if (!rowCount)
+    if (!requester)
       throw new IssuanceError(
         403,
         'NotSupervisor',
-        'Only the supervisory authority asks a TI to decide.',
+        "Only the RootTAO or the TI's TAO asks a TI to decide.",
       );
+    return requester;
   }
 
   /**
@@ -108,14 +113,23 @@ export function postgresSupervisorRequests(
     return request;
   }
 
+  /**
+   * Who hears the TI's answer: the one who asked.
+   * @param request - The request.
+   * @returns The supervisory authority for the RootTAO's request, the TAO for its own.
+   */
+  const answerAudience = (request: { requester_kind: string }): GovernanceAlertAudience[] =>
+    request.requester_kind === 'tao' ? ['tao'] : ['supervisor'];
+
   return {
     /**
      * Ask the TI that issued a licence to suspend or revoke it.
-     * @param actor - The supervisory authority's operator.
+     * @param actor - The RootTAO's operator, or the operator of the TAO that selected the TI.
      * @param input - `credential_id`, `action` (suspend or revoke) and the reason.
      * @returns The request.
-     * @throws IssuanceError for another operator, a reason the action does not take, a licence
-     * the action cannot change, or one with an open request.
+     * @throws IssuanceError for another operator, a licence of another TAO's TI (unknown to a
+     * TAO), a reason the action does not take, a licence the action cannot change, or one with
+     * an open request.
      */
     async create(actor: number, input: Record<string, unknown>) {
       const action = input.action;
@@ -124,15 +138,18 @@ export function postgresSupervisorRequests(
       const { reason, note } = statusReason(action, input);
       const credentialId = lifecycleIdentifier(input.credential_id);
       return transaction(database, async (client) => {
-        await requireSupervisor(client, actor);
+        const requester = await requireRequester(client, actor);
         const {
           rows: [licence],
         } = await client.query(
-          `SELECT id, credential_id, issuer_id, local_standing FROM registered_licences
-           WHERE credential_id = $1 OR registered_id = $1`,
+          `SELECT c.id, c.credential_id, c.issuer_id, c.local_standing, ti.parent_id
+           FROM registered_licences c JOIN accredited_organizations ti ON ti.id = c.issuer_id
+           WHERE c.credential_id = $1 OR c.registered_id = $1`,
           [credentialId],
         );
-        if (!licence) throw new IssuanceError(404, 'UnknownLicence', 'Unknown licence.');
+        // A TAO asks about the licences of the TIs it selected; others it does not see.
+        if (!licence || (requester.kind === 'tao' && licence.parent_id !== requester.id))
+          throw new IssuanceError(404, 'UnknownLicence', 'Unknown licence.');
         await lockIssuerChain(client, licence.issuer_id);
         if (!statusActions(licence.local_standing).includes(action))
           throw new IssuanceError(
@@ -145,8 +162,9 @@ export function postgresSupervisorRequests(
           rows: [request],
         } = await client.query<{ id: string }>(
           `INSERT INTO supervisor_requests
-             (licence_id, action, reason_code, reason_note, reason_salt, reason_hash, requested_by)
-           VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING RETURNING id`,
+             (licence_id, action, reason_code, reason_note, reason_salt, reason_hash, requested_by,
+              requester_kind)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING id`,
           [
             licence.id,
             action,
@@ -155,6 +173,7 @@ export function postgresSupervisorRequests(
             stored.reason_salt,
             stored.reason_hash,
             actor,
+            requester.kind,
           ],
         );
         if (!request)
@@ -172,34 +191,42 @@ export function postgresSupervisorRequests(
             action,
             reason_code: reason,
             reason_hash: stored.reason_hash.toString('hex'),
+            requester_kind: requester.kind,
           },
         });
+        // The TI must answer; its TAO hears of the RootTAO's request, and of its own it knows.
         await raiseAlert(client, {
           kind: 'supervisor_request',
           subject: request.id,
           organizationId: licence.issuer_id,
-          audience: ['ti', 'tao'],
+          audience: requester.kind === 'rtao' ? ['ti', 'tao'] : ['ti'],
           detail: {
             request_id: request.id,
             credential_id: licence.credential_id,
             action,
             reason_code: reason,
+            requester_kind: requester.kind,
           },
         });
-        return { request_id: request.id, action, credential_id: licence.credential_id };
+        return {
+          request_id: request.id,
+          action,
+          credential_id: licence.credential_id,
+          requester_kind: requester.kind,
+        };
       });
     },
 
     /**
      * The requests an operator sees: the supervisory authority and accounts without an
-     * organization all, a TAO's those for its TIs, a TI's its own.
+     * organization all, a TAO's those for its TIs (the RootTAO's and its own), a TI's its own.
      * @param actor - Current account.
      * @returns Open requests first, then the latest answered ones, with their case's progress.
      * @throws Database errors.
      */
     async list(actor: number) {
       const { rows } = await database.query(
-        `SELECT r.id AS request_id, r.action, r.reason_code, r.reason_note, r.reason_salt, r.reason_hash,
+        `SELECT r.id AS request_id, r.action, r.requester_kind, r.reason_code, r.reason_note, r.reason_salt, r.reason_hash,
            c.credential_id, c.licence_number, ti.name AS certification_body,
            requester.username AS requested_by,
            r.requested_at, r.answered_at, answerer.username AS answered_by, r.declined, r.answer_note,
@@ -283,11 +310,12 @@ export function postgresSupervisorRequests(
           kind: 'supervisor_request_answered',
           subject: request.id,
           organizationId: request.issuer_id,
-          audience: ['supervisor'],
+          audience: answerAudience(request),
           detail: {
             request_id: request.id,
             credential_id: request.credential_id,
             action: request.action,
+            requester_kind: request.requester_kind,
             declined: false,
             case: opened.proposal_id,
           },
@@ -325,11 +353,12 @@ export function postgresSupervisorRequests(
           kind: 'supervisor_request_answered',
           subject: request.id,
           organizationId: request.issuer_id,
-          audience: ['supervisor'],
+          audience: answerAudience(request),
           detail: {
             request_id: request.id,
             credential_id: request.credential_id,
             action: request.action,
+            requester_kind: request.requester_kind,
             declined: true,
           },
         });

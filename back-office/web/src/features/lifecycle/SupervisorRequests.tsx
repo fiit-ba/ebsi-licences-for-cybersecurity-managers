@@ -2,12 +2,11 @@
 // Technologies for the Professional License Registry. It is licensed under
 // the MIT License (see LICENSE).
 
-// The supervisory authority's requests to a TI (audit §10, §16). The
-// supervisory authority signs and vetoes in role C, but only a TI's own keys
-// open a decision on chain: so it asks here, and the TI's status manager opens
-// a case from the request - which then goes through the four-eyes approval and
-// the contract's quorum, where the supervisory authority signs or vetoes it -
-// or declines it, saying why.
+// The requests of the RootTAO (the supervisory authority) and of a TAO to a
+// TI (audit §10, §16). Only a TI's own keys open a decision on chain: so they
+// ask here, and the TI's status manager opens a case from the request - which
+// then goes through the four-eyes approval and the contract's quorum, where
+// role C signs or vetoes it - or declines it, saying why.
 
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -29,6 +28,11 @@ const ACTIONS = {
   revoke: () => t('Odňatie'),
 };
 
+const REQUESTERS = {
+  rtao: () => t('RootTAO'),
+  tao: () => t('TAO'),
+};
+
 /**
  * Where a request stands.
  * @param row - The request.
@@ -40,7 +44,7 @@ function progress(row) {
   if (row.applied_at) return t('vykonané');
   if (row.closed_at) return t('konanie skončilo bez zmeny');
   if (row.onchain_proposal_id)
-    return t('návrh #{0} na chaine ({1}) — podpíšte alebo vetujte ho v Riadení', [
+    return t('návrh #{0} na chaine ({1}) — podpisuje alebo vetuje ho rola C v Riadení', [
       row.onchain_proposal_id,
       proposalStateLabel(row.onchain_state),
     ]);
@@ -50,7 +54,7 @@ function progress(row) {
 }
 
 /**
- * Render the supervisory authority's requests the operator sees.
+ * Render the RootTAO's and TAOs' requests the operator sees.
  * @param options - `{ refresh }`: a counter that reloads the list when it changes;
  * `onChanged`: called after the TI opened a case.
  * @returns The rendered React content, or nothing without requests.
@@ -98,9 +102,9 @@ export default function SupervisorRequests(options) {
   return (
     <Panel
       className="supervisor-requests"
-      title={t('Žiadosti dozorného orgánu')}
+      title={t('Žiadosti o pozastavenie a odňatie')}
       hint={t(
-        'Dozorný orgán rozhodnutie na chaine neotvára: požiada TI. TI z žiadosti otvorí konanie (schvaľuje ho druhý správca statusov a potom kvórum kontraktu, kde ho dozorný orgán podpíše alebo vetuje), alebo ju odmietne s odôvodnením.',
+        'RootTAO ani TAO rozhodnutie na chaine neotvárajú: požiadajú TI. TI z žiadosti otvorí konanie (schvaľuje ho druhý správca statusov a potom kvórum kontraktu, kde ho rola C podpíše alebo vetuje), alebo ju odmietne s odôvodnením.',
       )}
     >
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
@@ -129,7 +133,10 @@ export default function SupervisorRequests(options) {
               </td>
               <td>
                 {row.requested_by}
-                <div className="muted">{formatDateTime(new Date(row.requested_at))}</div>
+                <div className="muted">
+                  {(REQUESTERS[row.requester_kind] ?? (() => row.requester_kind))()} ·{' '}
+                  {formatDateTime(new Date(row.requested_at))}
+                </div>
               </td>
               <td>{progress(row)}</td>
               <td>
@@ -151,7 +158,9 @@ export default function SupervisorRequests(options) {
                           answer(
                             row.request_id,
                             () => declineSupervisorRequest(row.request_id, note.trim()),
-                            t('Žiadosť je odmietnutá; dozorný orgán dostane upozornenie.'),
+                            row.requester_kind === 'tao'
+                              ? t('Žiadosť je odmietnutá; TAO dostane upozornenie.')
+                              : t('Žiadosť je odmietnutá; dozorný orgán dostane upozornenie.'),
                           )
                         }
                       >

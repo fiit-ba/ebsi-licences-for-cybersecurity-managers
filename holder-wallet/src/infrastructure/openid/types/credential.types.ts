@@ -106,6 +106,7 @@ export type ActionLog = {
     | 'Credential reinstated'
     | 'Presentation emitted'
     | 'Presentation revoked'
+    | 'Presentation removed'
     | 'Licence verified'
     | 'Licence issued'
   issuer: string

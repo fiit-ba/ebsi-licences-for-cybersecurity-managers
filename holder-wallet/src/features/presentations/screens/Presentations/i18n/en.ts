@@ -6,7 +6,7 @@ const localeEN: typeof localeSK = {
   TITLE: 'Presentations',
   PLACEHOLDER_TITLE: 'Presentations',
   PLACEHOLDER_TEXT:
-    'Licenses you presented appear here. When you revoke access to the data, the verification service deletes it and the verifier is told.',
+    'Licenses you presented appear here. When you revoke access to the data, the verification service deletes it and the verifier is told. If the verifier cannot be told, the presentation is removed from this phone only.',
   SCAN_QR: 'Scan QR code',
   CREDENTIAL_DETAILS_ISSUER: 'Organisation',
   INFORMATION: 'Shared data',
@@ -24,10 +24,9 @@ const localeEN: typeof localeSK = {
   SELECT_ALL: 'Select all',
   ALL_SELECTED: 'All selected',
   NO_ACTIVE_PRESENTATIONS: 'There are no active presentations.',
-  ERROR_MESSAGE:
-    'The selected presentations could not be revoked and the verifier was not told. Check your connection and try again.',
-  UNSUPPORTED_MESSAGE:
-    'The verifier of the selected presentations does not accept revocation from the app. Ask it directly to delete your data.',
+  ERROR_MESSAGE: 'The selected presentations could not be removed. Try again.',
+  REMOVED_MESSAGE:
+    'The presentations are removed from this phone. The verifier could not be told; you can ask it directly to delete your data. History keeps a record.',
   PRESENTED_AT: 'Presented {{date}}',
   VERIFIER: 'Verifier',
   PRESENTATION_ID: 'Presentation ID',

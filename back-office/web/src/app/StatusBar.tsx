@@ -43,12 +43,13 @@ async function copyText(value: string) {
 /**
  * Poll ledger availability and display the configured or operator-selected governance contract
  * and the licence registry it decides in: links to the ledger's explorer where there is one,
- * otherwise their addresses to copy.
- * @param options - Existing component inputs: {contract, onContract}.
+ * otherwise their addresses to copy. For a RootTAO (`perTao`) there is no one contract to show:
+ * each TAO it accredits has its own, shown in Accreditation.
+ * @param options - Existing component inputs: {contract, onContract, perTao}.
  * @returns The rendered React content.
  */
 export default function StatusBar(options) {
-  const { contract, onContract } = options;
+  const { contract, onContract, perTao = false } = options;
 
   const [ledger, setLedger] = useState(null);
   const [registry, setRegistry] = useState('');
@@ -85,14 +86,14 @@ export default function StatusBar(options) {
   useEffect(() => {
     let alive = true;
     setRegistry('');
-    if (contract)
+    if (contract && !perTao)
       registryOf(contract)
         .then((address) => alive && setRegistry(address))
         .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [contract]);
+  }, [contract, perTao]);
 
   /**
    * Copy a contract address and expose a short accessible confirmation.
@@ -134,82 +135,86 @@ export default function StatusBar(options) {
           <b>{t('nedostupné')}</b>
         )}
       </div>
-      <div className="status-line contract-status">
-        <i className={`dot ${contract ? 'ok' : 'warn'}`} />
-        <span className="status-label">{t('Kontrakt')}</span>
-        {onContract && contract && !editing && (
-          <button
-            className="contract-edit"
-            type="button"
-            title={t('Upraviť adresu kontraktu')}
-            aria-label={t('Upraviť adresu kontraktu')}
-            onClick={() => setEditing(true)}
-          >
-            <Icon name="edit" size={15} />
-          </button>
-        )}
-      </div>
-      {editing ? (
-        <div className="contract-editor">
-          <TextInput
-            autoFocus
-            defaultValue={contract}
-            onBlur={(e) => {
-              onContract(e.target.value.trim());
-              setEditing(false);
-            }}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          />
-        </div>
-      ) : contract ? (
-        <div className="contract-actions">
-          {[
-            {
-              address: contract,
-              label: t('Kontrakt riadenia'),
-              copy: t('Kopírovať adresu kontraktu'),
-            },
-            {
-              address: registry,
-              label: t('Register licencií'),
-              copy: t('Kopírovať adresu registra licencií'),
-            },
-          ]
-            .filter((item) => item.address)
-            .map((item) =>
-              explorerUrl(item.address) ? (
-                <a
-                  key={item.address}
-                  className="contract-copy contract-link"
-                  href={explorerUrl(item.address)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={`${t('Otvoriť v prieskumníkovi blokov')}: ${item.address}`}
-                >
-                  <span className="trunc">{item.label}</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-              ) : (
-                <button
-                  key={item.address}
-                  className="contract-copy"
-                  type="button"
-                  title={`${item.copy}: ${item.address}`}
-                  aria-label={item.copy}
-                  onClick={() => copyContract(item.address)}
-                >
-                  <span className="mono trunc">{item.address}</span>
-                  <Icon name={copyState === 'copied' ? 'check' : 'copy'} size={16} />
-                </button>
-              ),
+      {perTao ? null : (
+        <>
+          <div className="status-line contract-status">
+            <i className={`dot ${contract ? 'ok' : 'warn'}`} />
+            <span className="status-label">{t('Kontrakt')}</span>
+            {onContract && contract && !editing && (
+              <button
+                className="contract-edit"
+                type="button"
+                title={t('Upraviť adresu kontraktu')}
+                aria-label={t('Upraviť adresu kontraktu')}
+                onClick={() => setEditing(true)}
+              >
+                <Icon name="edit" size={15} />
+              </button>
             )}
-        </div>
-      ) : onContract ? (
-        <button className="contract-empty" type="button" onClick={() => setEditing(true)}>
-          {t('Nastaviť adresu kontraktu')}
-        </button>
-      ) : (
-        <span className="contract-empty-text">{t('nenastavený')}</span>
+          </div>
+          {editing ? (
+            <div className="contract-editor">
+              <TextInput
+                autoFocus
+                defaultValue={contract}
+                onBlur={(e) => {
+                  onContract(e.target.value.trim());
+                  setEditing(false);
+                }}
+                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+              />
+            </div>
+          ) : contract ? (
+            <div className="contract-actions">
+              {[
+                {
+                  address: contract,
+                  label: t('Kontrakt riadenia'),
+                  copy: t('Kopírovať adresu kontraktu'),
+                },
+                {
+                  address: registry,
+                  label: t('Register licencií'),
+                  copy: t('Kopírovať adresu registra licencií'),
+                },
+              ]
+                .filter((item) => item.address)
+                .map((item) =>
+                  explorerUrl(item.address) ? (
+                    <a
+                      key={item.address}
+                      className="contract-copy contract-link"
+                      href={explorerUrl(item.address)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={`${t('Otvoriť v prieskumníkovi blokov')}: ${item.address}`}
+                    >
+                      <span className="trunc">{item.label}</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  ) : (
+                    <button
+                      key={item.address}
+                      className="contract-copy"
+                      type="button"
+                      title={`${item.copy}: ${item.address}`}
+                      aria-label={item.copy}
+                      onClick={() => copyContract(item.address)}
+                    >
+                      <span className="mono trunc">{item.address}</span>
+                      <Icon name={copyState === 'copied' ? 'check' : 'copy'} size={16} />
+                    </button>
+                  ),
+                )}
+            </div>
+          ) : onContract ? (
+            <button className="contract-empty" type="button" onClick={() => setEditing(true)}>
+              {t('Nastaviť adresu kontraktu')}
+            </button>
+          ) : (
+            <span className="contract-empty-text">{t('nenastavený')}</span>
+          )}
+        </>
       )}
     </div>
   );

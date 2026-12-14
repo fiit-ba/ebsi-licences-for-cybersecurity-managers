@@ -187,8 +187,17 @@ export function alertText(alert) {
         [action, d.credential_id, d.blocking_proposal, d.proposer],
       );
     case 'supervisor_request':
-      return t('Dozorný orgán žiada {0} licencie {1}.', [action, d.credential_id]);
+      return d.requester_kind === 'tao'
+        ? t('TAO žiada {0} licencie {1}.', [action, d.credential_id])
+        : t('Dozorný orgán žiada {0} licencie {1}.', [action, d.credential_id]);
     case 'supervisor_request_answered':
+      if (d.requester_kind === 'tao')
+        return d.declined
+          ? t('TI odmietla žiadosť TAO o {0} licencie {1}.', [action, d.credential_id])
+          : t('TI otvorila konanie o {0} licencie {1} podľa žiadosti TAO.', [
+              action,
+              d.credential_id,
+            ]);
       return d.declined
         ? t('TI odmietla žiadosť dozorného orgánu o {0} licencie {1}.', [action, d.credential_id])
         : t('TI otvorila konanie o {0} licencie {1} podľa žiadosti dozorného orgánu.', [

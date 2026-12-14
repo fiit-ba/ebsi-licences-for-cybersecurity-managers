@@ -100,7 +100,12 @@ export default function Sidebar(options) {
       </nav>
 
       <div className="sidebar-foot">
-        <StatusBar contract={contract} onContract={onContract} />
+        {/* A RootTAO accredits several TAOs, each with its own contract: they are in Accreditation. */}
+        <StatusBar
+          contract={contract}
+          onContract={onContract}
+          perTao={profile?.organization_kind === 'rtao'}
+        />
         <div className="account-panel">
           <div className="user">
             <span className="avatar" aria-hidden="true">

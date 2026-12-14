@@ -53,7 +53,7 @@ Swipe left to continue.
 
 *Figure 4. Tour 3: revoke access*
 
-Every license you present to a verifier is recorded on the **Presentations** tab. When you no longer want to share data with an organisation, you revoke its access there; the verification service then deletes the data and the verifier is told (see *Presentations and history*).
+Every license you present to a verifier is recorded on the **Presentations** tab. When you no longer want to share data with an organisation, you revoke its access there; the verification service then deletes the data and the verifier is told. If the verifier cannot be told, the presentation is removed from your phone only (see *Presentations and history*).
 
 Swipe left to continue.
 
@@ -596,7 +596,7 @@ Tick the entries whose access you want to revoke and tap **Revoke**. **Cancel** 
 
 The app shows *Access is revoked. The verification service no longer has the data you presented.* and the entry leaves the list of active presentations. **History** records **Access revoked**, so you keep a record that the presentation took place.
 
-The verification service deletes the presented data and tells the verifier; the result of the check and its evidence stay with the verifier, and your license is not affected. If the app cannot reach the service, it shows *The selected presentations could not be revoked and the verifier was not told. Check your connection and try again.* and the entries stay selected. If the verifier does not accept revocation from the app, it shows *The verifier of the selected presentations does not accept revocation from the app. Ask it directly to delete your data.*
+The verification service deletes the presented data and tells the verifier; the result of the check and its evidence stay with the verifier, and your license is not affected. If the app cannot reach the verifier, or the verifier does not accept revocation from the app, the app removes the entry from your phone only and shows *The presentations are removed from this phone. The verifier could not be told; you can ask it directly to delete your data. History keeps a record.* **History** then records **Presentation removed from the phone**. Only if the wallet itself cannot be changed does the app show *The selected presentations could not be removed. Try again.*, with the entries still selected.
 
 <img src="images/60-history-empty.png" alt="Empty history" width="270">
 
@@ -610,7 +610,7 @@ Entries appear here as soon as you receive, present or verify a license.
 
 *Figure 65. History*
 
-The **History** tab lists events in the wallet, newest first. Each entry shows what happened, the **Organisation** involved and the date and time. Entries include **License added**, **Presentation made**, **Access revoked**, **License suspended**, **License reinstated**, **License revoked**, **License expired** and **License verification** for checks you made while signed in.
+The **History** tab lists events in the wallet, newest first. Each entry shows what happened, the **Organisation** involved and the date and time. Entries include **License added**, **Presentation made**, **Access revoked**, **Presentation removed from the phone**, **License suspended**, **License reinstated**, **License revoked**, **License expired** and **License verification** for checks you made while signed in.
 
 Press and hold an organisation to copy its full identifier. Phone-to-phone presentations appear here as **Presentation made** but not on the **Presentations** tab, so access to them cannot be revoked from the app.
 

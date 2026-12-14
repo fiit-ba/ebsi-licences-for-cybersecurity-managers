@@ -71,6 +71,8 @@ export interface OrganizationView {
     organization_kind: OrganizationKind;
   } | null;
   accredited?: OrganizationView[];
+  /** A TAO's governance contract and licence registry; null while it has none or unknown. */
+  contracts?: { governance: string; registry: string } | null;
 }
 
 /** An appointed organization's accreditation in EBSI, as checked in the registries. */

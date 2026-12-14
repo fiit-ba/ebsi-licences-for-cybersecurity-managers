@@ -190,6 +190,22 @@ test('sidebar groups account controls and copies the complete contract address',
   expect(await copy.boundingBox()).toEqual(copyBefore);
 });
 
+test("a RootTAO's sidebar shows no contract: each TAO's is in Accreditation", async ({ page }) => {
+  const state = await apiFixture(page);
+  state.profile.organization_kind = 'rtao';
+  state.profile.governance_contract = '0x5FbDB2315678afecb367f032d93F642f64180aa3';
+
+  await page.goto('/issue');
+  const blockchain = page.locator('.statusbar');
+  await expect(blockchain).toContainText('Besu');
+  await expect(blockchain.locator('.contract-status')).toHaveCount(0);
+  await expect(blockchain.getByText('Kontrakt', { exact: true })).toHaveCount(0);
+  await expect(blockchain.getByRole('button', { name: 'Kopírovať adresu kontraktu' })).toHaveCount(
+    0,
+  );
+  await expect(blockchain.getByText('Kontrakt riadenia')).toHaveCount(0);
+});
+
 test('issuance preserves schema fields, schema defaults, validity and separate QR/PIN handoff', async ({
   page,
 }) => {

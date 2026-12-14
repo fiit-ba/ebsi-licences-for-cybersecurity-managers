@@ -5,7 +5,7 @@ import PresentationList from '@features/presentations/screens/Presentations/comp
 import { withdrawPresentations } from '@app/openid/withdrawPresentations'
 
 jest.mock('@app/openid/withdrawPresentations', () => ({
-  withdrawPresentations: jest.fn(async (items: string[]) => ({ withdrawn: items, failed: [], unsupported: [] })),
+  withdrawPresentations: jest.fn(async (items: string[]) => ({ withdrawn: items, removed: [], failed: [] })),
 }))
 
 const withdraw = withdrawPresentations as jest.Mock
@@ -55,15 +55,26 @@ describe('<PresentationList />', () => {
     })
   })
 
-  it.each([
-    ['ERROR_MESSAGE', 'could not be told', { failed: 1, unsupported: 0 }],
-    ['UNSUPPORTED_MESSAGE', 'takes no withdrawal', { failed: 0, unsupported: 1 }],
-    ['ERROR_MESSAGE', 'could not be told, and another takes none', { failed: 1, unsupported: 1 }],
-  ])('says %s and keeps what a verifier still has when it %s', async (message, _, { failed, unsupported }) => {
+  it('removes from the phone and reports success when a verifier could not be told', async () => {
+    withdraw.mockImplementationOnce(async (items: string[]) => ({ withdrawn: [], removed: items, failed: [] }))
+    const showMessage = jest.fn()
+    const screen = render(
+      <MessageContext.Provider value={{ showMessage }}>
+        <PresentationList presentations={presentations.slice(0, 3)} />
+      </MessageContext.Provider>,
+    )
+    fireEvent.press(screen.getByText('MANAGE'))
+    fireEvent.press(screen.getByText('SELECT_ALL'))
+    fireEvent.press(screen.getByText('REVOKE'))
+    await waitFor(() => expect(showMessage.mock.calls).toEqual([[{ content: 'REMOVED_MESSAGE', type: 'success' }]]))
+    expect(screen.getByText('NO_ACTIVE_PRESENTATIONS')).toBeDefined()
+  })
+
+  it('keeps what the wallet could not change and reports an error', async () => {
     withdraw.mockImplementationOnce(async (items: string[]) => ({
-      failed: items.slice(0, failed),
-      unsupported: items.slice(failed, failed + unsupported),
-      withdrawn: items.slice(failed + unsupported),
+      withdrawn: items.slice(1),
+      removed: [],
+      failed: items.slice(0, 1),
     }))
     const showMessage = jest.fn()
     const screen = render(
@@ -74,8 +85,8 @@ describe('<PresentationList />', () => {
     fireEvent.press(screen.getByText('MANAGE'))
     fireEvent.press(screen.getByText('SELECT_ALL'))
     fireEvent.press(screen.getByText('REVOKE'))
-    await waitFor(() => expect(showMessage.mock.calls).toEqual([[{ content: message, type: 'error' }]]))
-    expect(screen.getAllByText('Licencia manažéra kybernetickej bezpečnosti')).toHaveLength(failed + unsupported)
+    await waitFor(() => expect(showMessage.mock.calls).toEqual([[{ content: 'ERROR_MESSAGE', type: 'error' }]]))
+    expect(screen.getAllByText('Licencia manažéra kybernetickej bezpečnosti')).toHaveLength(1)
     expect(screen.getByText('ALL_SELECTED')).toBeDefined()
   })
 

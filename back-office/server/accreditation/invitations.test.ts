@@ -310,6 +310,26 @@ test('accreditors delegate only their schemas and invitations are consumed once'
   assert.equal(taoChain.accredited[0].invitation, undefined);
   assert.equal(taoChain.accredited[0].invitation_digest, undefined);
 
+  // A TI selected without an end date is accredited for five years.
+  const before = Date.now();
+  const undated = await post(
+    select,
+    { did: testDid(), name: 'Undated TI', schemas: ['InvitationTest'] },
+    access,
+  );
+  assert.equal(undated.status, 201);
+  const undatedTi = await undated.json();
+  const fiveYears = 1826 * 86400000;
+  const end = Date.parse(undatedTi.accredited_until);
+  assert.ok(end >= before + fiveYears && end <= Date.now() + fiveYears, undatedTi.accredited_until);
+  // Gone again: the steps below count this TAO's TIs.
+  await database.query('DELETE FROM accreditation_events WHERE organization_id = $1', [
+    undatedTi.organization_id,
+  ]);
+  await database.query('DELETE FROM accredited_organizations WHERE id = $1', [
+    undatedTi.organization_id,
+  ]);
+
   assert.equal(
     (await post(renew, { organization_id: child.organization_id }, rootToken)).status,
     403,

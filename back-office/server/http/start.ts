@@ -126,7 +126,9 @@ const server = backOfficeServer({
     database,
     issuer?.auditProtection ?? localLifecycle?.auditProtection,
   ),
-  trustChain: postgresTrustChain(database),
+  trustChain: postgresTrustChain(database, {
+    contractsOf: issuer?.contracts ? (taoId) => issuer.contracts!.ofOrganization(taoId) : undefined,
+  }),
   invitations: postgresInvitations(database, organizations.invitationOptions),
   accreditation: organizations.accreditation,
   registrationThrottle: postgresRegistrationThrottle(

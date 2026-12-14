@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
@@ -324,19 +324,43 @@ test('a follow-up revocation that is vetoed is told and can be opened again; one
   assert.equal(third.closed_at, null);
 });
 
-test('the supervisory authority asks the TI to decide; the TI opens a case or declines', async (context) => {
+test("the supervisory authority or the TI's TAO asks the TI to decide; the TI opens a case or declines", async (context) => {
   const { f, raised } = await watchedFixture();
-  context.after(() => f.close());
+  // Another TAO, which did not select this TI.
+  const otherTao = randomUUID();
+  const otherAccount = (
+    await f.database.query(
+      'INSERT INTO operator_accounts(username,password_hash) VALUES($1,$2) RETURNING id',
+      ['other-tao.' + otherTao, 'x'],
+    )
+  ).rows[0].id;
+  await f.database.query("INSERT INTO operator_roles VALUES($1,'plr_tao')", [otherAccount]);
+  await f.database.query(
+    "INSERT INTO accredited_organizations(id,name,kind,parent_id,account_id) VALUES($1,'Other TAO','tao',$2,$3)",
+    [otherTao, f.organizations[0], otherAccount],
+  );
+  context.after(async () => {
+    await f.database.query('DELETE FROM accredited_organizations WHERE id=$1', [otherTao]);
+    await f.database.query('DELETE FROM operator_accounts WHERE id=$1', [otherAccount]);
+    await f.close();
+  });
   const proposals = postgresStatusProposals(f.database, { protection: f.protection });
   const requests = postgresSupervisorRequests(f.database, { proposals, protection: f.protection });
-  await assert.rejects(
-    requests.create(f.accounts.tao, {
+  const ask = (actor: number, action = 'revoke', note = 'x') =>
+    requests.create(actor, {
       credential_id: f.credential,
-      action: 'revoke',
+      action,
       reason_code: 'other',
-      reason_note: 'x',
-    }),
+      reason_note: note,
+    });
+  // Neither an account without the RootTAO's or a TAO's role, nor a TAO about another TAO's TI.
+  await assert.rejects(
+    ask(f.accounts.outsider),
     (error: { body: { reason: string } }) => error.body.reason === 'NotSupervisor',
+  );
+  await assert.rejects(
+    ask(otherAccount),
+    (error: { body: { reason: string } }) => error.body.reason === 'UnknownLicence',
   );
   const asked = await requests.create(f.accounts.root, {
     credential_id: f.credential,
@@ -390,6 +414,35 @@ test('the supervisory authority asks the TI to decide; the TI opens a case or de
   );
   assert.equal(mine?.declined, true);
   assert.equal(mine?.answer_note, 'already under review');
+  assert.equal(mine?.requester_kind, 'rtao');
+  // The TI's own TAO asks as well. The TI is told; the TAO hears the answer.
+  const fromTao = await ask(f.accounts.tao, 'suspend', 'complaint from a client');
+  assert.equal(fromTao.requester_kind, 'tao');
+  const taoAlert = (await raised('supervisor_request')).find(
+    (alert) => alert.detail.request_id === fromTao.request_id,
+  );
+  assert.deepEqual(taoAlert?.audience, ['ti']);
+  assert.equal(taoAlert?.detail.requester_kind, 'tao');
+  const listed = (await requests.list(f.accounts.tao)).results.find(
+    (row) => row.request_id === fromTao.request_id,
+  );
+  assert.equal(listed?.requester_kind, 'tao');
+  assert.equal(listed?.reason_note, 'complaint from a client');
+  assert.equal(
+    (await requests.list(otherAccount)).results.some(
+      (row) => row.request_id === fromTao.request_id,
+    ),
+    false,
+  );
+  await requests.decline(f.accounts.proposer, {
+    request_id: fromTao.request_id,
+    note: 'handled with the client',
+  });
+  const toTao = (await raised('supervisor_request_answered')).find(
+    (alert) => alert.detail.request_id === fromTao.request_id,
+  );
+  assert.deepEqual(toTao?.audience, ['tao']);
+  assert.equal(toTao?.detail.requester_kind, 'tao');
 });
 
 test("a case the contract's quorum executes is in force without the second approval here, and against a late rejection", async (context) => {

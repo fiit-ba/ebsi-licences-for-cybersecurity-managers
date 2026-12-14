@@ -44,7 +44,7 @@ describe('withdrawing presentations', () => {
   it('tells the verifier with the nonce, then marks it', async () => {
     const one = await keep('one', 'nonce-1', URI)
     await keep('two', 'nonce-2', URI)
-    expect(await withdrawPresentations([one])).toEqual({ withdrawn: [one], failed: [], unsupported: [] })
+    expect(await withdrawPresentations([one])).toEqual({ withdrawn: [one], removed: [], failed: [] })
     expect(posted.mock.calls).toEqual([[URI, 'nonce=nonce-1']])
     expect(await left()).toEqual(['two'])
     expect((await getActionLogs()).filter(({ actionType }) => actionType === 'Presentation revoked')).toHaveLength(1)
@@ -68,26 +68,28 @@ describe('withdrawing presentations', () => {
     ['cannot be reached', () => Promise.reject(new Error('Network Error'))],
     ['fails', async () => ({ status: 503, data: {} })],
     ['has no such address', async () => ({ status: 404, data: 'Not Found' })],
-  ])('keeps the presentation when the verifier %s', async (_, answer) => {
+  ])('removes from this phone a presentation whose verifier %s', async (_, answer) => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined)
     const one = await keep('one', 'nonce-1', URI)
     const two = await keep('two', 'nonce-2', URI)
     posted.mockImplementationOnce(answer)
     const done = await withdrawPresentations([one, two])
-    expect([...done.withdrawn, ...done.failed].sort()).toEqual([one, two])
-    expect(done.failed).toHaveLength(1)
-    expect(await left()).toHaveLength(1)
+    expect(done.failed).toEqual([])
+    expect([...done.withdrawn, ...done.removed].sort()).toEqual([one, two])
+    expect(done.removed).toHaveLength(1)
+    expect(await left()).toHaveLength(0)
+    expect((await getActionLogs()).filter(({ actionType }) => actionType === 'Presentation removed')).toHaveLength(1)
     warn.mockRestore()
   })
 
-  it('asks nothing of a verifier that takes no withdrawal', async () => {
+  it('removes from this phone a presentation a verifier takes no withdrawal of, without asking it', async () => {
     const one = await keep('one', 'nonce-1')
     const two = await keep('two', undefined, URI)
     const done = await withdrawPresentations([one, two])
     expect(done).toMatchObject({ withdrawn: [], failed: [] })
-    expect(done.unsupported.sort()).toEqual([one, two])
+    expect(done.removed.sort()).toEqual([one, two])
     expect(posted).not.toHaveBeenCalled()
-    expect(await left()).toEqual(['one', 'two'])
+    expect(await left()).toEqual([])
   })
 })
 

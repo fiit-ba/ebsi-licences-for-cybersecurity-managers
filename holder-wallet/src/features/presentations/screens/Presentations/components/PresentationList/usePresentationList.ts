@@ -33,19 +33,18 @@ const usePresentationList = ({ presentations }: PresentationListProps): Presenta
   const revoke = async () => {
     if (!selectedItems.length || isRevoking) return
     setIsRevoking(true)
-    const { withdrawn, failed, unsupported } = await withdrawPresentations(selectedItems).catch((): Withdrawal => ({
+    const { withdrawn, removed, failed } = await withdrawPresentations(selectedItems).catch((): Withdrawal => ({
       withdrawn: [],
+      removed: [],
       failed: selectedItems,
-      unsupported: [],
     }))
-    setHiddenItems((current) => [...new Set([...current, ...withdrawn])])
-    // What its verifier still has stays in the list, selected: the message is about it.
-    const left = [...failed, ...unsupported]
-    setSelectedItems(left)
-    setDeleteMode(left.length > 0)
+    setHiddenItems((current) => [...new Set([...current, ...withdrawn, ...removed])])
+    // What the wallet could not change stays in the list, selected: the message is about it.
+    setSelectedItems(failed)
+    setDeleteMode(failed.length > 0)
     setIsRevoking(false)
     if (failed.length) showMessage({ content: t(PresentationsI18nKeys.ERROR_MESSAGE), type: 'error' })
-    else if (unsupported.length) showMessage({ content: t(PresentationsI18nKeys.UNSUPPORTED_MESSAGE), type: 'error' })
+    else if (removed.length) showMessage({ content: t(PresentationsI18nKeys.REMOVED_MESSAGE), type: 'success' })
     else showMessage({ content: t(PresentationsI18nKeys.SUCCESS_MESSAGE), type: 'success' })
   }
 

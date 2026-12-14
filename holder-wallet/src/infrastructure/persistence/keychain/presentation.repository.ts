@@ -77,6 +77,39 @@ export const getPresentationList = async () => {
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
 }
 
+/**
+ * Remove presentations from this phone whose verifiers could not be told of their withdrawal
+ * (app/openid/withdrawPresentations.ts). History keeps that they were removed, and from which
+ * verifier.
+ * @param itemIds - The presentations, by the timestamp the list selects them by.
+ * @returns The ones removed.
+ */
+export const removePresentations = async (itemIds: Array<Date | string>): Promise<string[]> => {
+  const requested = new Set(itemIds.map(String))
+  if (!requested.size) return []
+  const wallet = await readWallet()
+  if (!wallet) throw NO_KEYCHAIN_ERROR
+
+  const removed: string[] = []
+  const now = new Date()
+  wallet.presentations = (wallet.presentations ?? []).filter((presentation) => {
+    const itemId = String(presentation.timestamp)
+    if (!requested.has(itemId)) return true
+    removed.push(itemId)
+    addActionLog(
+      wallet,
+      'Presentation removed',
+      presentation.id,
+      presentation.verifier ?? presentation.issuer,
+      now,
+      now,
+    )
+    return false
+  })
+  if (removed.length) await writeWallet(wallet)
+  return removed
+}
+
 /** Mark presentations withdrawn, once their verifiers know (app/openid/withdrawPresentations.ts). */
 export const revokePresentations = async (itemIds: Array<Date | string>): Promise<string[]> => {
   const requested = new Set(itemIds.map(String))

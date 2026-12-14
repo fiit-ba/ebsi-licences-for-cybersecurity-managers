@@ -95,9 +95,9 @@ Legend: **Prereq** is the state you need first. **How to reach it** is the path 
 | F17 | Valid again | After confirmation | | 45-lifecycle-reinstated.png | yes |
 | F18 | Revoked, expired and unreadable licences | Such records exist | | 128m-lifecycle-revoked-expired.png | yes |
 | F19 | New offer | New offer on an uncollected licence | | 46-lifecycle-new-offer.png | yes |
-| F20 | Supervisory authority: ask the TI | RootTAO account → Lifecycle → Ask the TI to suspend / revoke | | 151-lifecycle-ask-ti-form.png | yes |
+| F20 | RootTAO or TAO: ask the TI | RootTAO or TAO account → Lifecycle → Ask the TI to suspend / revoke | | 151-lifecycle-ask-ti-form.png | yes |
 | F21 | Request sent | Ask the TI | | 152-lifecycle-ask-ti-sent.png | yes |
-| F22 | TI declines a request | TI status manager → Supervisory authority requests → Decline… | | 153-lifecycle-ti-decline.png | yes |
+| F22 | TI declines a request | TI status manager → Requests to suspend or revoke → Decline… | | 153-lifecycle-ti-decline.png | yes |
 | F23 | Case opened | TI status manager → Open a case | | 154-lifecycle-case-opened.png | yes |
 | F24 | Case approved | Second status manager → Approve | | 155-lifecycle-case-approved.png | yes |
 

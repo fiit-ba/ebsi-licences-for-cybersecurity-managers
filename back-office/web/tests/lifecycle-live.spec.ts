@@ -309,6 +309,42 @@ test('the supervisory authority asks the TI to revoke; the TI opens a case and t
   await ti.close();
 });
 
+test('a TAO asks its TI to suspend; the TI declines and the TAO is alerted', async ({
+  browser,
+}) => {
+  const tao = await browser.newPage();
+  await login(tao, 'tao');
+  await tao.goto('/lifecycle');
+  await tao.getByRole('button', { name: 'Požiadať TI o pozastavenie', exact: true }).click();
+  await tao.getByLabel('Dôvod', { exact: true }).selectOption('other');
+  await tao.getByLabel('Poznámka (povinná)', { exact: true }).fill('client complaint');
+  await tao.getByRole('button', { name: 'Požiadať TI', exact: true }).click();
+  const asked = tao.locator('.supervisor-requests tr', { hasText: 'client complaint' });
+  await expect(asked).toContainText('čaká na odpoveď TI');
+  await expect(asked).toContainText('TAO ·');
+
+  const ti = await browser.newPage();
+  await login(ti, 'proposer');
+  await ti.goto('/lifecycle');
+  await expect(ti.locator('.alerts-panel')).toContainText('TAO žiada pozastavenie');
+  const row = ti.locator('.supervisor-requests tr', { hasText: 'client complaint' });
+  await row.getByRole('button', { name: 'Odmietnuť…', exact: true }).click();
+  await row.getByLabel('Prečo', { exact: true }).fill('handled with the client');
+  await row.getByRole('button', { name: 'Odmietnuť', exact: true }).click();
+  await expect(ti.getByText('Žiadosť je odmietnutá; TAO dostane upozornenie.')).toBeVisible();
+
+  // The TAO, not the supervisory authority, hears the answer.
+  await tao.reload();
+  await expect(
+    tao.locator('.alert-item', { hasText: 'TI odmietla žiadosť TAO o pozastavenie' }),
+  ).toBeVisible();
+  await expect(
+    tao.locator('.supervisor-requests tr', { hasText: 'client complaint' }),
+  ).toContainText('TI odmietla: handled with the client');
+  await tao.close();
+  await ti.close();
+});
+
 test('a TAO sees what a cosigner change ends, confirms it, and the ended proposal closes', async ({
   browser,
 }) => {
