@@ -27,6 +27,25 @@ current. When the generator reports a component without a licence, or the review
 table in `sbom/README.md` shows a licence that is not in SPDX form, add the
 component to `licenseOverrides` in `sbom/components.json` with the reason.
 
+## Releases
+
+The repository is released as a whole, from a `main` whose CI is green. A release
+sets one version in every part that carries it:
+
+- `version` in `back-office/package.json` and `contracts/package.json`: run
+  `npm version <version> --no-git-tag-version` in each, so its lockfile follows;
+- the Wallet's `version` in `holder-wallet/package.json` and `holder-wallet/app.json`,
+  `versionName` in `holder-wallet/android/app/build.gradle` and `MARKETING_VERSION`
+  in `holder-wallet/ios/atestwallet.xcodeproj/project.pbxproj`. Raise Android's
+  `versionCode` and iOS's `CURRENT_PROJECT_VERSION` by one each, since an update
+  must carry a higher build number than the build it replaces.
+
+Then run `node sbom/generate.mjs`, add the release to [CHANGELOG.md](../CHANGELOG.md),
+and once the change is merged, tag the merge commit `v<version>` and publish a GitHub
+release with the changelog entry as its notes.
+
+## Support and security
+
 For support, include the platform, toolchain versions, command or user action,
 expected result, actual result and a minimal reproduction. Remove account
 passwords, bearer tokens, recovery phrases, private keys and credential contents

@@ -162,6 +162,7 @@ Start with the [documentation index](docs/README.md). The main references are:
 - [Contracts: licence registry and governance](contracts/README.md)
 - [Schemas for EBSI's pilot network](schemas/README.md)
 - [Contributing, support and security reporting](docs/CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
 
 ## Licence
 
