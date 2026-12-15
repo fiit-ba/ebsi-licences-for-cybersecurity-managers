@@ -10,7 +10,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native'
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker'
+import DateTimePicker from '@react-native-community/datetimepicker'
 import { Button, TextInput } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ColorKeys, getThemeColor } from '@shared/constants/Colors'
@@ -81,14 +81,12 @@ const OrgDateField = ({
 
   const close = () => setVisible(false)
 
-  const onNativeChange = (event: DateTimePickerEvent, selected?: Date) => {
-    if (Platform.OS === 'android') {
-      close()
-      if (event.type === 'neutralButtonPressed') onChangeText('')
-      else if (event.type === 'set' && selected) onChangeText(toIsoDate(selected))
-      return
-    }
-    if (selected) setDraft(selected)
+  // Android's calendar is a dialog that answers once: a day set, cleared or dismissed.
+  // iOS's sits in the sheet below and reports each day turned to, confirmed there.
+  const onValueChange = (_event: unknown, selected: Date) => {
+    if (Platform.OS !== 'android') return setDraft(selected)
+    close()
+    onChangeText(toIsoDate(selected))
   }
 
   const clear = () => {
@@ -136,7 +134,9 @@ const OrgDateField = ({
           value={draft}
           mode="date"
           display="calendar"
-          onChange={onNativeChange}
+          onValueChange={onValueChange}
+          onDismiss={close}
+          onNeutralButtonPress={clear}
           positiveButton={{ label: confirmLabel, textColor: getThemeColor(ColorKeys.orgPrimary) }}
           negativeButton={{ label: cancelLabel, textColor: getThemeColor(ColorKeys.mutedText) }}
           neutralButton={value !== '' ? { label: clearLabel, textColor: getThemeColor(ColorKeys.error) } : undefined}
@@ -160,7 +160,7 @@ const OrgDateField = ({
                 display={height < 600 ? 'spinner' : 'inline'}
                 locale={locale === 'sk' ? 'sk-SK' : 'en-GB'}
                 accentColor={getThemeColor(ColorKeys.orgPrimary)}
-                onChange={onNativeChange}
+                onValueChange={onValueChange}
                 style={styles.picker}
               />
               <View style={styles.actions}>

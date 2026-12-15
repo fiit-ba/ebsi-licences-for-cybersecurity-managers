@@ -1,5 +1,7 @@
 node_modules/
 web/dist/
+web/coverage/
+coverage/
 test-results/
 playwright-report/
 package-lock.json

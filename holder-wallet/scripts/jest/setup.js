@@ -12,6 +12,7 @@ jest.mock('@expo/vector-icons', () => {
     AntDesign: MockIcon,
     FontAwesome: MockIcon,
     MaterialIcons: MockIcon,
+    MaterialCommunityIcons: MockIcon,
   }
 })
 // Keeps React Native Paper's MaterialCommunityIcons inert for the same component-test boundary.
@@ -146,11 +147,12 @@ jest.mock('i18next', () => ({
     return new MockClass()
   },
 }))
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key) => key, // Simula la función de traducción t()
-  }),
-}))
+// Keys stand for their texts; the same `t` on every render, as react-i18next keeps it.
+jest.mock('react-i18next', () => {
+  const t = (key) => key
+  const i18n = { language: 'sk', changeLanguage: jest.fn(async () => undefined) }
+  return { useTranslation: () => ({ t, i18n }) }
+})
 jest.mock('@react-navigation/native', () => {
   const actualNav = jest.requireActual('@react-navigation/native')
   return {

@@ -204,7 +204,7 @@ function ReasonAudit(options) {
       </p>
       <ConfirmDialog
         open={confirmDisclosure}
-        title={t('Sprístupniť dôvod návrhu #{0}?', [proposalId])}
+        title={t('Sprístupniť dôvod návrhu #{0}?', [proposalId.trim()])}
         confirmLabel={disclosing ? t('Sprístupňuje sa…') : t('Sprístupniť')}
         cancelLabel={t('Zrušiť')}
         busy={disclosing}

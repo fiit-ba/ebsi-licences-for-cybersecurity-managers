@@ -1,7 +1,8 @@
 import 'react-native-get-random-values'
 import '@ethersproject/shims'
 import elliptic from 'elliptic'
-import ethutils from 'ethereumjs-util'
+// ethereumjs-util is CommonJS without a default export: its default import is undefined.
+import * as ethutils from 'ethereumjs-util'
 import bs58 from 'bs58'
 import { lacchainDIDBasicConfiguration } from './constants'
 import { Contract } from 'ethers'

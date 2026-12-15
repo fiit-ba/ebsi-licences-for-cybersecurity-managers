@@ -76,7 +76,8 @@ export const getWalletFromDerivation = async (
  * @returns {string} The composed DID derivation path.
  */
 export const composeDidDerivationPath = (did: any, derivationPath: string): string => {
-  if (did.includes('#')) did.split('#')[0]
+  // A key's fragment is not part of the DID the path is appended to.
+  if (did.includes('#')) did = did.split('#')[0]
   if (did.includes('dp=')) {
     return `${did}/${derivationPath.substring(2)}`
   } else {

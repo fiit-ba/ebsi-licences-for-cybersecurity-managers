@@ -79,7 +79,7 @@ repository. It is listed below as a development tool that is not distributed.
 
 | Part | Components | Production | Development | Lists |
 | --- | ---: | ---: | ---: | --- |
-| Back Office (`back-office/`) | 383 | 148 | 235 | [list](back-office.md), [CycloneDX](back-office.cdx.json) |
+| Back Office (`back-office/`) | 455 | 148 | 307 | [list](back-office.md), [CycloneDX](back-office.cdx.json) |
 | Contracts (`contracts/`) | 5 | 2 | 3 | [list](contracts.md), [CycloneDX](contracts.cdx.json) |
 | Atest Wallet (`holder-wallet/`) | 1573 | 1293 | 280 | [list](holder-wallet.md), [CycloneDX](holder-wallet.cdx.json) |
 | Infrastructure (`infra/`) | 81 | 3 | 78 | [list](infra.md), [CycloneDX](infra.cdx.json) |

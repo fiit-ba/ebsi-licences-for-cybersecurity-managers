@@ -66,6 +66,7 @@ npm run format:check
 npm run check:docs
 npm run typecheck
 npm run build:web
+npm run test:console
 # Only against a NEW disposable atest_back_office_test database; needs Foundry:
 npm run migrate
 npm test

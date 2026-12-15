@@ -47,8 +47,10 @@ export const checkMailbox = async () => {
     const decryptedAndFormattedMessages = await decryptMailboxMessages(myPrvKeytoBuffer, body)
 
     for (let message of decryptedAndFormattedMessages) {
+      // A JWT is saved as it came; anything else is JSON.
       if (typeof message === 'string' && message.startsWith('ey')) {
         await saveCredential(message, 'credential')
+        continue
       }
       if (typeof message !== 'object') {
         message = JSON.parse(message)
