@@ -37,6 +37,8 @@ holder-wallet/**/*.key
 holder-wallet/**/*.mobileprovision
 holder-wallet/**/*.orig.*
 holder-wallet/**/web-build/
+# yarn test:ci's coverage report.
+holder-wallet/coverage/
 
 # macOS
 holder-wallet/**/.DS_Store
@@ -194,5 +196,8 @@ infra/prod/**/tls/
 /back-office/web/.env.*
 !/back-office/web/.env.example
 /back-office/web/dist/
+# The console's and the server's coverage reports.
+/back-office/web/coverage/
+/back-office/coverage/
 /back-office/test-results/
 /back-office/playwright-report/

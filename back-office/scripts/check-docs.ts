@@ -25,7 +25,7 @@ async function sourceFiles(directory: string): Promise<string[]> {
     entries.map(async (entry) => {
       const path = resolve(directory, entry.name);
       if (entry.isDirectory()) return sourceFiles(path);
-      return entry.isFile() && /\.tsx?$/.test(entry.name) && !entry.name.endsWith('.test.ts')
+      return entry.isFile() && /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
         ? [path]
         : [];
     }),

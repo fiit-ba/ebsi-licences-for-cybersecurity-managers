@@ -8,10 +8,16 @@ and the chosen solution. Run the relevant checks before opening a pull request:
 npm run check:standalone
 npm run typecheck
 npm test
+npm run test:console
 
 # Wallet, from holder-wallet/
 yarn verify
 ```
+
+CI holds each part's unit tests to a coverage threshold and fails below it: at least
+90% of lines for the Wallet (`yarn test:ci`, also 80% of branches), the staff
+console (`npm run test:console`, also 80% of branches) and the Back Office server
+(`npm run test:coverage`). New code comes with the tests that keep these.
 
 Use the component-specific validation described in
 [back-office validation](../back-office/docs/validation.md) and

@@ -25,7 +25,7 @@
     "architecture:check": "node scripts/check-architecture.mjs",
     "license:check": "node scripts/check-license.mjs",
     "test": "jest",
-    "test:ci": "jest --runInBand --watchAll=false",
+    "test:ci": "jest --runInBand --watchAll=false --coverage",
     "doctor": "npx expo-doctor",
     "check:dependencies": "expo install --check",
     "verify": "yarn typecheck && yarn lint && yarn format:check && yarn architecture:check && yarn license:check && yarn test:ci",
@@ -50,6 +50,23 @@
       "^@babel/runtime/helpers/(.*)$": "<rootDir>/node_modules/@babel/runtime/helpers/$1.js",
       "^jose$": "<rootDir>/node_modules/jose/dist/node/cjs/index.js",
       "^jose/dist/browser/index.js$": "<rootDir>/node_modules/jose/dist/node/cjs/index.js"
+    },
+    "collectCoverageFrom": [
+      "src/**/*.{ts,tsx}",
+      "!src/**/*.test.{ts,tsx}",
+      "!src/**/*.d.ts",
+      "!src/**/__mocks__/**",
+      "!src/shared/testing/**"
+    ],
+    "coverageReporters": [
+      "text-summary",
+      "lcov"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 90,
+        "branches": 80
+      }
     }
   },
   "dependencies": {

@@ -73,3 +73,40 @@ describe('<CredentialDetail />', () => {
     expect(older(/25\/10\/2026/)).toBeTruthy()
   })
 })
+
+describe('a licence that needs attention', () => {
+  it('shows a suspended or revoked one with its state, and an expired one by its date', async () => {
+    for (const [status, label] of [
+      ['Suspended', 'STATE_SUSPENDED'],
+      ['Revoked', 'STATE_REVOKED'],
+    ]) {
+      const { getByText } = render(
+        <CredentialDetail issuer="did:ebsi:zTest" credential={license} status={status} timestamp={new Date()} />,
+      )
+      expect(getByText(label)).toBeTruthy()
+      expect(getByText('STATE')).toBeTruthy()
+    }
+    const expired = JSON.stringify({ ...JSON.parse(license), expirationDate: '2001-01-01T00:00:00Z' })
+    const { getByText, queryByText } = render(
+      <CredentialDetail issuer="did:ebsi:zTest" credential={expired} timestamp={new Date()} />,
+    )
+    expect(getByText(/01\/01\/2001/)).toBeTruthy()
+    expect(queryByText('STATE')).toBeNull()
+  })
+
+  it('shows that it is checking while it opens', async () => {
+    const { currentStoredStatus } = require('@infrastructure/openid/checkRevocation')
+    let done: (status?: string) => void = () => {}
+    currentStoredStatus.mockImplementationOnce(() => new Promise((resolve) => (done = resolve)))
+    const { getByText, UNSAFE_queryByType } = render(
+      <CredentialDetail issuer="did:ebsi:zTest" credential={license} timestamp={new Date()} />,
+    )
+    const { ActivityIndicator } = require('react-native-paper')
+    await act(async () => {
+      fireEvent.press(getByText('Licencia manažéra kybernetickej bezpečnosti'))
+    })
+    expect(UNSAFE_queryByType(ActivityIndicator)).not.toBeNull()
+    await act(async () => done(undefined))
+    expect(UNSAFE_queryByType(ActivityIndicator)).toBeNull()
+  })
+})

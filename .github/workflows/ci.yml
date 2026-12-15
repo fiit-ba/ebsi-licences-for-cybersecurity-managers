@@ -75,6 +75,8 @@ jobs:
       - run: npm run check:docs
       - run: npm run check:schemas
       - run: npm run typecheck
+      - name: Console unit tests, held to their coverage threshold
+        run: npm run test:console
       - run: npm run build:web
       - name: Install the contracts' dependencies
         working-directory: contracts
@@ -97,8 +99,9 @@ jobs:
           grep -q BACK_OFFICE_TEST_EBSI_URL "$RUNNER_TEMP/test-ledger.env" || { cat "$RUNNER_TEMP/test-ledger.log"; exit 1; }
           sed -e "s/^export //" -e "s/='\(.*\)'$/=\1/" "$RUNNER_TEMP/test-ledger.env" >> "$GITHUB_ENV"
       - run: npm run migrate && npm run migrate
+      # With the adapters' checks against the contracts, held to the coverage threshold.
       - name: Run colocated server unit and integration checks
-        run: npm test
+        run: npm run test:coverage
       - name: Install console test browser
         run: npx playwright install --with-deps chromium
       - name: Verify browser authentication against the real API
@@ -113,10 +116,6 @@ jobs:
         run: npm run build:web && npm run test:lifecycle:web
       - name: Verify console and real-contract voting workflows
         run: npm run test:web
-      - name: Verify the licence registry and governance adapters on the contracts
-        run: node checks/governance-ledger.ts
-      - name: Verify the timestamp adapter on EBSI's Timestamp contract
-        run: node checks/timestamp-ledger.ts
 
   # The contracts are published as templates from a repository of their own, so they are built and
   # tested here from a copy of contracts/ with nothing beside it.

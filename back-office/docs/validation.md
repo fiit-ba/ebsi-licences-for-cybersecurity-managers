@@ -57,6 +57,15 @@ real PostgreSQL, cryptography, signed development registries and owned local
 contracts. External KMS/mail faults use explicit fixtures. Broker integration
 checks require `BACK_OFFICE_TEST_BROKER_URL`; without it those checks are skipped.
 
+`npm run test:coverage` runs the same suite, then the two contract checks below, and
+measures what they run of `server/` and `shared/`: CI fails it below 90% of the code
+lines. It counts only code that runs (no blank lines, comments or type-only
+declarations) and leaves out the process entry points (`server/http/start.ts`,
+`server/worker/start.ts`, `server/worker/health.ts`), which the installation checks
+start, and the generated `shared/governance-contract.ts`. The merged report is in
+`coverage/server.lcov`. Run without Redis, the verification and broker checks
+fail or are skipped and the measure drops below what CI sees.
+
 Background checks cover commit/rollback ordering, broker refusal, current retry
 budgets, urgent priority, sweep deduplication, repeated scheduler registration,
 concurrent signatures and stalled redelivery. A child worker is killed after
@@ -68,6 +77,18 @@ patterns, phrases, account-context isolation and login refusal for matching hash
 whose passwords fail the policy. Account
 administration, registration and recovery tests exercise the same server policy;
 see [password policy](password-policy.md).
+
+## Console unit checks
+
+```sh
+npm run test:console
+```
+
+Vitest runs the console's components and pages in jsdom, against a fake back-office
+API and a fake ledger answering the governance contract's calls with its own ABI
+(`web/src/test/`). CI fails it below 90% of lines or 80% of branches of
+`web/src/`; the report is in `web/coverage/`. It needs no database, ledger or
+browser.
 
 ## Console browser checks
 
