@@ -131,7 +131,9 @@ repository URI, so both contracts need, before they can be registered as
 templates:
 
 - **an audit report covering both**, `CertificateGovernance` and
-  `CertificateRegistry`, published at the template's `auditURI`;
+  `CertificateRegistry`, published at the template's `auditURI`:
+  CODESPECT's [security assessment](EBSI-CONTRACTS-AUDIT-REPORT.pdf) of
+  4 December 2026, whose final commit holds the contracts as they are here;
 - **a public repository** holding them, at the template's `repoURI`: this
   package, which builds and tests on its own as above.
 
@@ -997,9 +999,6 @@ the scenarios in [`test/integration/`](test/integration).
 - This version is a new deployment: it cannot upgrade the earlier single-TI
   governance contract in place, whose interface differs. Later versions
   upgrade through the beacon.
-- There is no audit report yet. EBSI has reviewed the contracts, but it
-  registers them as templates only with an audit of both
-  ([above](#going-to-production-on-ebsi)).
 - Who owns the proxies in production, and so opts them into a new
   implementation version, and how long an upgrade waits, are not decided yet.
 - A pair's TAO cannot be replaced. A pair whose TAO loses its accreditation

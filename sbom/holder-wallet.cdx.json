@@ -16,7 +16,7 @@
       "type": "application",
       "bom-ref": "atest:holder-wallet",
       "name": "holder-wallet",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "licenses": [
         {
           "license": {
