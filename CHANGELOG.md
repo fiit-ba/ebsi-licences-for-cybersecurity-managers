@@ -3,6 +3,37 @@
 The repository is released as a whole. A release's tag, `vX.Y.Z`, is the version
 that the Back Office, the contracts and the Atest Wallet carry.
 
+## 1.0.1 — 2026-12-17
+
+Unit tests now run most of the code, CI holds them to it, and the defects they
+found are fixed. The contracts are unchanged, and their audit report is in the
+repository.
+
+- **Contracts audit.** CODESPECT's [security assessment](contracts/EBSI-CONTRACTS-AUDIT-REPORT.pdf)
+  of the licence registry and its governance contract, of 4 December 2026. It
+  combines CODESPECT's review (5 High, 5 Medium, 10 Low and 1 Informational
+  findings) with the SpecSiege community review (4 Low), and every finding is
+  fixed. Its final commit holds the contracts as this release carries them.
+- **Unit test coverage.** Unit tests run at least 90% of the lines of the Atest
+  Wallet, the staff console and the Back Office's server, and CI fails below
+  that: `yarn test:ci` in the Wallet, `npm run test:console` and
+  `npm run test:coverage` in the Back Office. The console's tests are new and
+  run on Vitest, React Testing Library and jsdom, which the Back Office's
+  component list adds as development components.
+- **Atest Wallet 1.0.1** (Android `versionCode` 32, iOS build 31).
+  - The organization profile's date field answers the date picker through its
+    current callbacks (a day set, cleared or dismissed) in place of the
+    deprecated `onChange`.
+  - The LACChain helpers no longer throw when they derive keys and addresses
+    or sign for the registry, and checking the LACChain mailbox no longer
+    throws on a JWT message, so the mailbox is emptied.
+  - A DID composed with a derivation path no longer keeps the key's fragment.
+- **Back Office 1.0.1.** The console's audit dialog shows the proposal id in its
+  title without the spaces typed around it.
+
+No signed wallet build is attached. A pilot or store build is signed with the
+real upload key, as [Wallet build and release](docs/WALLET_BUILD.md) describes.
+
 ## 1.0.0 — 2026-12-14
 
 The first release: a licence's whole life on EBSI's pilot network, from issuance
